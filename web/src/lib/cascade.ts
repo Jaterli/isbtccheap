@@ -7,7 +7,13 @@ import { fetchCandleHistory, fetchCandles, futuresData } from "./binance";
  * media): con el aviso, las cascadas fueron unas 3 veces más frecuentes que cualquier día, más en mercado bajista
  * (precio bajo su media de 200 días: ×3,4) que en alcista (×2,2); tras el primer día de cada racha de avisos, hubo una
  * en los 7 días siguientes en el 39 % y el 37 % de los casos, frente a un 22 % y un 21 % desde cualquier día. Por eso
- * se dice en qué tipo de mercado estamos. Informativo: el índice no lo usa.
+ * se dice en qué tipo de mercado estamos.
+ *
+ * Riesgo alto: además, la media de 7 días de las cuentas en largo en el 70 % o más y el precio cerca de su mínimo de 7
+ * días. Más preciso (en el mismo backtest, los días con aviso trajeron cascadas 4,2 veces más que cualquier día, 5,1 en
+ * mercado bajista; tras el 56 % de sus rachas hubo una en los 7 días siguientes), pero avisa de menos cascadas (17 de
+ * 77, frente a 29 del aviso normal): por eso es un segundo nivel y no sustituye al primero. Informativo: el índice no lo
+ * usa.
  */
 export const LONGS_MIN = 70;
 // Una vez encendido, se apaga por debajo de este (no por debajo del 70): con el dato de 5 minutos, rondando el 70 se
@@ -22,6 +28,10 @@ const NEAR_PCT = 0.4;
 
 export interface CascadeRisk {
   active: boolean;
+  /** Riesgo alto: activo, con la media de 7 días de las cuentas en largo en el 70 % o más y el precio cerca de su mínimo */
+  high: boolean;
+  /** Media de 7 días de las cuentas en largo (%), con las velas de 4 h cerradas */
+  mean7: number | null;
   /** Cuentas en largo (%) ahora: el dato de 5 minutos más reciente de Binance */
   longs: number;
   /** Hora (ms) de ese dato */
@@ -87,5 +97,51 @@ export async function cascadeRisk(): Promise<CascadeRisk | null> {
   const closed = daily ? daily.slice(0, -1) : [];
   const sma = closed.length >= 200 ? closed.slice(-200).reduce((a, c) => a + c.close, 0) / 200 : null;
   const bearish = sma === null ? null : bars[n].close < sma;
-  return { active, longs: now, longsAt, streakBars, near, persistent, aboveLow, bearish };
+  // Las 42 últimas velas de 4 h: 7 días
+  const last7 = longs4h.slice(-LOW_BARS);
+  const mean7 = last7.length === LOW_BARS ? last7.reduce((a, v) => a + v, 0) / LOW_BARS : null;
+  const high = active && near && mean7 !== null && mean7 >= LONGS_MIN;
+  return { active, high, mean7, longs: now, longsAt, streakBars, near, persistent, aboveLow, bearish };
+}
+
+/**
+ * Los tramos en que el aviso habría estado encendido, vela a vela, para marcarlos en la gráfica de cuentas en largo:
+ * la misma regla, con lo que hay en la gráfica (el cierre de cada vela, no su mínimo, para «cerca del mínimo de 7
+ * días») y el mismo margen al apagarse (por debajo de LONGS_OFF). "cascade-high", el riesgo alto: además, la media de
+ * 7 días de las cuentas en largo en el 70 % o más y el precio cerca de su mínimo. `period`: la duración de la vela, en ms.
+ */
+export function cascadeBands(time: number[], close: number[], longs: (number | null)[], period: number): (string | null)[] {
+  const DAY = 86_400_000;
+  const per = (days: number) => Math.max(1, Math.round((days * DAY) / period));
+  const low7 = per(7);
+  const past30 = per(30);
+  const persist = per(3);
+  const dist = (i: number) => {
+    let lo = Infinity;
+    for (let j = Math.max(0, i - low7 + 1); j <= i; j++) lo = Math.min(lo, close[j]);
+    return close[i] / lo - 1;
+  };
+  const out: (string | null)[] = [];
+  let on = false;
+  for (let i = 0; i < time.length; i++) {
+    const l = longs[i];
+    if (l === null || i < low7 + past30) {
+      out.push(null);
+      on = false;
+      continue;
+    }
+    const now = dist(i);
+    let below = 0;
+    for (let j = i - past30; j < i; j++) if (dist(j) < now) below++;
+    const near = below / past30 <= NEAR_PCT;
+    let persistent = true;
+    for (let j = i - persist + 1; j <= i; j++) if (longs[j] === null || longs[j]! < LONGS_MIN) persistent = false;
+    on = l >= (on ? LONGS_OFF : LONGS_MIN) && (near || persistent);
+    let sum = 0;
+    let count = 0;
+    for (let j = i - low7 + 1; j <= i; j++) if (longs[j] !== null) (sum += longs[j]!, count++);
+    const high = on && near && count === low7 && sum / count >= LONGS_MIN;
+    out.push(high ? "cascade-high" : on ? "cascade" : null);
+  }
+  return out;
 }

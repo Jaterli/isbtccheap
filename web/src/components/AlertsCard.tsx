@@ -84,11 +84,13 @@ export function AlertsCard({ rsi, tf, live }: Props) {
     alerts.push({
       id: "cascade",
       icon: <CascadeIcon />,
-      tone: "cascade",
-      title: t.cascade.title,
+      // Dos niveles: el riesgo alto, en rojo y con su propia cifra
+      tone: cascade.high ? "cascade-high" : "cascade",
+      title: cascade.high ? t.cascade.titleHigh : t.cascade.title,
       text: `${t.cascade.now(t.percent(num(cascade.longs, 1)), pct(LONGS_MIN), cascade.near ? t.percent(num(cascade.aboveLow * 100, 1)) : null,
         cascade.persistent ? Math.floor(cascade.streakBars / 6) : null,
-        new Date(cascade.longsAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))} ${tx.cascadeHistory(cascade.bearish)}`,
+        new Date(cascade.longsAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))} ${
+        cascade.high && cascade.mean7 !== null ? tx.cascadeHigh(t.percent(num(cascade.mean7, 1))) : tx.cascadeHistory(cascade.bearish)}`,
       href: `${PAGE_PATH.sentiment[lang]}#liquidaciones`,
       link: tx.cascadeLink,
     });

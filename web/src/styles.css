@@ -322,6 +322,7 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .alert-icon { display: inline-flex; justify-content: center; padding-top: 0.15em; color: var(--alert-color, var(--fg)); }
 /* El color de cada aviso, en su fila y en el resumen de la tarjeta plegada */
 .alerts .cascade { --alert-color: var(--band-4); }
+.alerts .cascade-high { --alert-color: var(--band-5); }
 .alerts .capitulation_levels { --alert-color: var(--band-4); }
 .alerts .intense_capitulation { --alert-color: var(--band-5); }
 .alerts .momentum.up { --alert-color: var(--band-1); }
@@ -768,6 +769,12 @@ path.lqd-short { fill: var(--band-1); opacity: 0.8; }
    etiqueta en la lectura; umbrales del valor real, discontinuos */
 .chart-band { fill: var(--band-4); opacity: 0.16; }
 .chart-band.intense_capitulation { fill: var(--band-5); opacity: 0.2; }
+/* Riesgo de cascada de largos (en la gráfica de cuentas en largo): el naranja de la alerta */
+.chart-band.cascade { fill: var(--band-4); opacity: 0.18; }
+.band-tag.cascade { color: var(--band-4); }
+/* Riesgo alto de cascada: el rojo */
+.chart-band.cascade-high { fill: var(--band-5); opacity: 0.22; }
+.band-tag.cascade-high { color: var(--band-5); }
 .band-tag { color: var(--band-4); font-weight: 600; }
 .band-tag.intense_capitulation { color: var(--band-5); }
 .value-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }

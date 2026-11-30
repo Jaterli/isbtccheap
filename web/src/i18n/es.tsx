@@ -190,6 +190,7 @@ export const es = {
     valueLegend: "Valor",
     bandsToggle: "Mostrar u ocultar los días de capitulación",
     bandsLegend: "Capitulaciones",
+    cascadeLegend: "Riesgo de cascada",
     scoreToggle: "Mostrar u ocultar la línea de la puntuación",
     tableTitle: "En los techos y suelos de ciclo",
     cols: { when: "Momento", price: "Precio" },
@@ -466,7 +467,7 @@ export const es = {
       "Posiciones apalancadas en los futuros perpetuos de BTC que el exchange cierra a la fuerza porque el margen ya no cubre las pérdidas. **Largos** (rojo, hacia abajo): apostaban a que subía y el precio cayó. **Cortos** (verde, hacia arriba): apostaban a que bajaba y el precio subió.",
       "Un pico de liquidaciones de largos barre el apalancamiento y a veces marca un suelo local (agosto de 2024), pero no siempre: tras el récord del 10 de octubre de 2025 el precio cayó un 20 % más en 90 días. En el backtest de 2022-2026 no anticipó el precio, así que es contexto, no una señal. Informativa: el índice no la usa.",
       "Suma de Binance, Bybit, OKX, Huobi y Bitfinex en dólares (el total del mercado es mayor). Datos de Coinalyze, actualizados cada hora; la última vela va en curso.",
-      "**Riesgo de cascada**: el aviso aparece en la tarjeta de alertas de la página principal cuando el 70 % o más de las cuentas de Binance está en largo (el dato más reciente, de cada 5 minutos; una vez encendido, se apaga por debajo del 68 %) y, además, el precio está cerca de su mínimo de 7 días (en el 40 % más cercano de sus últimos 30 días) o lleva 3 días seguidos con ese 70 %. En el backtest en velas diarias desde 2021, las cascadas (días que caen un 5 % o más con liquidaciones de largos de 3 veces su media) fueron unas 3 veces más frecuentes con el aviso: 3,4 veces con el precio bajo su media de 200 días y 2,2 sobre ella. Informativo: el índice no lo usa.",
+      "**Riesgo de cascada**: el aviso aparece en la tarjeta de alertas de la página principal cuando el 70 % o más de las cuentas de Binance está en largo (el dato más reciente, de cada 5 minutos; una vez encendido, se apaga por debajo del 68 %) y, además, el precio está cerca de su mínimo de 7 días (en el 40 % más cercano de sus últimos 30 días) o lleva 3 días seguidos con ese 70 %. **Riesgo alto** (en rojo): además, la media de 7 días de las cuentas en largo en el 70 % o más y el precio cerca de su mínimo de 7 días; avisa de menos cascadas, pero con más acierto: tras más de la mitad de sus avisos hubo una en la semana siguiente. En el backtest en velas diarias desde 2021, las cascadas (días que caen un 5 % o más con liquidaciones de largos de 3 veces su media) fueron unas 3 veces más frecuentes con el aviso: 3,4 veces con el precio bajo su media de 200 días y 2,2 sobre ella. Informativo: el índice no lo usa.",
     ],
     chartAria: "Liquidaciones de largos y cortos de los futuros de BTC frente al precio",
     tfAria: "Temporalidad",
@@ -497,6 +498,9 @@ export const es = {
           ? "Con el mercado bajista, como ahora (precio bajo su media de 200 días), las caídas bruscas con liquidaciones masivas de largos fueron unas 3,4 veces más frecuentes de lo normal: hubo una en los 7 días siguientes en 2 de cada 5 casos (39 %), frente a 1 de cada 5 sin el aviso."
           : "Con el mercado alcista, como ahora (precio sobre su media de 200 días), el riesgo es menor que en un bajista, pero existe: las caídas bruscas con liquidaciones masivas de largos fueron unas 2 veces más frecuentes de lo normal, y hubo una en los 7 días siguientes en algo más de 1 de cada 3 casos (37 %), frente a 1 de cada 5 sin el aviso.") +
       " Velas diarias desde 2021: un aviso de riesgo, no una predicción.",
+    // Riesgo alto: la media de 7 días en el 70 % o más con el precio cerca de su mínimo (backtest diario desde 2021)
+    cascadeHigh: (mean7: string): string =>
+      `Riesgo alto: la media de 7 días de las cuentas en largo está en el ${mean7} y el precio cerca de su mínimo de 7 días. En situaciones así, más de la mitad de las veces (56 %) hubo una caída brusca con liquidaciones masivas de largos en los 7 días siguientes, frente a 1 de cada 5 sin el aviso; en mercado bajista, unas 5 veces más a menudo de lo normal. Velas diarias desde 2021: un aviso de riesgo, no una predicción.`,
     cascadeLink: "Ver liquidaciones",
     capitulationNow: (ratio: string | null, sopr: string | null): string =>
       "Los compradores recientes venden con pérdidas" +
@@ -513,6 +517,7 @@ export const es = {
   },
   cascade: {
     title: "Riesgo de cascada de liquidaciones de largos",
+    titleHigh: "Riesgo alto de cascada de liquidaciones de largos",
     now: (longs: string, min: string, aboveLow: string | null, days: number | null, at: string): string =>
       `El ${longs} de las cuentas de Binance está en largo (dato de las ${at}; el aviso salta con el ${min} o más y se apaga por debajo del 68 %)` +
       (aboveLow !== null ? `, con el precio a solo un ${aboveLow} de su mínimo de 7 días, donde se acumulan sus stops` : "") +

@@ -15,6 +15,7 @@ import { SEO_SENTIMENT } from "./i18n/seo";
 import { compactNum } from "./lib/chart";
 import { getJson } from "./lib/data";
 import { capitulationDays, dayKey, type CapLevel } from "./lib/capitulationDays";
+import { cascadeBands, LONGS_MIN } from "./lib/cascade";
 import { smaNullable } from "./lib/indicators";
 import {
   INFO_METRICS,
@@ -63,7 +64,9 @@ const AXIS_FORMAT: Partial<Record<SentimentMetric, (v: number) => string>> = {
 // dibujan: la regla usa el SOPR del día y la pérdida realizada de los holders de corto plazo, y estas gráficas son la
 // media de 7 días del SOPR y la pérdida de todos los holders. Solo el 1 del SOPR: por debajo, venden de media con pérdidas
 const CAP_BANDS: SentimentKey[] = ["sth_sopr", "realized_loss_ratio"];
-const REF_LINES: Partial<Record<SentimentKey, number[]>> = { sth_sopr: [1] };
+// Cuentas en largo: el umbral del aviso de riesgo de cascada (lib/cascade.ts), y sus tramos encendidos en franjas
+const REF_LINES: Partial<Record<SentimentKey, number[]>> = { sth_sopr: [1], long_pct: [LONGS_MIN] };
+const PERIOD_MS: Record<SentimentTf, number> = { "1h": HOUR, "4h": 4 * HOUR, "1d": 24 * HOUR };
 
 // Métricas que cambian mucho de una vela a otra: con menos velas se ven más estiradas (en 1D, las de periodo a elegir,
 // las que este diga)
@@ -185,6 +188,13 @@ export function SentimentApp() {
     if (!history || !sent || hourly || tf === "4h") return;
     loadSentiment("4h", history, sent).then(setHourly, () => {});
   }, [history, sent, hourly, tf]);
+
+  // Tramos con el aviso de riesgo de cascada encendido, con las cuentas en largo sin suavizar (como la regla en vivo)
+  const cascadeOn = useMemo(() => {
+    if (!series) return null;
+    const b = cascadeBands(series.time, series.price, series.values.long_pct, PERIOD_MS[shownTf]);
+    return new Map(series.time.map((ms, i) => [ms, b[i]] as const));
+  }, [series, shownTf]);
 
   // En 1D, el periodo elegido; desde la primera puntuación de lo elegido
   const shown = useMemo(() => {
@@ -326,9 +336,17 @@ export function SentimentApp() {
               // La categoría, su puntuación; las informativas (el índice no las usa), su valor; las del índice, las dos
               mode={shownK === "sentimiento" ? "score" : isInfo(shownK) ? "value" : "both"}
               values={shownK === "sentimiento" ? undefined : shown.values[shownK]}
-              bands={CAP_BANDS.includes(shownK) && capDays ? shown.time.map((ms) => capDays.get(dayKey(ms)) ?? null) : undefined}
-              bandLabel={(c) => t.capitulation.levels[c as CapLevel]}
-              bandLegend={t.catHistory.bandsLegend}
+              bands={
+                shownK === "long_pct"
+                  ? cascadeOn
+                    ? shown.time.map((ms) => cascadeOn.get(ms) ?? null)
+                    : undefined
+                  : CAP_BANDS.includes(shownK) && capDays
+                    ? shown.time.map((ms) => capDays.get(dayKey(ms)) ?? null)
+                    : undefined
+              }
+              bandLabel={(c) => (c === "cascade" ? t.cascade.title : c === "cascade-high" ? t.cascade.titleHigh : t.capitulation.levels[c as CapLevel])}
+              bandLegend={shownK === "long_pct" ? t.catHistory.cascadeLegend : t.catHistory.bandsLegend}
               refLines={REF_LINES[shownK]}
               zoomSlot="sent-zoom"
               resetKey={`${zoomReset}-${range.nonce}`}

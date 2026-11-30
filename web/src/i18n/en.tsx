@@ -182,6 +182,7 @@ export const en: Messages = {
     valueLegend: "Value",
     bandsToggle: "Show or hide capitulation days",
     bandsLegend: "Capitulations",
+    cascadeLegend: "Cascade risk",
     scoreToggle: "Show or hide the score line",
     tableTitle: "At cycle tops and bottoms",
     cols: { when: "When", price: "Price" },
@@ -448,7 +449,7 @@ export const en: Messages = {
       "Leveraged positions in BTC perpetual futures that the exchange closes by force because the margin no longer covers the losses. **Longs** (red, downward): they bet on a rise and the price fell. **Shorts** (green, upward): they bet on a fall and the price rose.",
       "A spike in long liquidations flushes out leverage and sometimes marks a local bottom (August 2024), but not always: after the record of October 10, 2025 the price fell another 20% within 90 days. In the 2022-2026 backtest it did not anticipate the price, so it is context, not a signal. Informational: the index does not use it.",
       "Sum of Binance, Bybit, OKX, Huobi and Bitfinex in dollars (the whole market is larger). Data from Coinalyze, updated every hour; the last candle is in progress.",
-      "**Cascade risk**: the warning appears in the alerts card on the home page when 70% or more of Binance accounts are long (the latest reading, every 5 minutes; once on, it turns off below 68%) and, in addition, price is near its 7-day low (in the closest 40% of its last 30 days) or that 70% has held for 3 days in a row. In the backtest on daily candles since 2021, cascades (days falling 5% or more with long liquidations of 3 times their average) were about 3 times more frequent with the warning: 3.4 times with price below its 200-day average and 2.2 above it. Informational: the index does not use it.",
+      "**Cascade risk**: the warning appears in the alerts card on the home page when 70% or more of Binance accounts are long (the latest reading, every 5 minutes; once on, it turns off below 68%) and, in addition, price is near its 7-day low (in the closest 40% of its last 30 days) or that 70% has held for 3 days in a row. **High risk** (in red): in addition, the 7-day average of long accounts at 70% or more and price near its 7-day low; it flags fewer cascades, but more accurately: after more than half of its warnings there was one in the following week. In the backtest on daily candles since 2021, cascades (days falling 5% or more with long liquidations of 3 times their average) were about 3 times more frequent with the warning: 3.4 times with price below its 200-day average and 2.2 above it. Informational: the index does not use it.",
     ],
     chartAria: "Long and short liquidations of BTC futures against the price",
     tfAria: "Timeframe",
@@ -477,6 +478,8 @@ export const en: Messages = {
           ? "In a bear market, as now (price below its 200-day average), sharp drops with massive long liquidations were about 3.4 times more frequent than usual: there was one in the next 7 days in 2 out of 5 cases (39%), versus 1 in 5 without the warning."
           : "In a bull market, as now (price above its 200-day average), the risk is lower than in a bear market, but it exists: sharp drops with massive long liquidations were about 2 times more frequent than usual, and there was one in the next 7 days in slightly more than 1 in 3 cases (37%), versus 1 in 5 without the warning.") +
       " Daily candles since 2021: a risk warning, not a prediction.",
+    cascadeHigh: (mean7: string): string =>
+      `High risk: the 7-day average of long accounts is at ${mean7} and price is near its 7-day low. In situations like this, more than half the time (56%) there was a sharp drop with massive long liquidations in the next 7 days, versus 1 in 5 without the warning; in bear markets, about 5 times more often than usual. Daily candles since 2021: a risk warning, not a prediction.`,
     cascadeLink: "See liquidations",
     capitulationNow: (ratio: string | null, sopr: string | null): string =>
       "Recent buyers are selling at a loss" +
@@ -493,6 +496,7 @@ export const en: Messages = {
   },
   cascade: {
     title: "Long liquidation cascade risk",
+    titleHigh: "High long liquidation cascade risk",
     now: (longs: string, min: string, aboveLow: string | null, days: number | null, at: string): string =>
       `${longs} of Binance accounts are long (data as of ${at}; the warning fires at ${min} or more and turns off below 68%)` +
       (aboveLow !== null ? `, with price only ${aboveLow} above its 7-day low, where their stops pile up` : "") +
