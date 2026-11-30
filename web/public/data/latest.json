@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-11-30T10:00:41+00:00",
+  "updated_at": "2026-11-30T23:35:32+00:00",
   "as_of": "2026-11-29",
   "price": 59675.0794,
-  "score_1d": 8.2972,
+  "score_1d": 8.467,
   "categories": {
     "valoracion": {
       "name": "Valoración on-chain",
@@ -54,19 +54,19 @@
     },
     "liquidez": {
       "name": "Liquidez",
-      "score": 64.1684,
+      "score": 69.7981,
       "metrics": [
         {
           "id": "global_liquidity_roc",
           "name": "Liquidez global (var. 13 sem.)",
-          "value": -0.0233,
-          "score": 61.9439
+          "value": -0.0271,
+          "score": 65.64
         },
         {
           "id": "us2y_chg",
           "name": "Bono 2 años EE. UU. (13 sem.)",
-          "value": 0.27,
-          "score": 66.3929
+          "value": 0.35,
+          "score": 73.9562
         }
       ]
     },
