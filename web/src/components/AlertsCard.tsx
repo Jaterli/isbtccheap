@@ -104,7 +104,7 @@ export function AlertsCard({ rsi, tf, live }: Props) {
       text: `${tx.capitulationNow(
         cap.sth_realized_loss_ratio == null ? null : `×${num(cap.sth_realized_loss_ratio, 1)}`,
         cap.sth_sopr_24h == null ? null : num(cap.sth_sopr_24h, 3),
-      )} ${tx.capitulationHistory}`,
+      )} ${tx.capitulationHistory[cap.level]}`,
       href: `${PAGE_PATH.sentiment[lang]}#capitulacion`,
       link: tx.capitulationLink,
     });

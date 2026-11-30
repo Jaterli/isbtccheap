@@ -479,18 +479,23 @@ export const en: Messages = {
           : "In a bull market, as now (price above its 200-day average), the risk is lower than in a bear market, but it exists: sharp drops with massive long liquidations were about 2 times more frequent than usual, and there was one in the next 7 days in slightly more than 1 in 3 cases (37%), versus 1 in 5 without the warning.") +
       " Daily candles since 2021: a risk warning, not a prediction.",
     cascadeHigh: (mean7: string): string =>
-      `High risk: the 7-day average of long accounts is at ${mean7} and price is near its 7-day low. In situations like this, more than half the time (56%) there was a sharp drop with massive long liquidations in the next 7 days, versus 1 in 5 without the warning; in bear markets, about 5 times more often than usual. Daily candles since 2021: a risk warning, not a prediction.`,
+      `High risk: the 7-day average of long accounts is at ${mean7} and price is near its 7-day low. In situations like this, more than half the time (56%) there was a sharp drop with massive long liquidations in the next 7 days, versus 1 in 5 without the warning; in bear markets, about 5 times more often than usual. It does not usually signal the end of the decline: 90 days later, price was lower in 4 out of 5 cases (median −23%). Daily candles since 2021: a risk warning, not a prediction.`,
     cascadeLink: "See liquidations",
     capitulationNow: (ratio: string | null, sopr: string | null): string =>
       "Recent buyers are selling at a loss" +
       (ratio || sopr ? `: ${[ratio && `realized loss ${ratio} its 90-day average`, sopr && `SOPR at ${sopr}`].filter(Boolean).join(" and ")}` : "") +
       ".",
-    capitulationHistory: "Capitulations tend to mark the short-term bottom area, not the day: the decline can continue.",
+    capitulationHistory: {
+      capitulation_levels:
+        "On their own they rarely mark the bottom: only 1 in 3 of these days was near it. What usually marks it is a move to intense capitulation.",
+      intense_capitulation:
+        "It is the signal that has best marked bottoms: 3 out of 4 of these days were in the bottom area (August 2024, April 2025, February 2026), though not always on the day itself, and the decline can continue a little.",
+    },
     capitulationLink: "See capitulation",
     momentumTitle: { up: (tf: string): string => `Strong bullish momentum on ${tf}`, down: (tf: string): string => `Strong bearish momentum on ${tf}` },
     momentumText: {
-      up: (rsi: string): string => `RSI 14 at ${rsi}. Historically, with RSI at 80 or above the rise has tended to continue.`,
-      down: (rsi: string): string => `RSI 14 at ${rsi}. Historically, with RSI at 20 or below the decline has continued slightly more than half the time.`,
+      up: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 80 or above, the rise continued 62% (1h), 69% (4h) and 77% (1 day) of the time; on the daily chart, price always made a higher high before losing the previous 2 weeks' low (73 cases since 2020).`,
+      down: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 20 or below, the decline continued slightly more than half the time: a weak signal, with few cases.`,
     },
     momentumLink: "See technical",
   },
@@ -560,9 +565,9 @@ export const en: Messages = {
   momentum: {
     label: "Momentum",
     up: (tf: string, rsi: string) =>
-      `Strong bullish momentum on ${tf} (RSI 14 at ${rsi}). Historically, with RSI at 80 or above the rise has tended to continue. Informational: it does not count in the score.`,
+      `Strong bullish momentum on ${tf} (RSI 14 at ${rsi}). With RSI at 80 or above, the rise continued 62% (1h), 69% (4h) and 77% (1 day) of the time; on the daily chart, price always made a higher high before losing the previous 2 weeks' low (73 cases since 2020). Informational: it does not count in the score.`,
     down: (tf: string, rsi: string) =>
-      `Strong bearish momentum on ${tf} (RSI 14 at ${rsi}). Historically, with RSI at 20 or below the decline has continued slightly more than half the time. Informational: it does not count in the score.`,
+      `Strong bearish momentum on ${tf} (RSI 14 at ${rsi}). With RSI at 20 or below, the decline continued slightly more than half the time: a weak signal, with few cases. Informational: it does not count in the score.`,
   },
   scoreInfo: {
     label: "the score",

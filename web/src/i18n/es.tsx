@@ -500,18 +500,24 @@ export const es = {
       " Velas diarias desde 2021: un aviso de riesgo, no una predicción.",
     // Riesgo alto: la media de 7 días en el 70 % o más con el precio cerca de su mínimo (backtest diario desde 2021)
     cascadeHigh: (mean7: string): string =>
-      `Riesgo alto: la media de 7 días de las cuentas en largo está en el ${mean7} y el precio cerca de su mínimo de 7 días. En situaciones así, más de la mitad de las veces (56 %) hubo una caída brusca con liquidaciones masivas de largos en los 7 días siguientes, frente a 1 de cada 5 sin el aviso; en mercado bajista, unas 5 veces más a menudo de lo normal. Velas diarias desde 2021: un aviso de riesgo, no una predicción.`,
+      `Riesgo alto: la media de 7 días de las cuentas en largo está en el ${mean7} y el precio cerca de su mínimo de 7 días. En situaciones así, más de la mitad de las veces (56 %) hubo una caída brusca con liquidaciones masivas de largos en los 7 días siguientes, frente a 1 de cada 5 sin el aviso; en mercado bajista, unas 5 veces más a menudo de lo normal. No suele señalar el final de la caída: a 90 días, el precio siguió más abajo en 4 de cada 5 casos (mediana −23 %). Velas diarias desde 2021: un aviso de riesgo, no una predicción.`,
     cascadeLink: "Ver liquidaciones",
     capitulationNow: (ratio: string | null, sopr: string | null): string =>
       "Los compradores recientes venden con pérdidas" +
       (ratio || sopr ? `: ${[ratio && `pérdida realizada ${ratio} su media de 90 días`, sopr && `SOPR en ${sopr}`].filter(Boolean).join(" y ")}` : "") +
       ".",
-    capitulationHistory: "Las capitulaciones suelen marcar la zona del suelo a corto plazo, no el día: la caída puede seguir.",
+    // Según el nivel: la intensa es la que ha marcado los suelos; los niveles, por sí solos, no
+    capitulationHistory: {
+      capitulation_levels:
+        "Por sí solos no suelen marcar el suelo: solo 1 de cada 3 de estos días estuvo cerca de él. Lo que suele marcarlo es que pasen a capitulación intensa.",
+      intense_capitulation:
+        "Es la señal que mejor ha marcado los suelos: 3 de cada 4 de estos días estuvieron en la zona del suelo (agosto de 2024, abril de 2025, febrero de 2026), aunque no siempre el mismo día y la caída puede seguir un poco.",
+    },
     capitulationLink: "Ver capitulación",
     momentumTitle: { up: (tf: string): string => `Impulso alcista fuerte en ${tf}`, down: (tf: string): string => `Impulso bajista fuerte en ${tf}` },
     momentumText: {
-      up: (rsi: string): string => `RSI 14 en ${rsi}. Históricamente, con el RSI en 80 o más la subida ha tendido a continuar.`,
-      down: (rsi: string): string => `RSI 14 en ${rsi}. Históricamente, con el RSI en 20 o menos la caída ha continuado algo más de la mitad de las veces.`,
+      up: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 80 o más, la subida siguió el 62 % (1 h), el 69 % (4 h) y el 77 % (1 día) de las veces; en diario, el precio siempre marcó un máximo más alto antes de perder el mínimo de las 2 semanas anteriores (73 casos desde 2020).`,
+      down: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 20 o menos, la caída siguió algo más de la mitad de las veces: una señal débil, con pocos casos.`,
     },
     momentumLink: "Ver técnico",
   },
@@ -584,9 +590,9 @@ export const es = {
   momentum: {
     label: "Momentum",
     up: (tf: string, rsi: string) =>
-      `Impulso alcista fuerte en ${tf} (RSI 14 en ${rsi}). Históricamente, con el RSI en 80 o más la subida ha tendido a continuar. Es informativo: no cuenta en el score.`,
+      `Impulso alcista fuerte en ${tf} (RSI 14 en ${rsi}). Con el RSI en 80 o más, la subida siguió el 62 % (1 h), el 69 % (4 h) y el 77 % (1 día) de las veces; en diario, el precio siempre marcó un máximo más alto antes de perder el mínimo de las 2 semanas anteriores (73 casos desde 2020). Es informativo: no cuenta en el score.`,
     down: (tf: string, rsi: string) =>
-      `Impulso bajista fuerte en ${tf} (RSI 14 en ${rsi}). Históricamente, con el RSI en 20 o menos la caída ha continuado algo más de la mitad de las veces. Es informativo: no cuenta en el score.`,
+      `Impulso bajista fuerte en ${tf} (RSI 14 en ${rsi}). Con el RSI en 20 o menos, la caída siguió algo más de la mitad de las veces: una señal débil, con pocos casos. Es informativo: no cuenta en el score.`,
   },
   scoreInfo: {
     label: "el score",
