@@ -1,120 +1,120 @@
 {
-  "updated_at": "2026-11-28T08:59:44+00:00",
-  "as_of": "2026-11-27",
-  "price": 59804.1151,
-  "score_1d": 8.552,
+  "updated_at": "2026-11-30T23:35:32+00:00",
+  "as_of": "2026-11-29",
+  "price": 59675.0794,
+  "score_1d": 8.467,
   "categories": {
     "valoracion": {
       "name": "Valoración on-chain",
-      "score": 11.6587,
+      "score": 9.6509,
       "metrics": [
         {
           "id": "mvrv",
           "name": "MVRV",
-          "value": 1.1289,
-          "score": 5.1335
+          "value": 1.1267,
+          "score": 4.9281
         },
         {
           "id": "puell",
           "name": "Puell Multiple",
-          "value": 0.7619,
-          "score": 18.5489
+          "value": 0.7178,
+          "score": 12.6626
         },
         {
           "id": "mayer",
           "name": "Mayer Multiple (precio / MA200d)",
-          "value": 0.8329,
-          "score": 11.2936
+          "value": 0.8335,
+          "score": 11.3621
         }
       ]
     },
     "ciclo": {
       "name": "Ciclo",
-      "score": 5.3646,
+      "score": 5.3534,
       "metrics": [
         {
           "id": "halving_phase",
           "name": "Fase del ciclo de halving",
-          "value": 11.6449,
-          "score": 11.6449
+          "value": 11.8166,
+          "score": 11.8166
         },
         {
           "id": "power_law",
           "name": "Desviación de la power law",
-          "value": -0.3901,
-          "score": 0.1369
+          "value": -0.3915,
+          "score": 0.2053
         },
         {
           "id": "wma200_ratio",
           "name": "Precio / MA200 semanas",
-          "value": 0.8759,
-          "score": 4.3121
+          "value": 0.8734,
+          "score": 4.0383
         }
       ]
     },
     "liquidez": {
       "name": "Liquidez",
-      "score": 70.9788,
+      "score": 69.7981,
       "metrics": [
         {
           "id": "global_liquidity_roc",
           "name": "Liquidez global (var. 13 sem.)",
-          "value": -0.0233,
-          "score": 62.0123
+          "value": -0.0271,
+          "score": 65.64
         },
         {
           "id": "us2y_chg",
           "name": "Bono 2 años EE. UU. (13 sem.)",
-          "value": 0.41,
-          "score": 79.9452
+          "value": 0.35,
+          "score": 73.9562
         }
       ]
     },
     "sentimiento": {
       "name": "Sentimiento",
-      "score": 6.3416,
+      "score": 10.1172,
       "metrics": [
         {
           "id": "fear_greed",
           "name": "Fear & Greed Index",
-          "value": 10.0,
-          "score": 10.0
+          "value": 19.0,
+          "score": 19.0
         },
         {
           "id": "sth_sopr",
           "name": "SOPR de corto plazo (7 d)",
-          "value": 0.9928,
-          "score": 8.8296
+          "value": 0.9936,
+          "score": 11.1567
         },
         {
           "id": "etf_flows",
           "name": "Flujos de ETF al contado (20 sesiones)",
-          "value": -89774.7301,
-          "score": 0.1951
+          "value": -96501.8047,
+          "score": 0.1947
         }
       ]
     },
     "tecnico": {
       "name": "Técnico",
-      "score": 14.5618,
+      "score": 15.6883,
       "metrics": [
         {
           "id": "rsi_14",
           "name": "RSI 14",
-          "value": 26.3838,
+          "value": 27.3177,
           "score": 0.0
         },
         {
           "id": "bollinger",
           "name": "Bollinger %B (20, 2)",
-          "value": 25.9354,
-          "score": 25.9354
+          "value": 28.94,
+          "score": 28.94
         },
         {
           "id": "ma200_ratio",
           "name": "Precio / MA200 (percentil)",
-          "value": 0.8329,
-          "score": 17.75
+          "value": 0.8335,
+          "score": 18.125
         }
       ]
     }
@@ -207,7 +207,7 @@
       "url": "https://www.binance.com/"
     },
     {
-      "name": "The Commoner Bitcoin ETF Tracker by TFTC (tftc.io/bitcoin-etf-flows), data through 2026-11-25",
+      "name": "The Commoner Bitcoin ETF Tracker by TFTC (tftc.io/bitcoin-etf-flows), data through 2026-11-27",
       "url": "https://www.tftc.io/bitcoin-etf-flows",
       "license": "CC BY 4.0"
     }
