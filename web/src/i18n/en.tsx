@@ -465,7 +465,7 @@ export const en: Messages = {
   alerts: {
     title: "Alerts",
     info: [
-      "Informational warnings, each with its backtest; they do not count in the score. **Long liquidation cascade risk**: 70% or more of Binance accounts long (5-minute data; it turns off below 68%) and, in addition, price near its 7-day low or 3 days in a row like this (4h candles). It is recalculated every 5 minutes. **Capitulation**: recent buyers selling at a loss (the rule of the capitulation card). **Momentum**: RSI 14 of the selected timeframe at 80 or above or at 20 or below (on 1h, 4h and 1 day). **Bullish divergence**: price makes a lower low (with the wick) and RSI 14 (on closes) a higher one. Two levels: on the daily and weekly charts at once, with the weekly one still forming (early warning, for up to 14 days while the low holds), and weekly confirmed, once the next two weeks close without losing the low (for 4 weeks). Binance candles.",
+      "Informational warnings, each with its backtest; they do not count in the score. **Long liquidation cascade risk**: 70% or more of Binance accounts long (5-minute data; it turns off below 68%) and, in addition, price near its 7-day low or 3 days in a row like this (4h candles). It is recalculated every 5 minutes. **Capitulation**: recent buyers selling at a loss (the rule of the capitulation card). **Momentum**: RSI 14 of the selected timeframe at 80 or above or at 20 or below (on 1h, 4h and 1 day). **Bullish divergence**: price makes a lower low (with the wick) and RSI 14 (on closes) a higher one. Two levels: on the daily and weekly charts at once, with the weekly one still forming (early warning, for up to 14 days while the low holds), and weekly confirmed, once the next two weeks close without losing the low (for 4 weeks). Binance candles. **4h bearish continuation**: after a strong, sustained drop (the 14-candle average of RSI 14 falls 20 points or more in 4 days, with RSI at 30 or below), its first and second 2-candle upturns; active until price moves 3% or for 2 days. It is recalculated every 5 minutes.",
       "Each warning gives the current reading and what happened other times, and links to its detail. They are risk or context warnings, not predictions or investment advice.",
     ],
     none: "No active alerts.",
@@ -500,6 +500,11 @@ export const en: Messages = {
       down: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 20 or below, the decline continued slightly more than half the time: a weak signal, with few cases.`,
     },
     momentumLink: "See technical",
+    continuationTitle: "4h bearish continuation: the bounce tends to fail",
+    continuationNow: (n: 1 | 2, at: string, price: string, drop: string, rsiMin: string): string =>
+      `${n === 1 ? "First" : "Second"} bounce after a strong drop: the 4h RSI average fell ${drop} points in 4 days (RSI 14 down to ${rsiMin}) and has turned up for 2 candles (close at ${at}, at ${price}).`,
+    continuationHistory:
+      "Since 2018, on the first and second bounce of drops like this, price fell 3% before rising 3% in 65% of cases (about 13 a year), versus 48% for any candle; since 2023, in 69%. When it fails it is usually near a bottom, and the rise can reach 6-13%. A risk warning, not a prediction.",
     divergenceTitle: { forming: "Bullish divergence on daily and weekly", confirmed: "Confirmed weekly bullish divergence" },
     divergenceNow: {
       forming: (low: string, at: string, prev: string, prevAt: string, rsi: string, weekRsi: string): string =>

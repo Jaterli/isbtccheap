@@ -484,7 +484,7 @@ export const es = {
   alerts: {
     title: "Alertas",
     info: [
-      "Avisos informativos, cada uno con su backtest; no cuentan en el score. **Riesgo de cascada de liquidaciones de largos**: el 70 % o más de las cuentas de Binance en largo (dato de cada 5 minutos; se apaga por debajo del 68 %) y, además, el precio cerca de su mínimo de 7 días o 3 días seguidos así (velas de 4 h). Se recalcula cada 5 minutos. **Capitulación**: los compradores recientes venden con pérdidas (la regla de la tarjeta de capitulación). **Momentum**: el RSI 14 de la temporalidad elegida en 80 o más o en 20 o menos (en 1 h, 4 h y 1 día). **Divergencia alcista**: el precio marca un mínimo más bajo (con mecha) y el RSI 14 (de cierres) uno más alto. Dos niveles: en diario y en semanal a la vez, con la semanal aún formándose (aviso temprano, hasta 14 días mientras no se pierda el mínimo), y semanal confirmada, al cerrar las dos semanas siguientes sin perder el mínimo (durante 4 semanas). Velas de Binance.",
+      "Avisos informativos, cada uno con su backtest; no cuentan en el score. **Riesgo de cascada de liquidaciones de largos**: el 70 % o más de las cuentas de Binance en largo (dato de cada 5 minutos; se apaga por debajo del 68 %) y, además, el precio cerca de su mínimo de 7 días o 3 días seguidos así (velas de 4 h). Se recalcula cada 5 minutos. **Capitulación**: los compradores recientes venden con pérdidas (la regla de la tarjeta de capitulación). **Momentum**: el RSI 14 de la temporalidad elegida en 80 o más o en 20 o menos (en 1 h, 4 h y 1 día). **Divergencia alcista**: el precio marca un mínimo más bajo (con mecha) y el RSI 14 (de cierres) uno más alto. Dos niveles: en diario y en semanal a la vez, con la semanal aún formándose (aviso temprano, hasta 14 días mientras no se pierda el mínimo), y semanal confirmada, al cerrar las dos semanas siguientes sin perder el mínimo (durante 4 semanas). Velas de Binance. **Continuación bajista en 4 h**: tras una caída fuerte y sostenida (la media de 14 velas del RSI 14 cae 20 puntos o más en 4 días, con el RSI en 30 o menos), su primer y su segundo giro al alza de 2 velas; activo hasta que el precio se mueve un 3 % o 2 días. Se recalcula cada 5 minutos.",
       "Cada aviso dice el dato de ahora y lo que pasó otras veces, y enlaza a su detalle. Son avisos de riesgo o de contexto, no predicciones ni recomendaciones de inversión.",
     ],
     none: "Sin alertas activas.",
@@ -522,6 +522,11 @@ export const es = {
       down: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 20 o menos, la caída siguió algo más de la mitad de las veces: una señal débil, con pocos casos.`,
     },
     momentumLink: "Ver técnico",
+    continuationTitle: "Continuación bajista en 4 h: el rebote suele fallar",
+    continuationNow: (n: 1 | 2, at: string, price: string, drop: string, rsiMin: string): string =>
+      `${n === 1 ? "Primer" : "Segundo"} rebote tras una caída fuerte: la media del RSI de 4 h cayó ${drop} puntos en 4 días (RSI 14 hasta ${rsiMin}) y se ha curvado al alza 2 velas (cierre de las ${at}, a ${price}).`,
+    continuationHistory:
+      "Desde 2018, en el primer y el segundo rebote de caídas así, el precio cayó un 3 % antes de subir un 3 % en el 65 % de los casos (unos 13 al año), frente al 48 % de cualquier vela; desde 2023, en el 69 %. Cuando falla suele ser cerca de un suelo, y la subida puede llegar al 6-13 %. Un aviso de riesgo, no una predicción.",
     divergenceTitle: { forming: "Divergencia alcista en diario y semanal", confirmed: "Divergencia alcista semanal confirmada" },
     divergenceNow: {
       forming: (low: string, at: string, prev: string, prevAt: string, rsi: string, weekRsi: string): string =>
