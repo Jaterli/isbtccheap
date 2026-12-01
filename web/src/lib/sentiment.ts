@@ -51,6 +51,8 @@ export interface SentimentSeries {
   price: number[];
   values: Record<SentimentMetric, Col>;
   scores: Record<SentimentKey, Col>;
+  /** Líneas de referencia que cambian con el tiempo, en la escala del valor (las bandas ±1σ del MVRV de corto plazo) */
+  lines?: Col[];
 }
 
 const HOUR = 3_600_000;
@@ -199,7 +201,7 @@ export async function loadSentiment(tf: SentimentTf, h: History, s: SentimentJso
 
 function sliceFrom(s: SentimentSeries, i: number): SentimentSeries {
   const cut = <K extends string>(r: Record<K, Col>) => Object.fromEntries(Object.entries<Col>(r).map(([k, v]) => [k, v.slice(i)])) as Record<K, Col>;
-  return { time: s.time.slice(i), price: s.price.slice(i), values: cut(s.values), scores: cut(s.scores) };
+  return { time: s.time.slice(i), price: s.price.slice(i), values: cut(s.values), scores: cut(s.scores), lines: s.lines?.map((l) => l.slice(i)) };
 }
 
 // Compras al contado: media de 3 velas, como las compras a mercado de los futuros; en 1D, percentil frente a los 4 años

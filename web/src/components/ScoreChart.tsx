@@ -98,6 +98,9 @@ interface Props {
   bandLegend?: string;
   /** Líneas horizontales en la escala del valor real (umbrales), con su formato en la etiqueta */
   refLines?: number[];
+  /** Líneas de referencia que cambian con el tiempo, en la escala del valor real (bandas ±1σ), con su nombre en la leyenda */
+  valueLines?: (number | null)[][];
+  valueLinesLabel?: string;
   /**
    * id del sitio de la tarjeta donde van los botones de zoom en pantallas grandes (al final de la fila de selectores, como
    * en la cabecera del score frente al precio); en las pequeñas van sobre la gráfica, arriba a la izquierda
@@ -111,7 +114,7 @@ interface Props {
  * El precio (eje derecho, logarítmico) y, superpuesta, la puntuación de 0 a 100 o el valor real de una categoría o de una
  * de sus métricas (páginas de métricas).
  */
-export function ScoreChart({ data, scores, values, format = (v) => String(v), mode = "score", tf, label, aria, bands, bandLabel, bandLegend, refLines = [], zoomSlot, resetKey = "" }: Props) {
+export function ScoreChart({ data, scores, values, format = (v) => String(v), mode = "score", tf, label, aria, bands, bandLabel, bandLegend, refLines = [], valueLines = [], valueLinesLabel, zoomSlot, resetKey = "" }: Props) {
   const { ref, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const showValue = mode !== "score" && values !== undefined;
@@ -162,15 +165,16 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
   const valueScale = useMemo(() => {
     const vs = (values ?? []).slice(v0, v1 + 1).filter((v): v is number => v !== null && Number.isFinite(v));
     if (!showValue || !vs.length) return null;
-    // Los umbrales, dentro del rango, para que sus líneas se vean
+    // Los umbrales y las bandas, dentro del rango, para que sus líneas se vean
     vs.push(...refLines);
+    for (const l of valueLines) for (const b of l.slice(v0, v1 + 1)) if (b !== null && Number.isFinite(b)) vs.push(b);
     const lo = Math.min(...vs);
     const hi = Math.max(...vs);
     const pad = (hi - lo || Math.abs(hi) || 1) * 0.06;
     const ticks = niceTicks(lo, hi, 4).filter((v) => v >= lo - pad && v <= hi + pad);
     return { y: (v: number) => PAD_T + H0 - ((v - (lo - pad)) / (hi - lo + 2 * pad)) * H0, ticks, crossesZero: lo < 0 && hi > 0 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values, showValue, H0, refLines.join(), v0, v1]);
+  }, [values, valueLines, showValue, H0, refLines.join(), v0, v1]);
   // Eje izquierdo: el del valor si solo se dibuja el valor (también con la puntuación oculta); si no, el de la puntuación
   const valueAxis = valueScale !== null && (mode === "value" || (mode === "both" && !scoreLine));
   const H = PAD_T + H0 + AXIS_H;
@@ -184,9 +188,10 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
       price: linePath(seg(data.price), xi, price.y),
       score: showScore ? linePath(seg(scores), xi, yS) : "",
       value: valueScale && values ? linePath(seg(values), xi, valueScale.y) : "",
+      lines: valueScale ? valueLines.map((l) => linePath(seg(l), xi, valueScale.y)) : [],
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, scores, values, valueScale, price, plotW, H0, showScore, from, to, view.start, span, PAD_L]);
+  }, [data, scores, values, valueLines, valueScale, price, plotW, H0, showScore, from, to, view.start, span, PAD_L]);
   const dateTicks = useMemo(() => dateTickIndexes(v1 - v0 + 1, plotW).map((k) => v0 + k), [v0, v1, plotW]);
   const bandRects = useMemo(() => {
     if (!showBands || !bands || N < 2) return [];
@@ -254,6 +259,7 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
             {t.catHistory.valueLegend} <strong>{v === null ? "—" : format(v, h)}</strong>
           </span>
         )}
+        {valueLinesLabel && <span className="legend legend-value-band">{valueLinesLabel}</span>}
         {/* Las franjas en la leyenda, como botón: las muestra u oculta */}
         {bands && bandLegend && (
           <button type="button" className="legend legend-bands legend-toggle" aria-pressed={bandsOn} title={t.catHistory.bandsToggle} onClick={toggleBands}>
@@ -306,6 +312,9 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
               </text>
             </g>
           ))}
+        {paths.lines.map((d, k) => (
+          <path key={k} d={d} className="value-band" />
+        ))}
         {mode === "both" && <path d={paths.value} className="sent-line value-line" />}
         {mode === "value" && <path d={paths.value} className="sent-line" />}
         {showScore && <path d={paths.score} className="sent-line" />}

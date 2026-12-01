@@ -238,6 +238,7 @@ export const en: Messages = {
       sth_mvrv_adj: "Adjusted short-term MVRV (informational)",
     },
     btc: (v: string) => `${v} BTC`,
+    sigmaBands: "±1σ (past year)",
     sigma: (z: number) => `${z > 0 ? "+" : z < 0 ? "−" : ""}${Math.abs(z).toLocaleString("en-US", { maximumFractionDigits: 1 })}σ`,
     tfAria: "Timeframe",
     metricAria: "Score overlaid on the price",

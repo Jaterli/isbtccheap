@@ -247,6 +247,7 @@ export const es = {
       sth_mvrv_adj: "MVRV de corto plazo ajustado (informativa)",
     },
     btc: (v: string) => `${v} BTC`,
+    sigmaBands: "±1σ (último año)",
     sigma: (z: number) => `${z > 0 ? "+" : z < 0 ? "−" : ""}${Math.abs(z).toLocaleString("es-ES", { maximumFractionDigits: 1 })}σ`,
     tfAria: "Temporalidad",
     metricAria: "Puntuación superpuesta al precio",

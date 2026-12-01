@@ -779,6 +779,9 @@ path.lqd-short { fill: var(--band-1); opacity: 0.8; }
 .band-tag.intense_capitulation { color: var(--band-5); }
 .value-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }
 .value-ref-label { font-size: 10px; }
+/* Bandas que cambian con el tiempo en la escala del valor (±1σ del MVRV de corto plazo), y su muestra en la leyenda */
+.value-band { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 3; opacity: 0.8; }
+.legend-value-band::before { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 6px); }
 /* Cifras de los ejes dentro de las gráficas de métricas (ScoreChart): un contorno del color de la tarjeta, para que se
    lean sobre las líneas */
 .axis-in text { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }

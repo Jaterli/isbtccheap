@@ -66,6 +66,25 @@ const AXIS_FORMAT: Partial<Record<SentimentMetric, (v: number) => string>> = {
 const CAP_BANDS: SentimentKey[] = ["sth_sopr", "realized_loss_ratio"];
 // Cuentas en largo: el umbral del aviso de riesgo de cascada (lib/cascade.ts), y sus tramos encendidos en franjas
 const REF_LINES: Partial<Record<SentimentKey, number[]>> = { sth_sopr: [1], long_pct: [LONGS_MIN] };
+
+/**
+ * Media ± 1 desviación típica de los 365 días anteriores (él incluido, con 30 como poco), como la puntuación del pipeline
+ * (método zscore): el valor está en +1σ cuando su puntuación es 75 y en −1σ cuando es 25. Devuelve [+1σ, −1σ]
+ */
+const SIGMA_WINDOW = 365;
+function sigmaBands(xs: (number | null)[]): (number | null)[][] {
+  const hi: (number | null)[] = [];
+  const lo: (number | null)[] = [];
+  xs.forEach((_, i) => {
+    const w = xs.slice(Math.max(0, i - SIGMA_WINDOW + 1), i + 1).filter((v): v is number => v !== null);
+    if (xs[i] === null || w.length < 30) return void (hi.push(null), lo.push(null));
+    const m = w.reduce((a, b) => a + b, 0) / w.length;
+    const sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / w.length);
+    hi.push(m + sd);
+    lo.push(m - sd);
+  });
+  return [hi, lo];
+}
 const PERIOD_MS: Record<SentimentTf, number> = { "1h": HOUR, "4h": 4 * HOUR, "1d": 24 * HOUR };
 
 // Métricas que cambian mucho de una vela a otra: con menos velas se ven más estiradas (en 1D, las de periodo a elegir,
@@ -200,13 +219,15 @@ export function SentimentApp() {
   const shown = useMemo(() => {
     if (!series) return null;
     // Antes de recortar, para que la media tenga sus velas anteriores: la media del valor y la de la puntuación
-    const src = !smoothN
+    const smoothed = !smoothN
       ? series
       : {
           ...series,
           values: { ...series.values, ...(shownK === "sentimiento" ? {} : { [shownK]: smaNullable(series.values[shownK], smoothN) }) },
           scores: { ...series.scores, [shownK]: smaNullable(series.scores[shownK], smoothN) },
         };
+    // MVRV de corto plazo ajustado, en 1D: sus bandas de ±1σ (con el valor sin suavizar, antes de recortar)
+    const src = shownK === "sth_mvrv_adj" && shownTf === "1d" ? { ...smoothed, lines: sigmaBands(series.values.sth_mvrv_adj) } : smoothed;
     const ranged = shownTf === "1d" && !NO_RANGE.includes(shownK) ? lastDaysOf(src, range.days) : src;
     const max = MAX_CANDLES[shownK]?.[shownTf];
     const cut = fromFirstScore(max ? lastCandles(ranged, max) : ranged, shownK);
@@ -348,6 +369,8 @@ export function SentimentApp() {
               bandLabel={(c) => (c === "cascade" ? t.cascade.title : c === "cascade-high" ? t.cascade.titleHigh : t.capitulation.levels[c as CapLevel])}
               bandLegend={shownK === "long_pct" ? t.catHistory.cascadeLegend : t.catHistory.bandsLegend}
               refLines={REF_LINES[shownK]}
+              valueLines={shown.lines}
+              valueLinesLabel={shown.lines ? tx.sigmaBands : undefined}
               zoomSlot="sent-zoom"
               resetKey={`${zoomReset}-${range.nonce}`}
               format={(v, i) => {
