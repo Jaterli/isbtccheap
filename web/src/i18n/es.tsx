@@ -836,6 +836,7 @@ export const es = {
     rangeAria: "Rango del histórico",
     zoomOut: "Alejar",
     zoomIn: "Acercar",
+    toEnd: "Ir al final",
     price: "Precio",
     chartAria: "Gráfico histórico del precio de Bitcoin y del score",
     resizePrice: "Alto del gráfico de precio",

@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { locale, t } from "../i18n";
 import { fetchCandles } from "../lib/binance";
 import { axisPad, axisTextWidth, linePath, logPriceScale, usd, useWidth } from "../lib/chart";
+import { usePanZoom } from "../lib/panZoom";
 import { RefreshStatus } from "./RefreshStatus";
+import { ToEndButton } from "./ToEndButton";
 import { BtcIcon } from "./BtcIcon";
 
 const PAD_L = 4;
@@ -16,10 +18,10 @@ const fullUsd = (p: number) => "$" + Math.round(p).toLocaleString("en-US");
 // Temporalidad propia de esta tarjeta, independiente de la del score, y velas que se dibujan en cada una
 const PRICE_TFS = ["5m", "15m", "1h", "4h", "1d"] as const;
 type PriceTf = (typeof PRICE_TFS)[number];
-// (60-90: en un móvil quedan 4-5 px entre cierres, lo justo para que cada punto se distinga). Con − y + se ven más o
-// menos, entre MIN_VISIBLE y todas las descargadas
+// (60-90: en un móvil quedan 4-5 px entre cierres, lo justo para que cada punto se distinga). Con − y + (o pellizcando,
+// o Ctrl + rueda) se ven más o menos, entre MIN_VISIBLE y todas las descargadas; arrastrando (o con la rueda horizontal),
+// las anteriores, como en el score frente al precio (lib/panZoom.ts)
 const MIN_VISIBLE = 20;
-const ZOOM = 1.5;
 // Alto del gráfico, ajustable arrastrando la barra de debajo (se guarda)
 const HEIGHT_KEY = "isbtccheap:price-height";
 const HEIGHT_LIMITS = [90, 360] as const;
@@ -124,7 +126,6 @@ export function PriceCard({ active }: { active: boolean }) {
   const { closes: data, shownTf, pending, nextAt, loading } = useCloses(tf, active);
   const tx = t.priceCard;
 
-  const [visible, setVisible] = useState(VISIBLE[tf]);
   const [candles, setCandles] = useState(loadCandles);
   const toggleCandles = () => {
     setCandles((c) => {
@@ -140,7 +141,6 @@ export function PriceCard({ active }: { active: boolean }) {
 
   const select = (v: PriceTf) => {
     setTf(v);
-    setVisible(VISIBLE[v]);
     setHover(null);
     try {
       localStorage.setItem(TF_KEY, v);
@@ -149,67 +149,27 @@ export function PriceCard({ active }: { active: boolean }) {
     }
   };
 
-  const view = useMemo(() => {
-    if (!data || data.close.length < 2) return null;
-    const from = Math.max(0, data.close.length - (pending ? VISIBLE[shownTf] : visible));
-    return {
-      time: data.time.slice(from),
-      open: data.open.slice(from),
-      high: data.high.slice(from),
-      low: data.low.slice(from),
-      close: data.close.slice(from),
-    };
-  }, [data, visible, pending, shownTf]);
-
+  // Desplazar y hacer zoom (lib/panZoom.ts): de partida, las últimas VISIBLE velas, y de nuevo al cambiar de
+  // temporalidad. El ancho del gráfico depende de lo visible (las cifras del eje): el de la última vez basta para pasar de
+  // píxeles a velas
   const total = data?.close.length ?? 0;
-  const fitVisible = (v: number) => Math.round(Math.min(Math.max(total, MIN_VISIBLE), Math.max(MIN_VISIBLE, v)));
-  const zoom = (factor: number) => {
-    setHover(null);
-    setVisible((v) => fitVisible(v * factor));
-  };
+  const plotWRef = useRef(300);
+  const pz = usePanZoom(total, PAD_L, plotWRef.current, MIN_VISIBLE - 1, shownTf, VISIBLE[shownTf] - 1);
+  const from = Math.max(0, Math.round(pz.view.start));
+  const to = Math.min(total - 1, Math.round(pz.view.end));
+  // Con la última vela a la vista (sin desplazar hacia atrás): la línea del precio actual
+  const atEnd = to === total - 1;
 
-  // Pellizco con dos dedos y Ctrl + rueda (o pellizco del trackpad), como en el histórico del score. Siempre anclado a la
-  // última vela: aquí no hay desplazamiento, solo cuántas se ven
-  const svgRef = useRef<SVGSVGElement>(null);
-  const touches = useRef(new Map<number, number>());
-  const pinch = useRef<{ dist: number; visible: number } | null>(null);
-  const pinchBase = () => {
-    const xs = [...touches.current.values()];
-    pinch.current = xs.length === 2 ? { dist: Math.abs(xs[0] - xs[1]), visible } : null;
-  };
-  const onTouchDown = (e: PointerEvent<SVGSVGElement>) => {
-    if (e.pointerType === "mouse") return;
-    touches.current.set(e.pointerId, e.clientX);
-    pinchBase();
-  };
-  const onTouchEnd = (e: PointerEvent<SVGSVGElement>) => {
-    touches.current.delete(e.pointerId);
-    pinchBase();
-  };
-  const onPinchMove = (e: PointerEvent<SVGSVGElement>) => {
-    if (!touches.current.has(e.pointerId)) return false;
-    touches.current.set(e.pointerId, e.clientX);
-    const p = pinch.current;
-    if (!p || p.dist <= 0) return false;
-    const xs = [...touches.current.values()];
-    // Dedos que se separan: menos velas (se acerca); que se juntan: más
-    setHover(null);
-    setVisible(fitVisible(p.visible * (p.dist / Math.max(1, Math.abs(xs[0] - xs[1])))));
-    return true;
-  };
-  useEffect(() => {
-    const el = svgRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return; // la rueda normal sigue haciendo scroll de la página
-      e.preventDefault();
-      setHover(null);
-      setVisible((v) => fitVisible(v * Math.exp(e.deltaY * 0.003)));
+  const view = useMemo(() => {
+    if (!data || total < 2 || to - from < 1) return null;
+    return {
+      time: data.time.slice(from, to + 1),
+      open: data.open.slice(from, to + 1),
+      high: data.high.slice(from, to + 1),
+      low: data.low.slice(from, to + 1),
+      close: data.close.slice(from, to + 1),
     };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [total, data !== null]);
+  }, [data, total, from, to]);
 
   const H = height ?? (width < 520 ? 130 : 150);
   const saveHeight = (h: number | null) => {
@@ -259,6 +219,7 @@ export function PriceCard({ active }: { active: boolean }) {
   // Línea: de borde a borde. Velas: cada una en el centro de su hueco, para que la primera y la última no queden cortadas
   // Los datos dejan GAP_R libres a la derecha, antes del eje; la línea del precio actual sí llega hasta él
   const dataW = Math.max(1, plotW - GAP_R);
+  plotWRef.current = dataW;
   const step = dataW / Math.max(1, N);
   const x = (i: number) => (candles ? PAD_L + (i + 0.5) * step : PAD_L + (i / Math.max(1, N - 1)) * dataW);
   const bodyW = Math.max(1, step * 0.62);
@@ -273,6 +234,11 @@ export function PriceCard({ active }: { active: boolean }) {
   }, [view, scale, plotW, candles]);
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
+    // Arrastrando se desplaza la gráfica; si no, la lectura sigue al puntero
+    if (pz.handlers.onPointerMove(e)) {
+      setHover(null);
+      return;
+    }
     const r = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - r.left - PAD_L;
     setHover(Math.min(N - 1, Math.max(0, candles ? Math.floor(px / step) : Math.round((px / dataW) * (N - 1)))));
@@ -316,8 +282,9 @@ export function PriceCard({ active }: { active: boolean }) {
           {/* Zoom: aquí en pantallas grandes; en las pequeñas, sobre el gráfico (price-zoom), para que el título, la
               temporalidad y las velas quepan en una fila */}
           <div className="segmented small price-zoom-header" role="group" aria-label="Zoom">
-            <button onClick={() => zoom(ZOOM)} aria-label={t.history.zoomOut} title={t.history.zoomOut} disabled={!total || visible >= total}>−</button>
-            <button onClick={() => zoom(1 / ZOOM)} aria-label={t.history.zoomIn} title={t.history.zoomIn} disabled={!total || visible <= MIN_VISIBLE}>+</button>
+            <button onClick={pz.zoomOut} aria-label={t.history.zoomOut} title={t.history.zoomOut} disabled={!total || !pz.zoomed}>−</button>
+            <button onClick={pz.zoomIn} aria-label={t.history.zoomIn} title={t.history.zoomIn} disabled={!total || pz.span <= MIN_VISIBLE - 0.5}>+</button>
+            <ToEndButton onClick={pz.toEnd} disabled={!total || atEnd} />
           </div>
         </div>
       </header>
@@ -343,19 +310,21 @@ export function PriceCard({ active }: { active: boolean }) {
               </p>
               <div className="price-plot">
               <div className="segmented small price-zoom" role="group" aria-label="Zoom">
-                <button onClick={() => zoom(ZOOM)} aria-label={t.history.zoomOut} title={t.history.zoomOut} disabled={!total || visible >= total}>−</button>
-                <button onClick={() => zoom(1 / ZOOM)} aria-label={t.history.zoomIn} title={t.history.zoomIn} disabled={!total || visible <= MIN_VISIBLE}>+</button>
+                <button onClick={pz.zoomOut} aria-label={t.history.zoomOut} title={t.history.zoomOut} disabled={!total || !pz.zoomed}>−</button>
+                <button onClick={pz.zoomIn} aria-label={t.history.zoomIn} title={t.history.zoomIn} disabled={!total || pz.span <= MIN_VISIBLE - 0.5}>+</button>
+                <ToEndButton onClick={pz.toEnd} disabled={!total || atEnd} />
               </div>
               <svg
-                ref={svgRef}
+                ref={pz.svgRef}
                 width={width}
                 height={H}
                 role="img"
                 aria-label={tx.chartAria}
-                onPointerDown={onTouchDown}
-                onPointerMove={(e) => onPinchMove(e) || onMove(e)}
-                onPointerUp={onTouchEnd}
-                onPointerCancel={onTouchEnd}
+                className="sc-pannable"
+                onPointerDown={pz.handlers.onPointerDown}
+                onPointerMove={onMove}
+                onPointerUp={pz.handlers.onPointerEnd}
+                onPointerCancel={pz.handlers.onPointerEnd}
                 onPointerLeave={() => setHover(null)}
               >
                 {chart.ticks.map((p) => (
@@ -413,8 +382,9 @@ export function PriceCard({ active }: { active: boolean }) {
                     );
                   });
                 })()}
-                {/* Precio actual: una línea discontinua de lado a lado y su cifra sobre el eje, del color de la última vela */}
-                {(() => {
+                {/* Precio actual: una línea discontinua de lado a lado y su cifra sobre el eje, del color de la última vela
+                    (solo con la última vela a la vista: desplazada hacia atrás, el precio de ahora puede quedar fuera) */}
+                {atEnd && (() => {
                   const yl = chart.y(view.close[N - 1]);
                   return (
                     <g className={`price-last ${dir(N - 1) ?? ""}`}>

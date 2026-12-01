@@ -81,7 +81,8 @@ export function usePanZoom(n: number, padL: number, plotW: number, minSpan: numb
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+    // Al tener datos: algunas gráficas (la del precio) no dibujan el SVG hasta que llegan
+  }, [n > 0]);
 
   // Arrastrar (1 dedo o ratón) y pellizcar (2 dedos)
   const pointers = useRef(new Map<number, number>());
@@ -134,6 +135,8 @@ export function usePanZoom(n: number, padL: number, plotW: number, minSpan: numb
     zoomIn: () => zoomAt(0.6, 0.5),
     zoomOut: () => zoomAt(1 / 0.6, 0.5),
     reset: () => setCustom(null),
+    /** Hasta el final de la serie, con el mismo zoom */
+    toEnd: () => setView((w) => clampView(n - 1 - (w.end - w.start), w.end - w.start, n, minSpan)),
     handlers: { onPointerDown, onPointerMove, onPointerEnd },
   };
 }

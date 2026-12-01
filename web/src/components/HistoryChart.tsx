@@ -4,6 +4,7 @@ import { load4h } from "../lib/history4h";
 import type { History, Latest } from "../types";
 import { InfoTip } from "./InfoTip";
 import { BtcIcon } from "./BtcIcon";
+import { ToEndButton } from "./ToEndButton";
 
 const RANGES = [
   { id: "6m", days: 182 },
@@ -333,6 +334,10 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
     setView((v) => zoomAt(v, factor, v.end >= N - 1.5 ? 1 : 0.5, N, minSpan));
   };
 
+  // Al final de la serie, con el mismo zoom
+  const toEnd = () => setView((v) => clampView(N - 1 - (v.end - v.start), v.end - v.start, N, minSpan));
+  const atEnd = view.end >= N - 1.5;
+
   const h = hover ?? v1;
 
   const extreme = (i: number, kind: "max" | "min") => {
@@ -387,6 +392,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
           <div className="segmented small chart-zoom chart-zoom-header" role="group" aria-label="Zoom">
             <button onClick={() => zoomButton(1.5)} aria-label={t.history.zoomOut} title={t.history.zoomOut} disabled={span >= N - 1.5}>−</button>
             <button onClick={() => zoomButton(1 / 1.5)} aria-label={t.history.zoomIn} title={t.history.zoomIn} disabled={span <= minSpan + 0.5}>+</button>
+            <ToEndButton onClick={toEnd} disabled={atEnd} />
           </div>
         </div>
       </header>
@@ -406,6 +412,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
         <div className="segmented small chart-zoom chart-zoom-overlay" role="group" aria-label="Zoom">
           <button onClick={() => zoomButton(1.5)} aria-label={t.history.zoomOut} title={t.history.zoomOut} disabled={span >= N - 1.5}>−</button>
           <button onClick={() => zoomButton(1 / 1.5)} aria-label={t.history.zoomIn} title={t.history.zoomIn} disabled={span <= minSpan + 0.5}>+</button>
+          <ToEndButton onClick={toEnd} disabled={atEnd} />
         </div>
         <svg
           ref={svgRef}

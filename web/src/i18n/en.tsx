@@ -805,6 +805,7 @@ export const en: Messages = {
     rangeAria: "History range",
     zoomOut: "Zoom out",
     zoomIn: "Zoom in",
+    toEnd: "Go to the end",
     price: "Price",
     chartAria: "Historical chart of Bitcoin's price and the score",
     resizePrice: "Price chart height",

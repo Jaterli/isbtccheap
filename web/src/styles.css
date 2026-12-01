@@ -458,6 +458,8 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .price-last.down line { stroke: var(--band-5); }
 .price-last.down rect { fill: var(--band-5); }
 .price-card svg { display: block; touch-action: pan-y; }
+/* Ir al final, junto a − y + (ToEndButton): el icono, del tamaño del texto de los botones */
+.segmented .to-end svg { display: inline-block; width: 0.9em; height: 0.9em; vertical-align: -0.1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* Título y controles en una fila; si no caben (móvil), los controles bajan a la suya, a todo el ancho */
 /* .card.price-card: más específicas que las generales de .card header (alineación por la línea base y título flexible),
    que van después en este archivo y las anularían */

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { t } from "../i18n";
 import { axisPad, dateTickIndexes, fmtTime, linePath, logPriceScale, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
 import { usePanZoom } from "../lib/panZoom";
+import { ToEndButton } from "./ToEndButton";
 import type { CandleTf, PriceSeries } from "../lib/series";
 import { BtcIcon } from "./BtcIcon";
 
@@ -225,6 +226,7 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
       <button type="button" onClick={pz.zoomIn} aria-label={t.history.zoomIn} title={t.history.zoomIn} disabled={span <= MIN_SPAN + 0.5}>
         +
       </button>
+      <ToEndButton onClick={pz.toEnd} disabled={view.end >= N - 1.5} />
     </div>
   );
   const s = scores[h];
