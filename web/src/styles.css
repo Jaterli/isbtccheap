@@ -327,6 +327,9 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .alerts .intense_capitulation { --alert-color: var(--band-5); }
 .alerts .momentum.up { --alert-color: var(--band-1); }
 .alerts .momentum.down { --alert-color: var(--band-5); }
+/* Divergencia alcista: formándose (diario y semanal) y semanal confirmada */
+.alerts .divergence.forming { --alert-color: var(--band-2); }
+.alerts .divergence.confirmed { --alert-color: var(--band-1); }
 .cascade-icon, .alert-arrow { width: 1.15em; height: 1.15em; }
 .cascade-icon path, .alert-arrow path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .alert-dot { width: 0.7em; height: 0.7em; margin-top: 0.2em; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent); }

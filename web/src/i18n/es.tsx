@@ -484,7 +484,7 @@ export const es = {
   alerts: {
     title: "Alertas",
     info: [
-      "Avisos informativos, cada uno con su backtest; no cuentan en el score. **Riesgo de cascada de liquidaciones de largos**: el 70 % o más de las cuentas de Binance en largo (dato de cada 5 minutos; se apaga por debajo del 68 %) y, además, el precio cerca de su mínimo de 7 días o 3 días seguidos así (velas de 4 h). Se recalcula cada 5 minutos. **Capitulación**: los compradores recientes venden con pérdidas (la regla de la tarjeta de capitulación). **Momentum**: el RSI 14 de la temporalidad elegida en 80 o más o en 20 o menos (en 1 h, 4 h y 1 día).",
+      "Avisos informativos, cada uno con su backtest; no cuentan en el score. **Riesgo de cascada de liquidaciones de largos**: el 70 % o más de las cuentas de Binance en largo (dato de cada 5 minutos; se apaga por debajo del 68 %) y, además, el precio cerca de su mínimo de 7 días o 3 días seguidos así (velas de 4 h). Se recalcula cada 5 minutos. **Capitulación**: los compradores recientes venden con pérdidas (la regla de la tarjeta de capitulación). **Momentum**: el RSI 14 de la temporalidad elegida en 80 o más o en 20 o menos (en 1 h, 4 h y 1 día). **Divergencia alcista**: el precio marca un mínimo más bajo (con mecha) y el RSI 14 (de cierres) uno más alto. Dos niveles: en diario y en semanal a la vez, con la semanal aún formándose (aviso temprano, hasta 14 días mientras no se pierda el mínimo), y semanal confirmada, al cerrar las dos semanas siguientes sin perder el mínimo (durante 4 semanas). Velas de Binance.",
       "Cada aviso dice el dato de ahora y lo que pasó otras veces, y enlaza a su detalle. Son avisos de riesgo o de contexto, no predicciones ni recomendaciones de inversión.",
     ],
     none: "Sin alertas activas.",
@@ -522,6 +522,20 @@ export const es = {
       down: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 20 o menos, la caída siguió algo más de la mitad de las veces: una señal débil, con pocos casos.`,
     },
     momentumLink: "Ver técnico",
+    divergenceTitle: { forming: "Divergencia alcista en diario y semanal", confirmed: "Divergencia alcista semanal confirmada" },
+    divergenceNow: {
+      forming: (low: string, at: string, prev: string, prevAt: string, rsi: string, weekRsi: string): string =>
+        `Mínimo diario de ${low} el ${at}, por debajo del de ${prev} del ${prevAt}, con el RSI 14 diario más alto (${rsi}). En semanal pasa lo mismo, aún sin confirmar (RSI semanal ${weekRsi}).`,
+      confirmed: (low: string, at: string, prev: string, prevAt: string, rsi: string): string =>
+        `Mínimo semanal de ${low} (semana del ${at}), por debajo del de ${prev} (semana del ${prevAt}), con el RSI 14 semanal más alto (${rsi}); confirmado al cerrar las dos semanas siguientes sin perderlo.`,
+    },
+    // Backtest desde 2017 con velas de Binance (mechas en el precio, cierres en el RSI)
+    divergenceHistory: {
+      forming:
+        "Desde 2017, en los 10 casos con divergencia en diario y semanal a la vez, el precio estaba más arriba 30 días después en 8 (mediana +10 %, frente a +2 % de cualquier día) y 90 días después en 7 (mediana +35 %, frente a +5,5 %); el mínimo aguantó en 6. Los 3 fallos fueron a finales de 2019, antes del desplome de la COVID. A 10 días no hubo ventaja, y sin la semanal la diaria tampoco la tuvo. Pocos casos: un indicio, no una predicción.",
+      confirmed:
+        "Desde 2017, tras las 9 divergencias semanales confirmadas, el precio estaba más arriba 3 meses después en 8 (mediana +28 %, frente a +5 % de cualquier semana) y el mínimo aguantó en 5 de 7. Llega tarde: al confirmarse, el precio suele haber rebotado ya un 7-30 % y a 4 semanas no hubo ventaja. Pocos casos: un indicio, no una predicción.",
+    },
   },
   cascade: {
     title: "Riesgo de cascada de liquidaciones de largos",

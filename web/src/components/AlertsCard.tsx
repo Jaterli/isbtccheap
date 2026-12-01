@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { lang, locale, PAGE_PATH, t } from "../i18n";
 import { cascadeRisk, LONGS_MIN, type CascadeRisk } from "../lib/cascade";
 import { getJson } from "../lib/data";
+import { divergence, type Divergence } from "../lib/divergence";
 import type { Timeframe } from "../types";
 import { CascadeIcon } from "./CascadeIcon";
 import { InfoTip } from "./InfoTip";
@@ -60,19 +61,23 @@ const num = (v: number, d: number) => v.toLocaleString(locale, { minimumFraction
 
 /**
  * Los avisos informativos en una sola tarjeta, debajo del score: riesgo de cascada de liquidaciones de largos,
- * capitulación de los compradores recientes y Momentum (RSI 14 en un extremo en la temporalidad del score). Cada uno
+ * capitulación de los compradores recientes, Momentum (RSI 14 en un extremo en la temporalidad del score) y divergencia
+ * alcista del RSI en diario y semanal (lib/divergence.ts). Cada uno
  * con su dato de ahora, lo que pasó otras veces y un enlace a su detalle. Sin ninguno, una línea que lo dice (así se
  * sabe que la tarjeta ha cargado y que no pasa nada). No cuentan en el score.
  */
 export function AlertsCard({ rsi, tf, live }: Props) {
   const [cascade, setCascade] = useState<CascadeRisk | null>(null);
   const [cap, setCap] = useState<Capitulation | null>(null);
+  const [div, setDiv] = useState<Divergence | null>(null);
   const [open, toggle] = useOpen();
   useEffect(() => {
     // El riesgo de cascada se recalcula cada 5 minutos con la página abierta (sus datos de Binance, también cada 5)
     const load = () => cascadeRisk().then(setCascade, () => {});
     load();
     getJson("capitulation.json").then(setCap, () => {});
+    // Con velas diarias cerradas: basta al cargar
+    divergence().then(setDiv, () => {});
     const id = window.setInterval(load, 5 * 60_000);
     return () => window.clearInterval(id);
   }, []);
@@ -107,6 +112,29 @@ export function AlertsCard({ rsi, tf, live }: Props) {
       )} ${tx.capitulationHistory[cap.level]}`,
       href: `${PAGE_PATH.sentiment[lang]}#capitulacion`,
       link: tx.capitulationLink,
+    });
+  }
+  if (div) {
+    const money = (v: number) => (lang === "es" ? `${num(v, 0)} $` : `$${num(v, 0)}`);
+    // Fechas de velas diarias y semanales: en UTC
+    const day = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const pair = (a: number, b: number) => `${num(a, 0)} → ${num(b, 0)}`;
+    alerts.push({
+      id: "divergence",
+      icon: (
+        <svg className="alert-arrow" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 3l12 4M2 13l12-4" />
+        </svg>
+      ),
+      tone: `divergence ${div.level}`,
+      title: tx.divergenceTitle[div.level],
+      text: `${
+        div.level === "forming"
+          ? tx.divergenceNow.forming(money(div.low), day(div.lowAt), money(div.prevLow), day(div.prevAt), pair(div.rsiPrev, div.rsi), pair(div.weekRsiPrev!, div.weekRsi!))
+          : tx.divergenceNow.confirmed(money(div.low), day(div.lowAt), money(div.prevLow), day(div.prevAt), pair(div.rsiPrev, div.rsi))
+      } ${tx.divergenceHistory[div.level]}`,
+      href: PAGE_PATH.technical[lang],
+      link: tx.momentumLink,
     });
   }
   const dir = live ? momentumDir(rsi, tf) : null;

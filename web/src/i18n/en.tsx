@@ -465,7 +465,7 @@ export const en: Messages = {
   alerts: {
     title: "Alerts",
     info: [
-      "Informational warnings, each with its backtest; they do not count in the score. **Long liquidation cascade risk**: 70% or more of Binance accounts long (5-minute data; it turns off below 68%) and, in addition, price near its 7-day low or 3 days in a row like this (4h candles). It is recalculated every 5 minutes. **Capitulation**: recent buyers selling at a loss (the rule of the capitulation card). **Momentum**: RSI 14 of the selected timeframe at 80 or above or at 20 or below (on 1h, 4h and 1 day).",
+      "Informational warnings, each with its backtest; they do not count in the score. **Long liquidation cascade risk**: 70% or more of Binance accounts long (5-minute data; it turns off below 68%) and, in addition, price near its 7-day low or 3 days in a row like this (4h candles). It is recalculated every 5 minutes. **Capitulation**: recent buyers selling at a loss (the rule of the capitulation card). **Momentum**: RSI 14 of the selected timeframe at 80 or above or at 20 or below (on 1h, 4h and 1 day). **Bullish divergence**: price makes a lower low (with the wick) and RSI 14 (on closes) a higher one. Two levels: on the daily and weekly charts at once, with the weekly one still forming (early warning, for up to 14 days while the low holds), and weekly confirmed, once the next two weeks close without losing the low (for 4 weeks). Binance candles.",
       "Each warning gives the current reading and what happened other times, and links to its detail. They are risk or context warnings, not predictions or investment advice.",
     ],
     none: "No active alerts.",
@@ -500,6 +500,19 @@ export const en: Messages = {
       down: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 20 or below, the decline continued slightly more than half the time: a weak signal, with few cases.`,
     },
     momentumLink: "See technical",
+    divergenceTitle: { forming: "Bullish divergence on daily and weekly", confirmed: "Confirmed weekly bullish divergence" },
+    divergenceNow: {
+      forming: (low: string, at: string, prev: string, prevAt: string, rsi: string, weekRsi: string): string =>
+        `Daily low of ${low} on ${at}, below the ${prev} of ${prevAt}, with a higher daily RSI 14 (${rsi}). The weekly chart shows the same, not yet confirmed (weekly RSI ${weekRsi}).`,
+      confirmed: (low: string, at: string, prev: string, prevAt: string, rsi: string): string =>
+        `Weekly low of ${low} (week of ${at}), below the ${prev} (week of ${prevAt}), with a higher weekly RSI 14 (${rsi}); confirmed once the next two weeks closed without losing it.`,
+    },
+    divergenceHistory: {
+      forming:
+        "Since 2017, in the 10 cases with a daily and weekly divergence at once, price was higher 30 days later in 8 (median +10%, versus +2% on any day) and 90 days later in 7 (median +35%, versus +5.5%); the low held in 6. The 3 failures came in late 2019, before the COVID crash. There was no edge at 10 days, and without the weekly one the daily divergence had none either. Few cases: a hint, not a prediction.",
+      confirmed:
+        "Since 2017, after the 9 confirmed weekly divergences, price was higher 3 months later in 8 (median +28%, versus +5% for any week) and the low held in 5 of 7. It comes late: by confirmation price has usually bounced 7-30% already, and at 4 weeks there was no edge. Few cases: a hint, not a prediction.",
+    },
   },
   cascade: {
     title: "Long liquidation cascade risk",
