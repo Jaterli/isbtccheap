@@ -54,6 +54,7 @@ export function ValuationApp() {
     price: full.price.at(-1)!,
     realized: full.realized.at(-1)!,
     sth: full.sth.at(-1) ?? null,
+    sthLow: full.sthLow.at(-1) ?? null,
     wma: full.wma200.at(-1)!,
     trend: full.trend.at(-1)!,
     low: full.low.at(-1)!,
@@ -65,6 +66,7 @@ export function ValuationApp() {
       [
         ["realized", now.realized],
         ["sth", now.sth],
+        ["sthLow", now.sthLow],
         ["wma", now.wma],
         ["trend", now.trend],
         ["low", now.low],

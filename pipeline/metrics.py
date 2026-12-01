@@ -37,6 +37,8 @@ def power_law_deviation(price: pd.Series) -> pd.Series:
 # Corredor de la power law: el 95 % central del residuo desde 2013 (los primeros años, muy ilíquidos, lo ensancharían)
 PL_BAND_SINCE = "2013-01-01"
 PL_BAND_PCT = (2.5, 97.5)
+# Días de la desviación típica de la banda de −2σ del coste base de corto plazo (2 años)
+STH_SIGMA_DAYS = 730
 
 
 def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> dict:
@@ -48,6 +50,14 @@ def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> 
     # Precio realizado = precio / MVRV
     realized = (price / cm["CapMVRVCur"].reindex(idx)).ffill(limit=CM_LAG_FILL_DAYS) if "CapMVRVCur" in cm else None
     sth = sth_realized.reindex(idx).ffill(limit=CM_LAG_FILL_DAYS) if sth_realized is not None else None
+    # Banda de −2σ del coste base de corto plazo: σ de log(precio / coste base) alrededor de 0 en los 2 años anteriores
+    # (sin el propio día). En el backtest (2013-2026) solo se tocó en suelos o cerca: ene-2015, mar-2020, jun-2022 y
+    # feb-2026; con −1σ, en cambio, solía quedar otro 20-50 % de caída
+    sth_low = None
+    if sth is not None:
+        dev = np.log(price / sth)
+        sigma = np.sqrt((dev**2).rolling(STH_SIGMA_DAYS, min_periods=STH_SIGMA_DAYS).mean().shift(1))
+        sth_low = sth * np.exp(-2 * sigma)
     wma200 = price.rolling(1400).mean()
     slope, intercept = power_law_fit(price.dropna())
     resid = power_law_deviation(price.dropna())[PL_BAND_SINCE:]
@@ -61,6 +71,7 @@ def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> 
         "price": arr(price),
         "realized": arr(realized),
         "sth_realized": arr(sth),
+        "sth_low": arr(sth_low),
         "wma200": arr(wma200),
         "power_law": {
             "genesis": GENESIS.strftime("%Y-%m-%d"),

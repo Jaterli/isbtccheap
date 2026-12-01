@@ -83,7 +83,7 @@ export const en: Messages = {
     rest: "BTC's price against its long-term levels: realized price, 200-week moving average and the power law trend.",
     card: "Price and valuation levels",
     info: [
-      "**Realized price**: the average price at which the bitcoins in circulation last moved, an approximation of what their owners paid on average (price / MVRV, from Coin Metrics). **Short-term holder realized price**: the same for coins younger than 150 days only, the average cost of recent buyers (from Bitview). **200-week moving average**: the average price over the last four years, roughly one cycle.",
+      "**Realized price**: the average price at which the bitcoins in circulation last moved, an approximation of what their owners paid on average (price / MVRV, from Coin Metrics). **Short-term holder realized price**: the same for coins younger than 150 days only, the average cost of recent buyers (from Bitview). Below it, recent buyers are at a loss, and price tends to stall when it returns to it. **Short-term holder realized −2σ**: two standard deviations below, using the volatility of the previous 2 years; since 2013 price only fell below it near bottoms (January 2015, March 2020, June 2022, February 2026), though sometimes with another 20% drop before turning. **200-week moving average**: the average price over the last four years, roughly one cycle.",
       "**Power law**: the straight line that best fits the price on a logarithmic scale against the days since the genesis block. The shaded corridor contains 95% of days since 2013. The scale is logarithmic and the last day uses the current price.",
     ],
     current: (price: ReactNode, vsRealized: ReactNode, vsWma: ReactNode, vsTrend: ReactNode, zone: string) => (
@@ -100,10 +100,11 @@ export const en: Messages = {
       nearHigh: "near the ceiling of its usual corridor",
       above: "above its usual corridor",
     },
-    legend: { price: "Price", realized: "Realized", sth: "STH realized", wma: "200W MA", trend: "Power law" } as Record<string, string>,
+    legend: { price: "Price", realized: "Realized", sth: "STH realized", sthLow: "STH −2σ", wma: "200W MA", trend: "Power law" } as Record<string, string>,
     levels: {
       realized: "Realized price",
       sth: "Short-term holder realized price",
+      sthLow: "Short-term holder realized −2σ",
       wma: "200-week moving average",
       trend: "Power law trend",
       low: "Corridor floor",
@@ -111,7 +112,7 @@ export const en: Messages = {
     },
     cols: { level: "Level", value: "Today", distance: "Price vs level" },
     note: "Historical data, not a forecast or investment advice. The power law fit is recalculated daily using the full history.",
-    chartAria: "Chart of Bitcoin's price with the total and short-term holder realized price, the 200-week moving average and the power law",
+    chartAria: "Chart of Bitcoin's price with the total and short-term holder realized price and its −2σ band, the 200-week moving average and the power law",
   },
   status: { candle: (tf: string) => `${tf} candle` },
   priceToggle: { show: "Show price", hide: "Hide price" },

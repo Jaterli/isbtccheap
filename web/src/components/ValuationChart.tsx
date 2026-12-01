@@ -41,6 +41,7 @@ export function ValuationChart({ data }: { data: ValuationSeries }) {
       wma: linePath(data.wma200, x, y),
       realized: linePath(data.realized, x, y),
       sth: linePath(data.sth, x, y),
+      sthLow: linePath(data.sthLow, x, y),
       price: linePath(data.price, x, y),
     };
   }, [data, scale, plotW]);
@@ -58,6 +59,7 @@ export function ValuationChart({ data }: { data: ValuationSeries }) {
     ["price", data.price[h]],
     ["realized", data.realized[h]],
     ["sth", data.sth[h]],
+    ["sthLow", data.sthLow[h]],
     ["wma", data.wma200[h]],
     ["trend", data.trend[h]],
   ];
@@ -94,6 +96,7 @@ export function ValuationChart({ data }: { data: ValuationSeries }) {
           <path d={chart.wma} className="val-line val-wma" />
           <path d={chart.realized} className="val-line val-realized" />
           <path d={chart.sth} className="val-line val-sth" />
+          <path d={chart.sthLow} className="val-line val-sthLow" />
           <path d={chart.price} className="line-price" />
         </g>
         <g className="axis-in">

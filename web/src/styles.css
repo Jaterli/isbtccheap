@@ -712,17 +712,17 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .val-price { --c: var(--price); }
 .val-realized { --c: var(--band-1); }
 .val-wma { --c: var(--cycle-2012); }
-.val-sth { --c: var(--cycle-2016); }
+.val-sth, .val-sthLow { --c: var(--cycle-2016); }
 .val-trend { --c: var(--muted); }
 .val-low, .val-high { --c: var(--accent); }
 .legend[class*="val-"]::before { background: var(--c); }
 /* La tendencia de la power law es discontinua en el gráfico: su muestra en la leyenda, también (trazos de 4 px con huecos
    de 3, como la línea) */
-.legend.val-trend::before { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+.legend.val-trend::before, .legend.val-sthLow::before { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
 .val-corridor { fill: var(--accent); opacity: 0.07; }
 .val-edge { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0.35; }
 .val-line { fill: none; stroke: var(--c); stroke-width: 1.5; }
-.val-trend { stroke-dasharray: 4 3; }
+.val-trend, .val-sthLow { stroke-dasharray: 4 3; }
 .val-table { margin-top: 14px; }
 .val-table tbody th { white-space: normal; }
 /* Caídas */
