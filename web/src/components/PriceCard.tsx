@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
-import { fetchCandles } from "../lib/binance";
+import { fetchCandleHistory, fetchCandles } from "../lib/binance";
 import { axisPad, axisTextWidth, linePath, logPriceScale, usd, useWidth } from "../lib/chart";
 import { usePanZoom } from "../lib/panZoom";
 import { wallStreetOpens } from "../lib/wallStreet";
@@ -41,6 +41,78 @@ const PERIOD_MS: Partial<Record<PriceTf, number>> = { "5m": 300_000, "15m": 900_
 // Separación mínima entre líneas (px): con más velas a la vista se ocultan, y el rótulo solo si hay sitio
 const WS_MIN_GAP = 6;
 const WS_LABEL_GAP = 48;
+// Medias móviles más usadas en cada temporalidad: en las intradía, las exponenciales de 20 o 21 y 50 velas y la simple de
+// 200; en diario, las simples de 50 y 200 días, la banda alcista (simple de 20 semanas y exponencial de 21: 140 y 147
+// días) y la de 200 semanas (1.400 días, suelo de ciclo). Se activan desde la lectura (se guarda la elección de cada
+// temporalidad) y no cambian la escala del precio: si una queda lejos, se sale del gráfico
+interface MaSpec {
+  kind: "sma" | "ema";
+  n: number;
+  /** En semanas (solo en diario): el rótulo dice 20 sem. en lugar de 140 */
+  weeks?: number;
+}
+const INTRADAY_MAS: MaSpec[] = [
+  { kind: "ema", n: 20 },
+  { kind: "ema", n: 50 },
+  { kind: "sma", n: 200 },
+];
+const MAS: Record<PriceTf, MaSpec[]> = {
+  "5m": INTRADAY_MAS,
+  "15m": INTRADAY_MAS,
+  "1h": INTRADAY_MAS,
+  "4h": [
+    { kind: "ema", n: 21 },
+    { kind: "sma", n: 50 },
+    { kind: "sma", n: 200 },
+  ],
+  "1d": [
+    { kind: "sma", n: 50 },
+    { kind: "sma", n: 200 },
+    { kind: "sma", n: 140, weeks: 20 },
+    { kind: "ema", n: 147, weeks: 21 },
+    { kind: "sma", n: 1400, weeks: 200 },
+  ],
+};
+const maId = (m: MaSpec) => `${m.kind}${m.n}`;
+const MAS_KEY = "isbtccheap:price-mas";
+// En diario, velas de sobra para la media de 200 semanas (1.400 días) y algo más de año y medio a la vista con ella
+const DAILY_CANDLES = 2600;
+
+function movingAverage(xs: number[], m: MaSpec): (number | null)[] {
+  const out: (number | null)[] = new Array(xs.length).fill(null);
+  if (m.kind === "sma") {
+    let s = 0;
+    xs.forEach((v, i) => {
+      s += v;
+      if (i >= m.n) s -= xs[i - m.n];
+      if (i >= m.n - 1) out[i] = s / m.n;
+    });
+  } else {
+    // Exponencial, con la media simple de las primeras n velas como punto de partida
+    const k = 2 / (m.n + 1);
+    let e = 0;
+    xs.forEach((v, i) => {
+      if (i < m.n) {
+        e += v / m.n;
+        if (i === m.n - 1) out[i] = e;
+      } else {
+        e = v * k + e * (1 - k);
+        out[i] = e;
+      }
+    });
+  }
+  return out;
+}
+
+function loadMas(): Partial<Record<PriceTf, string[]>> {
+  try {
+    const v = JSON.parse(localStorage.getItem(MAS_KEY) ?? "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
+}
+
 const TF_KEY = "isbtccheap:price-tf";
 // Velas o línea (se guarda): en un gráfico muy bajo la línea se lee mejor
 const CANDLES_KEY = "isbtccheap:price-candles";
@@ -90,7 +162,7 @@ function useCloses(tf: PriceTf, active: boolean) {
     const load = async () => {
       setLoading(true);
       try {
-        const candles = await fetchCandles(tf);
+        const candles = tf === "1d" ? await fetchCandleHistory("1d", DAILY_CANDLES) : await fetchCandles(tf);
         if (!cancelled)
           setData({
             tf,
@@ -144,6 +216,35 @@ export function PriceCard({ active }: { active: boolean }) {
     });
   };
   const [height, setHeight] = useState<number | null>(loadHeight);
+  const [mas, setMas] = useState(loadMas);
+  const [maOpen, setMaOpen] = useState(false);
+  const maMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!maOpen) return;
+    const onDown = (e: globalThis.PointerEvent) => {
+      if (!maMenuRef.current?.contains(e.target as Node)) setMaOpen(false);
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setMaOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [maOpen]);
+  const toggleMa = (id: string) =>
+    setMas((prev) => {
+      const on = new Set(prev[shownTf] ?? []);
+      if (on.has(id)) on.delete(id);
+      else on.add(id);
+      const next = { ...prev, [shownTf]: [...on] };
+      try {
+        localStorage.setItem(MAS_KEY, JSON.stringify(next));
+      } catch {
+        /* almacenamiento no disponible: no pasa nada */
+      }
+      return next;
+    });
 
   const select = (v: PriceTf) => {
     setTf(v);
@@ -267,6 +368,12 @@ export function PriceCard({ active }: { active: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, shownTf, candles, step, dataW]);
 
+  // Medias: con todas las velas descargadas (las primeras de lo visible ya tienen su valor) y, de ellas, lo visible
+  const maSeries = useMemo(() => (data ? MAS[shownTf].map((m) => ({ m, id: maId(m), values: movingAverage(data.close, m) })) : []), [data, shownTf]);
+  const maOn = new Set(mas[shownTf] ?? []);
+  const maLabel = (m: MaSpec) => tx.maLabel(m.kind, m.weeks ?? m.n, !!m.weeks);
+  const clipId = `price-clip-${useId().replace(/:/g, "")}`;
+
   const dir = (i: number) => (!view ? undefined : view.close[i] > view.open[i] ? "up" : view.close[i] < view.open[i] ? "down" : undefined);
 
   return (
@@ -301,6 +408,36 @@ export function PriceCard({ active }: { active: boolean }) {
               </svg>
             </button>
           </div>
+          {/* Medias móviles: un desplegable con las de la temporalidad (casillas con su color) */}
+          <div className="ma-menu-wrap" ref={maMenuRef}>
+            <div className="segmented small">
+              <button
+                type="button"
+                className={maOn.size ? "active ma-menu-btn" : "ma-menu-btn"}
+                aria-haspopup="true"
+                aria-expanded={maOpen}
+                aria-controls="precio-medias"
+                title={tx.maMenu}
+                onClick={() => setMaOpen((o) => !o)}
+              >
+                MA{maOn.size ? <span className="ma-count num">{maOn.size}</span> : null}
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" />
+                </svg>
+              </button>
+            </div>
+            {maOpen && (
+              <div className="ma-menu" id="precio-medias" role="group" aria-label={tx.maMenu}>
+                {maSeries.map(({ m, id }, k) => (
+                  <label key={id} className={`ma-option ma-${k}`}>
+                    <input type="checkbox" checked={maOn.has(id)} onChange={() => toggleMa(id)} />
+                    <span className="ma-swatch" aria-hidden="true" />
+                    {maLabel(m)}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
           {/* Zoom: aquí en pantallas grandes; en las pequeñas, sobre el gráfico (price-zoom), para que el título, la
               temporalidad y las velas quepan en una fila */}
           <div className="segmented small price-zoom-header" role="group" aria-label="Zoom">
@@ -328,6 +465,16 @@ export function PriceCard({ active }: { active: boolean }) {
                 <span className="legend legend-price num">
                   <BtcIcon size={14} label={tx.title} /> <strong>{usd(view.close[h])}</strong>
                 </span>
+                {/* Medias móviles activas (se eligen en el desplegable MA de la cabecera): su valor en la vela señalada */}
+                {maSeries.map(({ m, id, values }, k) => {
+                  if (!maOn.has(id)) return null;
+                  const v = values[from + h];
+                  return (
+                    <span key={id} className={`legend ma-chip ma-${k} num`}>
+                      {maLabel(m)} <strong>{v == null ? "—" : usd(v)}</strong>
+                    </span>
+                  );
+                })}
                 <RefreshStatus nextAt={nextAt} loading={loading} />
               </p>
               <div className="price-plot">
@@ -356,6 +503,9 @@ export function PriceCard({ active }: { active: boolean }) {
                   </g>
                 ))}
                 <defs>
+                  <clipPath id={clipId}>
+                    <rect x={PAD_L} y={PAD_T} width={plotW} height={plotH} />
+                  </clipPath>
                   <linearGradient id="price-card-fill" x1="0" x2="0" y1="0" y2="1">
                     <stop offset="0" className="price-fill-top" />
                     <stop offset="1" className="price-fill-bottom" />
@@ -377,6 +527,12 @@ export function PriceCard({ active }: { active: boolean }) {
                     <path d={chart.line} className="line-price price-card-line" />
                   </>
                 )}
+                {/* Medias móviles activas, recortadas al gráfico (no cambian su escala) */}
+                <g clipPath={`url(#${clipId})`}>
+                  {maSeries.map(({ id, values }, k) =>
+                    maOn.has(id) ? <path key={id} d={linePath(values.slice(from, to + 1), x, chart.y)} className={`ma-line ma-${k}`} /> : null,
+                  )}
+                </g>
                 {[0, N - 1].map((i, k) => (
                   <text key={i} x={x(i)} y={H - 4} className="axis" textAnchor={k === 0 ? "start" : "end"}>
                     {new Date(view.time[i]).toLocaleString(locale, axisFmt(view.time[N - 1] - view.time[0]))}

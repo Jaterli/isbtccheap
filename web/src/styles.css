@@ -449,6 +449,24 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 /* Máximo y mínimo del tramo visible del precio: discretos, en gris */
 .price-extreme circle { fill: var(--muted); }
 /* Apertura de Wall Street: discontinua y discreta, por debajo de las velas en importancia */
+/* Medias móviles del gráfico del precio: cada una con su color (no el azul del precio ni el naranja de Wall Street) */
+.price-card .ma-0 { --c: var(--cycle-2016); }
+.price-card .ma-1 { --c: var(--cycle-2012); }
+.price-card .ma-2 { --c: var(--band-5); }
+.price-card .ma-3 { --c: var(--band-1); }
+.price-card .ma-4 { --c: var(--band-3); }
+.ma-line { fill: none; stroke: var(--c); stroke-width: 1.3; opacity: 0.9; }
+.legend.ma-chip::before { background: var(--c); }
+/* Desplegable MA de la cabecera: el botón (con cuántas hay activas) y el menú, bajo él y alineado a su derecha */
+.ma-menu-wrap { position: relative; flex: none; }
+.ma-menu-btn { display: inline-flex; align-items: center; gap: 3px; }
+.ma-menu-btn svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ma-count { font-size: 0.75em; font-weight: 700; }
+.ma-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; display: grid; gap: 2px; min-width: 150px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.ma-option { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; font-size: 0.85rem; white-space: nowrap; cursor: pointer; }
+.ma-option:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.ma-option input { margin: 0; accent-color: var(--c); }
+.ma-swatch { width: 12px; height: 3px; border-radius: 2px; background: var(--c); }
 .ws-open line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.55; }
 .ws-open text { fill: var(--accent); font-size: 9px; opacity: 0.8; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .price-extreme text { fill: var(--muted); font-size: 10px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
@@ -495,6 +513,10 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
   .card.price-card header h3 { flex: none; }
   .price-controls { gap: 4px; min-width: 0; }
   .price-card .price-zoom-header { display: none; }
+  /* Velas o línea: solo un icono, con el relleno justo (el general de los botones pequeños es de 10 px a cada lado) */
+  .segmented.small .price-candles-btn { padding-inline: 5px; }
+  /* Medias móviles (MA y la flecha), igual de ajustado y con menos hueco entre el texto y la flecha */
+  .segmented.small .ma-menu-btn { padding-inline: 5px; gap: 1px; }
 }
 /* Mientras llegan las velas: el gráfico (el anterior, o un hueco de su alto) atenuado y "Cargando…" centrado encima */
 .price-chart { position: relative; }
