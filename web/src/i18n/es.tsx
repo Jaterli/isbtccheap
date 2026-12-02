@@ -140,6 +140,8 @@ export const es = {
     // Medias móviles: MA (simple) o EMA (exponencial), en velas o en semanas
     maLabel: (kind: "sma" | "ema", n: number, weeks: boolean): string => `${kind === "ema" ? "EMA" : "MA"} ${n}${weeks ? " sem." : ""}`,
     maMenu: "Medias móviles",
+    widen: "Ampliar a todo el ancho",
+    narrow: "Reducir el ancho",
   },
   movesLink: { text: "¿Cuánto lleva BTC sin caer un 10 % o sin subir un 20 %? Compáralo con lo habitual.", cta: "Caídas y subidas" },
   drawdown: {

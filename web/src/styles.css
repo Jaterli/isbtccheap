@@ -224,7 +224,8 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 
 /* Panel principal. Móvil: 1 columna, con el gráfico del precio antes del score · tablet: score y categorías en
    2 columnas · escritorio: lo mismo en 2 columnas × 3 filas, y noticias y agenda en la 3.ª. Desde tablet, el gráfico
-   del precio solo se ve si se abre con el botón flotante (.price-open), en 2 columnas encima del score y el sentimiento */
+   del precio solo se ve si se abre con el botón flotante (.price-open), encima del resto: en tablet, en las 2 columnas, y en
+   escritorio, en 2 junto a noticias y agenda o, ampliado con su botón, en las 3 (noticias y agenda bajan una fila) */
 .dashboard { display: grid; gap: var(--gutter); grid-template-columns: 1fr; }
 
 @media (min-width: 640px) {
@@ -248,7 +249,20 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
   .dashboard.price-open .side { grid-row: 1 / span 5; }
   /* Sin noticias ni agenda la tercera columna queda libre: el gráfico ocupa todo el ancho */
   .dashboard.price-open:has(> .side:empty) .price-card { grid-column: 1 / -1; }
+  /* Ampliado con su botón (.wide, se recuerda): todo el ancho, también la columna de noticias y agenda, que empiezan
+     debajo, a la altura de las alertas, con las mismas filas que sin él */
+  .dashboard.price-open .price-card.wide { grid-column: 1 / -1; }
+  .dashboard.price-open:has(> .price-card.wide) .side { grid-row: 2 / span 4; }
 }
+/* El botón de ampliar el gráfico del precio: solo donde cambia algo (escritorio, con noticias y agenda al lado) */
+/* .segmented.price-wide: más específica que .segmented (inline-flex), que va después y la mostraría en todas */
+.segmented.price-wide { display: none; }
+@media (min-width: 1024px) {
+  .segmented.price-wide { display: inline-flex; }
+  .dashboard:has(> .side:empty) .segmented.price-wide { display: none; }
+}
+.price-wide-btn { display: inline-flex; align-items: center; }
+.price-wide-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 
 /* Estado: temporalidad, zona del score, precio con su variación y cuenta atrás */
@@ -515,8 +529,6 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
   .price-card .price-zoom-header { display: none; }
   /* Velas o línea: solo un icono, con el relleno justo (el general de los botones pequeños es de 10 px a cada lado) */
   .segmented.small .price-candles-btn { padding-inline: 5px; }
-  /* Medias móviles (MA y la flecha), igual de ajustado y con menos hueco entre el texto y la flecha */
-  .segmented.small .ma-menu-btn { padding-inline: 5px; gap: 1px; }
 }
 /* Mientras llegan las velas: el gráfico (el anterior, o un hueco de su alto) atenuado y "Cargando…" centrado encima */
 .price-chart { position: relative; }

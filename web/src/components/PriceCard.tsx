@@ -75,6 +75,15 @@ const MAS: Record<PriceTf, MaSpec[]> = {
 };
 const maId = (m: MaSpec) => `${m.kind}${m.n}`;
 const MAS_KEY = "isbtccheap:price-mas";
+// Ampliado a todo el ancho del panel en escritorio (también la columna de noticias y agenda; styles.css, .wide): se guarda
+const WIDE_KEY = "isbtccheap:price-wide";
+function loadWide(): boolean {
+  try {
+    return localStorage.getItem(WIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 // En diario, velas de sobra para la media de 200 semanas (1.400 días) y algo más de año y medio a la vista con ella
 const DAILY_CANDLES = 2600;
 
@@ -102,6 +111,18 @@ function movingAverage(xs: number[], m: MaSpec): (number | null)[] {
     });
   }
   return out;
+}
+
+/** Si se cumple una media query (y su cambio al girar o redimensionar), como useMedia de App.tsx */
+function useMediaQuery(query: string) {
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setMatch(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [query]);
+  return match;
 }
 
 function loadMas(): Partial<Record<PriceTf, string[]>> {
@@ -218,6 +239,17 @@ export function PriceCard({ active }: { active: boolean }) {
   const [height, setHeight] = useState<number | null>(loadHeight);
   const [mas, setMas] = useState(loadMas);
   const [maOpen, setMaOpen] = useState(false);
+  const bigScreen = useMediaQuery("(min-width: 640px)");
+  const [wide, setWide] = useState(loadWide);
+  const toggleWide = () =>
+    setWide((w) => {
+      try {
+        localStorage.setItem(WIDE_KEY, w ? "0" : "1");
+      } catch {
+        /* almacenamiento no disponible: no pasa nada */
+      }
+      return !w;
+    });
   const maMenuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!maOpen) return;
@@ -370,14 +402,16 @@ export function PriceCard({ active }: { active: boolean }) {
 
   // Medias: con todas las velas descargadas (las primeras de lo visible ya tienen su valor) y, de ellas, lo visible
   const maSeries = useMemo(() => (data ? MAS[shownTf].map((m) => ({ m, id: maId(m), values: movingAverage(data.close, m) })) : []), [data, shownTf]);
-  const maOn = new Set(mas[shownTf] ?? []);
+  // Las medias, solo en pantallas de 640 px o más: en las pequeñas no hay desplegable, y las elegidas en una grande no se
+  // dibujan
+  const maOn = new Set(bigScreen ? (mas[shownTf] ?? []) : []);
   const maLabel = (m: MaSpec) => tx.maLabel(m.kind, m.weeks ?? m.n, !!m.weeks);
   const clipId = `price-clip-${useId().replace(/:/g, "")}`;
 
   const dir = (i: number) => (!view ? undefined : view.close[i] > view.open[i] ? "up" : view.close[i] < view.open[i] ? "down" : undefined);
 
   return (
-    <article className="card price-card" id="precio">
+    <article className={wide ? "card price-card wide" : "card price-card"} id="precio">
       {/* Título y, en la misma fila, temporalidad y zoom (como en el histórico) */}
       <header>
         {/* «Precio de BTC» en pantallas grandes; en las pequeñas, solo el logotipo, del alto de los botones */}
@@ -408,7 +442,8 @@ export function PriceCard({ active }: { active: boolean }) {
               </svg>
             </button>
           </div>
-          {/* Medias móviles: un desplegable con las de la temporalidad (casillas con su color) */}
+          {/* Medias móviles: un desplegable con las de la temporalidad (casillas con su color); solo en pantallas de 640 px o más */}
+          {bigScreen && (
           <div className="ma-menu-wrap" ref={maMenuRef}>
             <div className="segmented small">
               <button
@@ -437,6 +472,15 @@ export function PriceCard({ active }: { active: boolean }) {
                 ))}
               </div>
             )}
+          </div>
+          )}
+          {/* Ampliar a todo el ancho del panel: solo en escritorio, con noticias y agenda al lado (styles.css) */}
+          <div className="segmented small price-wide">
+            <button type="button" className={wide ? "active price-wide-btn" : "price-wide-btn"} aria-pressed={wide} aria-label={wide ? tx.narrow : tx.widen} title={wide ? tx.narrow : tx.widen} onClick={toggleWide}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                {wide ? <path d="M6 8H1.5M6 8 3.5 5.5M6 8l-2.5 2.5M10 8h4.5M10 8l2.5-2.5M10 8l2.5 2.5" /> : <path d="M1.5 8h13M1.5 8 4 5.5M1.5 8 4 10.5M14.5 8 12 5.5M14.5 8 12 10.5" />}
+              </svg>
+            </button>
           </div>
           {/* Zoom: aquí en pantallas grandes; en las pequeñas, sobre el gráfico (price-zoom), para que el título, la
               temporalidad y las velas quepan en una fila */}
