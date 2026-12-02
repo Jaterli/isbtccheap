@@ -135,6 +135,8 @@ export const es = {
       "1d": { label: "1 día", short: "1D" },
     },
     chartAria: "Gráfico del precio de Bitcoin en la temporalidad elegida",
+    wsOpen: "Apertura de Wall Street (9:30 en Nueva York)",
+    wsLabel: "Wall St.",
   },
   movesLink: { text: "¿Cuánto lleva BTC sin caer un 10 % o sin subir un 20 %? Compáralo con lo habitual.", cta: "Caídas y subidas" },
   drawdown: {

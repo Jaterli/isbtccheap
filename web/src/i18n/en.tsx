@@ -128,6 +128,8 @@ export const en: Messages = {
       "1d": { label: "1 day", short: "1D" },
     },
     chartAria: "Bitcoin price chart in the selected timeframe",
+    wsOpen: "Wall Street open (9:30 in New York)",
+    wsLabel: "Wall St.",
   },
   movesLink: { text: "How long has BTC gone without a 10% drop or a 20% rally? Compare it with what is usual.", cta: "Drops and rallies" },
   drawdown: {

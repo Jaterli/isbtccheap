@@ -3,6 +3,7 @@ import { locale, t } from "../i18n";
 import { fetchCandles } from "../lib/binance";
 import { axisPad, axisTextWidth, linePath, logPriceScale, usd, useWidth } from "../lib/chart";
 import { usePanZoom } from "../lib/panZoom";
+import { wallStreetOpens } from "../lib/wallStreet";
 import { RefreshStatus } from "./RefreshStatus";
 import { ToEndButton } from "./ToEndButton";
 import { BtcIcon } from "./BtcIcon";
@@ -35,6 +36,11 @@ const axisFmt = (spanMs: number): Intl.DateTimeFormatOptions =>
     : spanMs <= 180 * 86_400_000
       ? { day: "numeric", month: "short" }
       : { month: "short", year: "numeric" };
+// Duración de cada vela, para situar la apertura de Wall Street dentro de ella (solo en las temporalidades intradía)
+const PERIOD_MS: Partial<Record<PriceTf, number>> = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000 };
+// Separación mínima entre líneas (px): con más velas a la vista se ocultan, y el rótulo solo si hay sitio
+const WS_MIN_GAP = 6;
+const WS_LABEL_GAP = 48;
 const TF_KEY = "isbtccheap:price-tf";
 // Velas o línea (se guarda): en un gráfico muy bajo la línea se lee mejor
 const CANDLES_KEY = "isbtccheap:price-candles";
@@ -245,6 +251,22 @@ export function PriceCard({ active }: { active: boolean }) {
   };
 
   const h = hover ?? N - 1;
+  // Aperturas de Wall Street en el tramo visible: su posición dentro de las velas (velas: del inicio de la primera al
+  // final de la última; línea: de cierre a cierre, como los puntos)
+  const wsLines = useMemo(() => {
+    const period = PERIOD_MS[shownTf];
+    if (!view || !period) return null;
+    const t0 = view.time[0];
+    const xt = (t: number) => {
+      const f = (t - t0) / period;
+      return candles ? PAD_L + f * step : PAD_L + (f / Math.max(1, N - 1)) * dataW;
+    };
+    const xs = wallStreetOpens(t0, view.time[N - 1] + period).map(xt).filter((v) => v >= PAD_L && v <= PAD_L + dataW);
+    const gap = xs.length > 1 ? xs[1] - xs[0] : Infinity;
+    return gap < WS_MIN_GAP ? null : { xs, label: gap >= WS_LABEL_GAP };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, shownTf, candles, step, dataW]);
+
   const dir = (i: number) => (!view ? undefined : view.close[i] > view.open[i] ? "up" : view.close[i] < view.open[i] ? "down" : undefined);
 
   return (
@@ -359,6 +381,19 @@ export function PriceCard({ active }: { active: boolean }) {
                   <text key={i} x={x(i)} y={H - 4} className="axis" textAnchor={k === 0 ? "start" : "end"}>
                     {new Date(view.time[i]).toLocaleString(locale, axisFmt(view.time[N - 1] - view.time[0]))}
                   </text>
+                ))}
+                {/* Apertura de Wall Street (9:30 en Nueva York): una línea vertical discontinua y, si hay sitio, su rótulo */}
+                {wsLines?.xs.map((xv) => (
+                  <g key={`ws-${xv.toFixed(1)}`} className="ws-open">
+                    <line x1={xv} x2={xv} y1={PAD_T} y2={PAD_T + plotH}>
+                      <title>{tx.wsOpen}</title>
+                    </line>
+                    {wsLines.label && (
+                      <text x={xv + 3} y={PAD_T + 9}>
+                        {tx.wsLabel}
+                      </text>
+                    )}
+                  </g>
                 ))}
                 {/* Máximo y mínimo del tramo visible (con velas, sus mechas): un punto pequeño y su precio al lado, hacia
                     dentro del gráfico para que no se corte en los bordes */}
