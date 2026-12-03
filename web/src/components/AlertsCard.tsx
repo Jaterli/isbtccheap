@@ -174,7 +174,8 @@ export function AlertsCard({ rsi, tf, live }: Props) {
           {dir === "up" ? <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /> : <path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" />}
         </svg>
       ),
-      tone: `momentum ${dir}`,
+      // alert-momentum: la clase .momentum es la de la etiqueta del score (inline-flex, sin saltos de línea)
+      tone: `alert-momentum ${dir}`,
       title: tx.momentumTitle[dir](t.timeframes[tf].label),
       text: tx.momentumText[dir](num(rsi, 0)),
       href: PAGE_PATH.technical[lang],

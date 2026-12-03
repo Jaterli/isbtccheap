@@ -329,8 +329,11 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .alerts.folded .alerts-toggle svg { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .alerts-toggle svg { transition: none; } }
 .alerts h3 { margin: 0; }
-.alerts-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.alert { display: grid; grid-template-columns: 1.4em 1fr; gap: 10px; align-items: start; font-size: 0.92rem; line-height: 1.45; }
+.alerts-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* minmax(0, 1fr) y min-width: 0: que el texto se ajuste al ancho de la tarjeta (con 1fr no baja de su palabra o cifra
+   más larga y se salía por la derecha); y que parta lo que no tenga espacios */
+.alert { display: grid; grid-template-columns: 1.4em minmax(0, 1fr); gap: 10px; align-items: start; font-size: 0.92rem; line-height: 1.45; }
+.alert > div { min-width: 0; overflow-wrap: anywhere; }
 .alert strong { display: block; color: var(--alert-color, var(--fg)); }
 .alert p { margin: 2px 0 0; }
 .alert-icon { display: inline-flex; justify-content: center; padding-top: 0.15em; color: var(--alert-color, var(--fg)); }
@@ -339,8 +342,8 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .alerts .cascade-high { --alert-color: var(--band-5); }
 .alerts .capitulation_levels { --alert-color: var(--band-4); }
 .alerts .intense_capitulation { --alert-color: var(--band-5); }
-.alerts .momentum.up { --alert-color: var(--band-1); }
-.alerts .momentum.down { --alert-color: var(--band-5); }
+.alerts .alert-momentum.up { --alert-color: var(--band-1); }
+.alerts .alert-momentum.down { --alert-color: var(--band-5); }
 /* Divergencia alcista: formándose (diario y semanal) y semanal confirmada */
 .alerts .divergence.forming { --alert-color: var(--band-2); }
 .alerts .divergence.confirmed { --alert-color: var(--band-1); }
