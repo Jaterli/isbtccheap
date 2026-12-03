@@ -878,6 +878,7 @@ export const en: Messages = {
     info: [
       "Counts the days since the last drop and the last rally of each size, using daily closes plus the current price as the latest point, and compares them with what is typical in the selected period: how many days it had usually been on any given day (the median).",
       "A 10% drop is counted when the close falls 10% below the high reached since the previous drop of that size; from there, it is measured again. Rallies work the same way from the low. Since Bitcoin trades 24h, each daily candle opens at the previous close, so this is equivalent to measuring from open to close.",
+      "So each row measures separate moves, not the drop from the all-time high: a large drop already counted does not count again until there is another of the same size from a later high. For example, on 3 Dec 2026 price was 57% below the October 2025 high: the 55% drop counted that day for the first time, but the 50% one showed 181 days, because it had already been counted in June and since then was measured from the $86,521 high of 4 Oct (−38%). Rallies work the same way from the low: a rally already counted does not count again until there is another of the same size from a later low. Hovering each row shows where it measures from and which close would count the next one.",
       "The average time between two moves is not used because these moves come in bursts (several 5% drops in the same sell-off), which makes that average misleadingly short.",
       "The bar shows the share of days in the period that had gone less time without that move than today; the middle mark is the typical value. In orange, those beyond 90% of days.",
       "Sizes go in steps of 5 up to the largest drop of the selected period (over 4 years, for example, up to 50% if the largest was 53%); rallies use the same ones, because from the low of a long period they reach hundreds of %. With fewer than 3 cases in the period there is no typical value (—) and no highlight: they could only be compared with the days after the first one.",
@@ -886,12 +887,14 @@ export const en: Messages = {
       "Going longer than average without a move does not mean it is about to happen: these moves do not follow a schedule, and quiet phases tend to last.",
     drops: "Drops from highs",
     rallies: "Rallies from lows",
-    now: (drop: ReactNode, high: ReactNode, highDate: string, dropHit: boolean, rise: ReactNode, low: ReactNode, lowDate: string, riseHit: boolean, size: string) => (
+    now: (drop: ReactNode, high: ReactNode, highDate: string, rise: ReactNode, low: ReactNode, lowDate: string, lowOfPeriod: boolean) => (
       <>
-        Now: {drop} from {high} ({highDate}), the high {dropHit ? `since the last ${size} drop` : "of the period"}, and {rise} from {low} ({lowDate}), the low{" "}
-        {riseHit ? `since the last ${size} rally` : "of the period"}.
+        Now: {drop} from {high} ({highDate}), the high of the period, and {rise} from {low} ({lowDate}), the low{" "}
+        {lowOfPeriod ? "of the period" : "since that high"}.
       </>
     ),
+    next: (down: boolean, ref: string, refDate: string, next: string): string =>
+      `Measures from the ${down ? "high" : "low"} of ${ref} (${refDate}): the next one would count with a close ${down ? "≤" : "≥"} ${next}`,
     cols: { size: "Size", since: "Days since", typical: "Typical" },
     days: (n: number) => (n === 0 ? "Today" : `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`),
     count: (n: number) => `${n} ${n === 1 ? "time" : "times"} in the period`,

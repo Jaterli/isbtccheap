@@ -911,6 +911,7 @@ export const es = {
     info: [
       "Cuenta los días desde la última caída y la última subida de cada tamaño, con precios de cierre diarios más el precio actual como último dato, y los compara con lo habitual en el periodo elegido: cuántos días solían llevar sin producirse en un día cualquiera (la mediana).",
       "Una caída del 10 % se cuenta cuando el cierre queda un 10 % por debajo del máximo alcanzado desde la anterior caída de ese tamaño; desde ahí se vuelve a medir. Las subidas, igual desde el mínimo. Como Bitcoin cotiza 24 h, cada vela diaria abre en el cierre de la anterior, así que equivale a medir de apertura a cierre.",
+      "Por eso cada fila mide movimientos distintos, no la caída desde el máximo histórico: una caída grande ya contada no vuelve a contar hasta que haya otra del mismo tamaño desde un máximo posterior. Por ejemplo, el 3 dic 2026 el precio estaba un 57 % por debajo del máximo de octubre de 2025: el 55 % se contaba ese día por primera vez, pero el 50 % llevaba 181 días, porque ya se había contado en junio y desde entonces medía desde el máximo de 86.521 $ del 4 oct (−38 %). Con las subidas, igual desde el mínimo: una subida ya contada no vuelve a contar hasta que haya otra del mismo tamaño desde un mínimo posterior. Al pasar el ratón por cada fila se ve desde dónde mide y con qué cierre se contaría el siguiente caso.",
       "No se usa el tiempo medio entre dos casos porque estos movimientos llegan en rachas (varias caídas del 5 % en un mismo desplome) y esa media es engañosamente corta.",
       "La barra indica qué parte de los días del periodo llevaban menos tiempo sin ese movimiento que hoy; la marca central es lo habitual. En naranja, los que superan al 90 % de los días.",
       "Los tamaños van de 5 en 5 hasta la mayor caída del periodo elegido (en 4 años, por ejemplo, hasta el 50 % si la mayor fue del 53 %); las subidas usan los mismos, porque desde el mínimo de un periodo largo llegan a cientos de %. Con menos de 3 casos en el periodo no hay «habitual» (—) ni se resalta: solo se podría comparar con los días posteriores al primero.",
@@ -919,14 +920,16 @@ export const es = {
       "Llevar más tiempo que la media sin un movimiento no significa que vaya a producirse pronto: no siguen un calendario y las fases tranquilas tienden a alargarse.",
     drops: "Caídas desde máximo",
     rallies: "Subidas desde mínimo",
-    // Dónde está hoy, desde la referencia de la fila más grande: el máximo desde su última caída y el mínimo desde su última
-    // subida (sin ninguna en el periodo, desde su inicio)
-    now: (drop: ReactNode, high: ReactNode, highDate: string, dropHit: boolean, rise: ReactNode, low: ReactNode, lowDate: string, riseHit: boolean, size: string) => (
+    // Dónde está hoy: desde el máximo del periodo y el mínimo posterior a él (si el máximo es hoy, el del periodo)
+    now: (drop: ReactNode, high: ReactNode, highDate: string, rise: ReactNode, low: ReactNode, lowDate: string, lowOfPeriod: boolean) => (
       <>
-        Ahora: {drop} desde {high} ({highDate}), el máximo {dropHit ? `desde la última caída del ${size}` : "del periodo"}, y {rise} desde {low} ({lowDate}), el
-        mínimo {riseHit ? `desde la última subida del ${size}` : "del periodo"}.
+        Ahora: {drop} desde {high} ({highDate}), el máximo del periodo, y {rise} desde {low} ({lowDate}), el mínimo{" "}
+        {lowOfPeriod ? "del periodo" : "desde ese máximo"}.
       </>
     ),
+    // Al pasar el ratón por una fila: desde dónde mide ahora y con qué cierre se contaría el siguiente caso
+    next: (down: boolean, ref: string, refDate: string, next: string): string =>
+      `Mide desde ${down ? "el máximo" : "el mínimo"} de ${ref} (${refDate}): la siguiente se contaría con un cierre ${down ? "≤" : "≥"} ${next}`,
     cols: { size: "Tamaño", since: "Hace", typical: "Habitual" },
     days: (n: number) => (n === 0 ? "Hoy" : `${n.toLocaleString("es-ES")} ${n === 1 ? "día" : "días"}`),
     count: (n: number) => `${n} ${n === 1 ? "vez" : "veces"} en el periodo`,

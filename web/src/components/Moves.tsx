@@ -23,9 +23,16 @@ function TrendIcon({ down }: { down: boolean }) {
   );
 }
 
-function MoveCell({ m }: { m: MoveStats }) {
+function MoveCell({ m, down }: { m: MoveStats; down: boolean }) {
   const tx = t.moves;
-  const title = [m.last && fmtDate(m.last), m.percentile !== null && tx.percentile(Math.round(m.percentile)), tx.count(m.count)]
+  // Al pasar el ratón: el último caso, el percentil, cuántos, desde dónde mide ahora y con qué cierre se contaría el
+  // siguiente (una caída grande ya contada no vuelve a contar hasta que haya otra del mismo tamaño desde un máximo posterior)
+  const title = [
+    m.last && fmtDate(m.last),
+    m.percentile !== null && tx.percentile(Math.round(m.percentile)),
+    tx.count(m.count),
+    tx.next(down, usd(m.ref), fmtDate(m.refDate), usd(m.next)),
+  ]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -73,8 +80,8 @@ function MoveTable({ drops, rallies }: { drops: MoveStats[]; rallies: MoveStats[
         {drops.map((d, i) => (
           <tr key={d.size}>
             <th scope="row">{t.percent(String(Math.round(d.size * 100)))}</th>
-            <MoveCell m={d} />
-            <MoveCell m={rallies[i]} />
+            <MoveCell m={d} down />
+            <MoveCell m={rallies[i]} down={false} />
           </tr>
         ))}
       </tbody>
@@ -117,18 +124,16 @@ export function Moves({ history, livePrice }: { history: History; livePrice: num
               .join(" ")}
       </p>
 
-      {/* Dónde está hoy, desde la referencia de la fila más grande de la tabla */}
+      {/* Dónde está hoy: desde el máximo del periodo y el mínimo posterior (no desde las filas, que se reinician) */}
       <p className="moves-now">
         {tx.now(
           <strong className="num down">{t.percent(`${m.now.drop < 0.0005 ? "" : "−"}${pctNum(m.now.drop)}`)}</strong>,
           <span className="num">{usd(m.now.high)}</span>,
           fmtDate(m.now.highDate),
-          m.now.dropSince !== null,
           <strong className="num up">{t.percent(`${m.now.rise < 0.0005 ? "" : "+"}${pctNum(m.now.rise)}`)}</strong>,
           <span className="num">{usd(m.now.low)}</span>,
           fmtDate(m.now.lowDate),
-          m.now.riseSince !== null,
-          t.percent(String(Math.round(m.now.size * 100))),
+          m.now.lowOfPeriod,
         )}
       </p>
 

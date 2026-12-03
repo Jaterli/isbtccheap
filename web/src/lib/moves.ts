@@ -40,6 +40,8 @@ export interface MoveStats {
   /** Desde dónde mide ahora: el máximo (caídas) o mínimo (subidas) desde su último caso, o desde el inicio del periodo */
   ref: number;
   refDate: string;
+  /** El cierre con el que se contaría el siguiente caso: la referencia menos (caídas) o más (subidas) el tamaño */
+  next: number;
 }
 
 /**
@@ -82,6 +84,7 @@ function moves(price: number[], dates: string[], fromIndex: number, down: boolea
       percentile: past.length && daysSince !== null && count >= MIN_COUNT ? (past.filter((a) => a < daysSince).length / past.length) * 100 : null,
       ref,
       refDate: dates[iRef],
+      next: down ? ref * (1 - size) : ref * (1 + size),
     };
   });
 }
@@ -99,28 +102,32 @@ export function withLivePrice(history: History, live: number | null): History {
 }
 
 /**
- * Dónde está hoy el precio frente a la referencia de la fila más grande de la tabla: el máximo desde la última caída de
- * ese tamaño (o desde el inicio del periodo si no la hubo) y el mínimo desde la última subida de ese tamaño
+ * Dónde está hoy el precio: la caída desde el máximo del periodo y la subida desde el mínimo posterior a ese máximo (si el
+ * máximo es hoy, desde el mínimo del periodo). No depende de las filas de la tabla: cada fila vuelve a medir desde su
+ * último caso, y el día en que la mayor se produce su referencia es el propio precio de hoy (una caída del 0 % el día en
+ * que el precio estaba un 57 % por debajo de su máximo, el 3 dic 2026)
  */
 export interface MovesNow {
-  size: number;
   drop: number;
   high: number;
   highDate: string;
-  /** Fecha de la última caída de ese tamaño (null: ninguna en el periodo, se mide desde su inicio) */
-  dropSince: string | null;
   rise: number;
   low: number;
   lowDate: string;
-  riseSince: string | null;
+  /** El mínimo es del periodo entero (el máximo es hoy), no el posterior al máximo */
+  lowOfPeriod: boolean;
 }
 
-function movesNow(price: number[], drops: MoveStats[], rallies: MoveStats[]): MovesNow {
-  const d = drops[drops.length - 1];
-  const r = rallies[rallies.length - 1];
-  const now = price[price.length - 1];
-  return { size: d.size, drop: 1 - now / d.ref, high: d.ref, highDate: d.refDate, dropSince: d.last,
-           rise: now / r.ref - 1, low: r.ref, lowDate: r.refDate, riseSince: r.last };
+function movesNow(price: number[], dates: string[], fromIndex: number): MovesNow {
+  const N = price.length;
+  let iHigh = fromIndex;
+  for (let i = fromIndex; i < N; i++) if (price[i] >= price[iHigh]) iHigh = i;
+  const lowOfPeriod = iHigh === N - 1;
+  let iLow = lowOfPeriod ? fromIndex : iHigh;
+  for (let i = lowOfPeriod ? fromIndex : iHigh; i < N; i++) if (price[i] <= price[iLow]) iLow = i;
+  const now = price[N - 1];
+  return { drop: 1 - now / price[iHigh], high: price[iHigh], highDate: dates[iHigh],
+           rise: now / price[iLow] - 1, low: price[iLow], lowDate: dates[iLow], lowOfPeriod };
 }
 
 export function computeMoves(history: History, fromIndex = 0) {
@@ -129,5 +136,5 @@ export function computeMoves(history: History, fromIndex = 0) {
   const sizes = moveSizes(price, fromIndex);
   const drops = moves(price, dates, fromIndex, true, sizes);
   const rallies = moves(price, dates, fromIndex, false, sizes);
-  return { drops, rallies, now: movesNow(price, drops, rallies) };
+  return { drops, rallies, now: movesNow(price, dates, fromIndex) };
 }
