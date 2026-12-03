@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { lang, locale, PAGE_PATH, t } from "../i18n";
 import { cascadeRisk, LONGS_MIN, type CascadeRisk } from "../lib/cascade";
+import { capitulationLive, type CapitulationLive } from "../lib/capitulationLive";
 import { getJson } from "../lib/data";
 import { continuation, type Continuation } from "../lib/continuation";
 import { divergence, type Divergence } from "../lib/divergence";
@@ -71,6 +72,7 @@ export function AlertsCard({ rsi, tf, live }: Props) {
   const [cascade, setCascade] = useState<CascadeRisk | null>(null);
   const [cap, setCap] = useState<Capitulation | null>(null);
   const [div, setDiv] = useState<Divergence | null>(null);
+  const [capLive, setCapLive] = useState<CapitulationLive | null>(null);
   const [cont, setCont] = useState<Continuation | null>(null);
   const [open, toggle] = useOpen();
   useEffect(() => {
@@ -79,6 +81,8 @@ export function AlertsCard({ rsi, tf, live }: Props) {
     const load = () => {
       cascadeRisk().then(setCascade, () => {});
       continuation().then(setCont, () => {});
+      // La capitulación de las últimas 24 h (Bitview, cada hora): más al día que capitulation.json
+      capitulationLive().then(setCapLive, () => {});
     };
     load();
     getJson("capitulation.json").then(setCap, () => {});
@@ -106,16 +110,18 @@ export function AlertsCard({ rsi, tf, live }: Props) {
       link: tx.cascadeLink,
     });
   }
-  if (cap?.level && cap.level !== "none") {
+  // Capitulación: la de las últimas 24 h que calcula la web cada hora o, si no llega, la del pipeline (la misma regla)
+  const capNow = capLive;
+  const capLevel = capNow ? capNow.level : cap?.level;
+  if (capLevel && capLevel !== "none") {
+    const ratio = capNow ? capNow.ratio : cap?.sth_realized_loss_ratio;
+    const sopr = capNow ? capNow.sopr : cap?.sth_sopr_24h;
     alerts.push({
       id: "capitulation",
       icon: <span className="alert-dot" />,
-      tone: cap.level,
-      title: t.capitulation.levels[cap.level],
-      text: `${tx.capitulationNow(
-        cap.sth_realized_loss_ratio == null ? null : `×${num(cap.sth_realized_loss_ratio, 1)}`,
-        cap.sth_sopr_24h == null ? null : num(cap.sth_sopr_24h, 3),
-      )} ${tx.capitulationHistory[cap.level]}`,
+      tone: capLevel,
+      title: t.capitulation.levels[capLevel],
+      text: `${tx.capitulationNow(ratio == null ? null : `×${num(ratio, 1)}`, sopr == null ? null : num(sopr, 3))} ${tx.capitulationHistory[capLevel]}`,
       href: `${PAGE_PATH.sentiment[lang]}#capitulacion`,
       link: tx.capitulationLink,
     });

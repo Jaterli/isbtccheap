@@ -21,6 +21,7 @@ const pending = new Map<string, Promise<unknown>>();
  * la última vela va en curso: cuanto más corta la vela, antes caduca. Una sola vela es el precio en vivo de las páginas.
  */
 export function ttlFor(url: string): number {
+  if (url.includes("bitview") && url.includes("/hour1")) return 10 * MIN; // on-chain horario (capitulación en vivo)
   if (url.includes("bitview")) return 60 * MIN; // on-chain diario
   if (url.includes("/futures/data/")) return 5 * MIN; // derivados, cada 4 h o cada hora
   const interval = /interval=([0-9]+[mhdwM])/.exec(url)?.[1];

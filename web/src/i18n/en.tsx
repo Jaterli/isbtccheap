@@ -539,12 +539,15 @@ export const en: Messages = {
   capitulation: {
     card: "Recent buyers' capitulation",
     info: [
-      "Three questions, in order. **How many are losing?** (stress): short-term holders' supply in loss and adjusted MVRV (coins moved less than 155 days ago). **Are they actually selling at a loss?** (the capitulation itself): their realized loss against its 90-day average and their daily SOPR. **Do the sales reach the market?**: Binance spot volume against its 30-day average and the share of market sells; the chain only sees coins that move, not sales (moving coins between wallets also counts). **Is there panic?**: the Fear & Greed Index.",
-      "The level uses the same rule as the AI analysis. **Capitulation levels**: realized loss of 5 times its average or more with SOPR below 1. **Intense capitulation**: in addition, SOPR of 0.97 or less and sales that show up in the spot market (volume of 1.5 times its average or more, or 52% or more market sells), as in March 2020, August 2024, April 2025 or February 2026. The stress and panic questions do not change the level: they explain it.",
-      "Capitulations tend to mark the short-term bottom zone, not the day: the decline can continue (in June 2022 it fell another 20%). What usually announces the turn is the exit: SOPR reclaiming 1 and realized loss returning to its average. Daily Bitview data with a one-day lag. Informational: the index does not use it.",
+      "Three questions, in order. **How many are losing?** (stress): short-term holders' supply in loss and adjusted MVRV (coins moved less than 155 days ago). **Are they actually selling at a loss?** (the capitulation itself): their realized loss over the last 24 hours against its 90-day average and their 24-hour SOPR. **Do the sales reach the market?**: Binance spot volume against its 30-day average and the share of market sells; the chain only sees coins that move, not sales (moving coins between wallets also counts). **Is there panic?**: the Fear & Greed Index.",
+      "The level uses the same rule as the AI analysis. It is checked every hour on the last 24 hours (not on calendar days: a capitulation crossing midnight was no longer split in two). **Capitulation levels**: realized loss of 5 times its average or more with SOPR below 1, for 6 hours in a row or more (shorter spikes did worse in the backtest). **Intense capitulation**: in addition, SOPR of 0.97 or less and sales that show up in the spot market (volume of 1.5 times its average or more, or 52% or more market sells), as in March 2020, August 2024, April 2025 or February 2026. The stress and panic questions do not change the level: they explain it.",
+      "Capitulations tend to mark the short-term bottom zone, not the day: the decline can continue (in June 2022 it fell another 20%). What usually announces the turn is the exit: SOPR reclaiming 1 and realized loss returning to its average. Bitview hourly data and Binance spot over the last 24 hours, recalculated every hour; with calendar days, the intense level came a median 10 hours later and missed 6 of 17 capitulations since 2018. Informational: the index does not use it.",
     ],
     levels: { none: "No capitulation", capitulation_levels: "Capitulation levels", intense_capitulation: "Intense capitulation" },
     asOf: (d: string) => `Data for ${d}`,
+    window: (when: string) => `Last 24 hours, to ${when}`,
+    forming: (hours: number, need: number) =>
+      `Realized loss and SOPR have been at capitulation levels for ${hours} ${hours === 1 ? "hour" : "hours"}: it counts as capitulation after ${need} hours in a row (shorter spikes did worse in the backtest).`,
     last: (when: string, level: ReactNode, ratio: string) => (
       <>
         Last capitulation: <strong className="num">{when}</strong> {level} <span className="muted">(realized loss up to {ratio} its average)</span>
@@ -731,7 +734,7 @@ export const en: Messages = {
     sth_sopr: {
       name: "Short-term SOPR (7d)",
       what: "Spent Output Profit Ratio of short-term holders (coins younger than 150 days), 7-day average: selling price divided by purchase price of the coins that moved. +1% means they sold at a 1% profit on average. On-chain data from Bitview.",
-      read: "Percentile versus the last 4 years. High: recent buyers are taking profits, typical of euphoric markets (adds). Low: they sell at a loss, the capitulation typical of bottoms (subtracts). The bands mark capitulation days (orange: levels; red: intense), with the capitulation card rule, which uses the daily SOPR; the dashed line is 1.",
+      read: "Percentile versus the last 4 years. High: recent buyers are taking profits, typical of euphoric markets (adds). Low: they sell at a loss, the capitulation typical of bottoms (subtracts). The bands mark capitulation days (orange: levels; red: intense), with the capitulation card rule, which uses the 24-hour SOPR; the dashed line is 1.",
     },
     etf_flows: {
       name: "Spot ETF flows (20 sessions)",

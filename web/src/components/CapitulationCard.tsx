@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { locale, t } from "../i18n";
+import { capitulationLive, LEVELS_HOURS, type CapitulationLive } from "../lib/capitulationLive";
 import { getJson } from "../lib/data";
 import { useHashScroll } from "../lib/hashScroll";
 import { InfoTip } from "./InfoTip";
@@ -8,6 +9,9 @@ import { Rich } from "./Rich";
 /** capitulation.json del pipeline (metrics.capitulation_json): la misma regla que el análisis de IA */
 interface CapitulationJson {
   date: string;
+  /** Con la regla horaria: fin de la última hora de los datos (ventana de las 24 h anteriores) y horas seguidas en niveles */
+  at?: string;
+  levels_run_hours?: number;
   level: "none" | "capitulation_levels" | "intense_capitulation";
   sth_loss_pct: number | null;
   sth_mvrv_adj: number | null;
@@ -69,29 +73,49 @@ const signed = (v: number, d: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${n
  */
 export function CapitulationCard() {
   const [c, setC] = useState<CapitulationJson | null>(null);
+  const [live, setLive] = useState<CapitulationLive | null>(null);
   useEffect(() => {
     getJson("capitulation.json").then(setC, () => {});
+    // La lectura de las últimas 24 h (lib/capitulationLive.ts): cada 10 minutos con la página abierta (Bitview, cada hora)
+    const load = () => capitulationLive().then(setLive, () => {});
+    load();
+    const id = window.setInterval(load, 10 * 60_000);
+    return () => window.clearInterval(id);
   }, []);
   // El enlace de la tarjeta de alertas (#capitulacion): la tarjeta solo existe cuando llegan sus datos
   useHashScroll("capitulacion", !!c);
   if (!c) return null;
   const tx = t.capitulation;
   const th = c.thresholds;
+  // La lectura actual: la de las últimas 24 h que calcula la web cada hora o, si no llega, la del pipeline (también con
+  // la regla horaria, de su última ejecución)
+  const cur = live
+    ? { level: live.level, at: live.at, run: live.run, ratio: live.ratio, sopr: live.sopr, sthLoss: live.sthLossPct, spotVol: live.spotVolumeRatio, spotSell: live.spotSellPct }
+    : {
+        level: c.level,
+        at: c.at ? Date.parse(c.at) : null,
+        run: c.levels_run_hours ?? 0,
+        ratio: c.sth_realized_loss_ratio,
+        sopr: c.sth_sopr_24h,
+        sthLoss: c.sth_loss_pct,
+        spotVol: c.spot_volume_ratio ?? null,
+        spotSell: c.spot_sell_pct ?? null,
+      };
   const date = new Date(`${c.date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "UTC" });
   // Fechas del último episodio: con el año si no es el de los datos
   const short = (d: string) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", ...(d.slice(0, 4) !== c.date.slice(0, 4) && { year: "numeric" }), timeZone: "UTC" });
-  const last = c.level === "none" && c.last ? c.last : null;
+  const last = cur.level === "none" && c.last ? c.last : null;
   // En niveles de capitulación: SOPR de intensa (y no lo es porque las ventas no se notan en el contado) o moderado
-  const soprStrong = c.sth_sopr_24h !== null && c.sth_sopr_24h <= th.intense_sopr;
+  const soprStrong = cur.sopr !== null && cur.sopr <= th.intense_sopr;
   // Cada fila: la pregunta a la que responde, el dato de hoy, el umbral y si lo cumple (null: sin dato)
   const rows: { q: string; name: string; value: string; threshold: string; met: boolean | null }[] = [
     {
       q: tx.questions.stress,
       name: tx.metrics.sthLoss,
-      value: c.sth_loss_pct === null ? "—" : t.percent(num(c.sth_loss_pct, 1)),
+      value: cur.sthLoss === null ? "—" : t.percent(num(cur.sthLoss, 1)),
       threshold: tx.over(t.percent(String(th.sth_loss_pct))),
-      met: c.sth_loss_pct === null ? null : c.sth_loss_pct > th.sth_loss_pct,
+      met: cur.sthLoss === null ? null : cur.sthLoss > th.sth_loss_pct,
     },
     {
       q: tx.questions.stress,
@@ -103,33 +127,33 @@ export function CapitulationCard() {
     {
       q: tx.questions.selling,
       name: tx.metrics.realizedLoss,
-      value: c.sth_realized_loss_ratio === null ? "—" : `×${num(c.sth_realized_loss_ratio, 1)}`,
+      value: cur.ratio === null ? "—" : `×${num(cur.ratio, 1)}`,
       threshold: tx.atLeast(`×${th.realized_loss_ratio}`),
-      met: c.sth_realized_loss_ratio === null ? null : c.sth_realized_loss_ratio >= th.realized_loss_ratio,
+      met: cur.ratio === null ? null : cur.ratio >= th.realized_loss_ratio,
     },
     {
       q: tx.questions.selling,
       name: tx.metrics.sopr,
-      value: c.sth_sopr_24h === null ? "—" : num(c.sth_sopr_24h, 3),
+      value: cur.sopr === null ? "—" : num(cur.sopr, 3),
       threshold: tx.soprThreshold(num(th.sopr, 0), num(th.intense_sopr, 2)),
-      met: c.sth_sopr_24h === null ? null : c.sth_sopr_24h < th.sopr,
+      met: cur.sopr === null ? null : cur.sopr < th.sopr,
     },
     // Solo para la intensa: que esas ventas se noten en el contado (la cadena ve monedas que se mueven, no ventas)
-    ...(th.spot_volume_ratio !== undefined && th.spot_sell_pct !== undefined && c.spot_volume_ratio !== undefined
+    ...(th.spot_volume_ratio !== undefined && th.spot_sell_pct !== undefined
       ? [
           {
             q: tx.questions.market,
             name: tx.metrics.spotVolume,
-            value: c.spot_volume_ratio === null ? "—" : `×${num(c.spot_volume_ratio, 1)}`,
+            value: cur.spotVol === null ? "—" : `×${num(cur.spotVol, 1)}`,
             threshold: tx.spotThreshold(`×${num(th.spot_volume_ratio, 1)}`),
-            met: c.spot_volume_ratio === null ? null : c.spot_volume_ratio >= th.spot_volume_ratio,
+            met: cur.spotVol === null ? null : cur.spotVol >= th.spot_volume_ratio,
           },
           {
             q: tx.questions.market,
             name: tx.metrics.spotSell,
-            value: c.spot_sell_pct == null ? "—" : t.percent(num(c.spot_sell_pct, 1)),
+            value: cur.spotSell == null ? "—" : t.percent(num(cur.spotSell, 1)),
             threshold: tx.spotThreshold(t.percent(num(th.spot_sell_pct, 0))),
-            met: c.spot_sell_pct == null ? null : c.spot_sell_pct >= th.spot_sell_pct,
+            met: cur.spotSell == null ? null : cur.spotSell >= th.spot_sell_pct,
           },
         ]
       : []),
@@ -173,11 +197,16 @@ export function CapitulationCard() {
           </InfoTip>
         </h2>
       </header>
+      {/* El nivel con las últimas 24 h (la hora de los datos) y, si la condición de niveles se cumple pero aún no lleva
+          LEVELS_HOURS horas seguidas, cuántas lleva */}
       <p className="cap-level">
-        <span className={`cap-badge ${c.level}`}>{tx.levels[c.level]}</span>
-        <span className="muted small">{tx.asOf(date)}</span>
+        <span className={`cap-badge ${cur.level}`}>{tx.levels[cur.level]}</span>
+        <span className="muted small">
+          {cur.at !== null ? tx.window(new Date(cur.at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : tx.asOf(date)}
+        </span>
       </p>
-      <p>{c.level === "capitulation_levels" ? tx.reading.capitulation_levels(soprStrong) : tx.reading[c.level]()}</p>
+      <p>{cur.level === "capitulation_levels" ? tx.reading.capitulation_levels(soprStrong) : tx.reading[cur.level]()}</p>
+      {cur.level === "none" && cur.run > 0 && <p className="small">{tx.forming(cur.run, LEVELS_HOURS)}</p>}
       {/* Sin capitulación hoy: la última, para que no se pierda la de ayer */}
       {last && (
         <p className="cap-last small">

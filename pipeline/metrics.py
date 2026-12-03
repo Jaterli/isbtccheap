@@ -221,13 +221,21 @@ def compute(cm: pd.DataFrame, extra: dict[str, pd.Series]) -> pd.DataFrame:
 CAPITULATION_RATIO = 5  # pérdida realizada de corto plazo, veces su media de 90 días (con SOPR por debajo de 1)
 # Intensa: además, SOPR de 0,97 o menos y ventas que llegan al contado de Binance (volumen de 1,5 veces su media de 30 días
 # o más, o un 52 % o más de ventas a mercado). La cadena solo ve monedas que se mueven, no ventas: el 23 ene 2026 dio
-# SOPR 0,946 con el precio plano, volumen normal y ventas al 50 %. Backtest de noviembre de 2026 (news/
-# backtest_capitulation.py, desde 2018): 11 episodios, +25 % a 90 días (8 de 11 positivos) frente a +8 % (14 de 29) con la
+# SOPR 0,946 con el precio plano, volumen normal y ventas al 50 %. Backtest de noviembre de 2026 con días naturales (desde
+# 2018; hoy, con ventanas de 24 h cada hora: news/backtest_capitulation_hourly.py): 11 episodios, +25 % a 90 días (8 de 11 positivos) frente a +8 % (14 de 29) con la
 # regla anterior (SOPR 0,97 o pérdida en dólares en el 1 % más alto de 4 años, que en los mercados alcistas salta con
 # cualquier venta porque crece con el precio). Sin datos del contado (antes de agosto de 2017, o si Binance falla), solo SOPR
 CAPITULATION_INTENSE_SOPR = 0.97
 CAPITULATION_SPOT_VOLUME = 1.5
 CAPITULATION_SPOT_SELL = 0.52
+# Con ventanas de 24 h cada hora en lugar de días naturales (diciembre de 2026, backtest con los datos horarios de Bitview
+# desde 2018): el día natural es una sola de las 24 ventanas de cada día, y una capitulación que cruza la medianoche UTC
+# podía no llegar al umbral en ninguno de los dos días. La intensa, en cuanto se cumple en una hora: los 11 episodios de
+# la regla diaria, una mediana de 10 h antes, y 6 más que la diaria no veía (+27 % a 90 días, 5 de 6 positivos). Los
+# niveles, cuando llevan CAPITULATION_LEVELS_HOURS horas seguidas: sin esa duración, 20 episodios nuevos (picos breves)
+# que fueron peores que cualquier día (−9 % a 90 días); con 6 h, la calidad de la regla diaria, 4 h antes de mediana
+CAPITULATION_HOURLY_FROM = "2018-01-01"
+CAPITULATION_LEVELS_HOURS = 6
 # Umbrales de las otras señales de la tarjeta (estrés y pánico): solo se muestran, no cambian el nivel
 STH_LOSS_STRESS_PCT = 75
 FEAR_GREED_PANIC = 20
@@ -344,6 +352,72 @@ def vix_json(extra: dict, price: pd.Series) -> dict | None:
             "episodes": out_eps}
 
 
+def capitulation_hourly(extra: dict) -> pd.DataFrame | None:
+    """La regla de capitulación cada hora, con las ventanas de 24 h que terminan al cierre de esa hora (solo horas
+    cerradas, desde CAPITULATION_HOURLY_FROM): ratio (pérdida realizada de 24 h frente a la media de los 90 días completos
+    anteriores), sopr, vol_ratio y sell (contado de Binance de las 24 h frente a la media diaria de los 30 días anteriores),
+    levels_now (la condición de niveles en esa hora), run (horas seguidas con ella), levels (run de 6 h o más) e intense.
+    None sin los datos horarios."""
+    if not all(k in extra for k in ("sth_realized_loss_h", "sth_sopr_24h_h", "sth_realized_loss")):
+        return None
+    now = pd.Timestamp.now("UTC").tz_localize(None).floor("h")
+    h = pd.DataFrame({"loss": extra["sth_realized_loss_h"], "sopr": extra["sth_sopr_24h_h"]})
+    h = h[(h.index >= CAPITULATION_HOURLY_FROM) & (h.index < now)].dropna()
+    if h.empty:
+        return None
+    # Media de los 90 días completos hasta el día anterior al de cada hora (el de hoy aún no está en la serie diaria)
+    daily = extra["sth_realized_loss"].iloc[:-1].fillna(0)
+    prev_day = h.index.floor("D") - pd.Timedelta(days=1)
+    mean90 = daily.rolling(90, min_periods=1).mean()
+    h["ratio"] = h["loss"] / mean90.reindex(prev_day).to_numpy()
+    spot_h, spot_d = extra.get("spot_hourly"), extra.get("spot_daily")
+    if spot_h is not None and spot_d is not None and len(spot_h) and len(spot_d):
+        sh = spot_h[spot_h.index < now]
+        v24 = sh["volume"].rolling(24).sum()
+        b24 = sh["buy"].rolling(24).sum()
+        sd = spot_d[spot_d.index < now.floor("D")]
+        d30 = sd["volume"].rolling(30, min_periods=20).mean()
+        h["vol_ratio"] = v24.reindex(h.index).to_numpy() / d30.reindex(prev_day).to_numpy()
+        h["sell"] = 1 - (b24 / v24.where(v24 > 0)).reindex(h.index).to_numpy()
+    else:
+        h["vol_ratio"] = np.nan
+        h["sell"] = np.nan
+    # Sin datos del contado, solo el SOPR
+    no_spot = h["vol_ratio"].isna() & h["sell"].isna()
+    confirmed = (h["vol_ratio"] >= CAPITULATION_SPOT_VOLUME) | (h["sell"] >= CAPITULATION_SPOT_SELL) | no_spot
+    h["levels_now"] = (h["ratio"] >= CAPITULATION_RATIO) & (h["sopr"] < 1)
+    f = h["levels_now"].astype(int)
+    h["run"] = f.groupby((f != f.shift()).cumsum()).cumsum() * f
+    h["levels"] = h["run"] >= CAPITULATION_LEVELS_HOURS
+    h["intense"] = h["levels_now"] & (h["sopr"] <= CAPITULATION_INTENSE_SOPR) & confirmed
+    return h
+
+
+def _capitulation_episodes_hourly(h: pd.DataFrame) -> list[dict]:
+    """Episodios con la regla horaria: horas en niveles (6 h seguidas o más) o intensas, con huecos de hasta 24 h dentro
+    del mismo episodio; en días, como los diarios (intense_days: los días con alguna hora intensa)."""
+    flag = h["levels"] | h["intense"]
+    hours = list(flag[flag].index)
+    out: list[dict] = []
+    start = prev = None
+    for t in hours + [None]:
+        if start is not None and (t is None or t - prev > pd.Timedelta(hours=24)):
+            seg = h[start:prev]
+            intense_days = sorted({d.strftime("%Y-%m-%d") for d in seg.index[seg["intense"]].floor("D")})
+            out.append({
+                "from": start.strftime("%Y-%m-%d"),
+                "to": prev.strftime("%Y-%m-%d"),
+                "level": "intense_capitulation" if intense_days else "capitulation_levels",
+                "max_ratio": round(float(seg["ratio"].max()), 2),
+                "intense_days": intense_days,
+            })
+            start = None
+        if t is not None and start is None:
+            start = t
+        prev = t
+    return out
+
+
 def capitulation_json(extra: dict, m: pd.DataFrame) -> dict | None:
     """capitulation.json: el último día completo de Bitview con el nivel (none, capitulation_levels o
     intense_capitulation) y los datos para leerlo: cuántos compradores recientes pierden, si venden con pérdidas y el
@@ -363,24 +437,49 @@ def capitulation_json(extra: dict, m: pd.DataFrame) -> dict | None:
     levels = ratio is not None and ratio >= CAPITULATION_RATIO and s < 1
     # Sin datos del contado (Binance caído), solo el SOPR
     intense = levels and s <= CAPITULATION_INTENSE_SOPR and sp["confirmed"] is not False
+    # Con los datos horarios: la última hora cerrada (ventana de las 24 h anteriores) y la regla horaria
+    hourly = capitulation_hourly(extra)
+    at = None
+    vol_ratio, sell = sp["vol_ratio"], sp["sell"]
+    loss_now = loss[day]
+    sth_loss = in_loss[day] / (in_loss[day] + in_profit[day]) * 100
+    run = 0
+    if hourly is not None:
+        last_h = hourly.iloc[-1]
+        at = hourly.index[-1] + pd.Timedelta(hours=1)
+        day = hourly.index[-1].floor("D")
+        ratio, s, loss_now = float(last_h["ratio"]), float(last_h["sopr"]), float(last_h["loss"])
+        vol_ratio, sell = last_h["vol_ratio"], last_h["sell"]
+        levels, intense, run = bool(last_h["levels"]), bool(last_h["intense"]), int(last_h["run"])
+        il, ip = extra.get("sth_supply_in_loss_h"), extra.get("sth_supply_in_profit_h")
+        if il is not None and ip is not None:
+            j = pd.DataFrame({"l": il, "p": ip}).dropna()
+            j = j[j.index <= hourly.index[-1]]
+            if len(j):
+                sth_loss = float(j["l"].iloc[-1] / (j["l"].iloc[-1] + j["p"].iloc[-1]) * 100)
     adj = m["sth_mvrv_adj"].dropna() if "sth_mvrv_adj" in m else pd.Series(dtype=float)
     roll = adj.rolling(365, min_periods=30)
     sigma = ((adj - roll.mean()) / roll.std(ddof=0)).dropna()
     fg = m["fear_greed"].dropna() if "fear_greed" in m else pd.Series(dtype=float)
     r = lambda v, d: None if v is None or pd.isna(v) else round(float(v), d)
-    episodes = _capitulation_episodes(loss, sopr, day, spot)
+    # Episodios: con días hasta CAPITULATION_HOURLY_FROM y, desde entonces, con la regla horaria
+    episodes = _capitulation_episodes(loss, sopr, loss.index[-1], spot)
+    if hourly is not None:
+        episodes = [e for e in episodes if e["to"] < CAPITULATION_HOURLY_FROM] + _capitulation_episodes_hourly(hourly)
     return {
         "date": day.strftime("%Y-%m-%d"),
+        # Fin de la última hora de los datos (ventana de las 24 h anteriores) y horas seguidas en la condición de niveles
+        **({"at": at.strftime("%Y-%m-%dT%H:%MZ"), "levels_run_hours": run, "levels_hours": CAPITULATION_LEVELS_HOURS} if at is not None else {}),
         "level": "intense_capitulation" if intense else "capitulation_levels" if levels else "none",
-        "sth_loss_pct": r(in_loss[day] / (in_loss[day] + in_profit[day]) * 100, 1),
+        "sth_loss_pct": r(sth_loss, 1),
         "sth_mvrv_adj": r(adj.iloc[-1], 4) if len(adj) else None,
         "sth_mvrv_sigma": r(sigma.iloc[-1], 2) if len(sigma) else None,
         "sth_realized_loss_ratio": r(ratio, 2),
-        "sth_realized_loss_usd_bn": r(loss[day] / 1e9, 2),
+        "sth_realized_loss_usd_bn": r(loss_now / 1e9, 2),
         "sth_sopr_24h": r(s, 4),
         # ¿Llegan las ventas al mercado? El contado de Binance del mismo día
-        "spot_volume_ratio": r(sp["vol_ratio"], 2),
-        "spot_sell_pct": r(sp["sell"] * 100, 1),
+        "spot_volume_ratio": r(vol_ratio, 2),
+        "spot_sell_pct": r(sell * 100, 1),
         "fear_greed": r(fg.iloc[-1], 0) if len(fg) else None,
         "last": episodes[-1] if episodes else None,
         "episodes": episodes,

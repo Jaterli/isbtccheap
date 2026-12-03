@@ -73,6 +73,13 @@ def fetch_all() -> tuple:
         "sth_supply_in_profit": lambda: sources.bitview("sth_supply_in_profit"),
         # Ventas reales al contado (volumen y ventas a mercado), que confirman la capitulación intensa
         "spot_daily": sources.binance_spot_daily,
+        # La capitulación con ventanas de 24 h cada hora (desde 2018): las mismas series de Bitview por hora y el contado
+        # de Binance en velas de 1 h
+        "sth_realized_loss_h": lambda: sources.bitview_hourly("sth_realized_loss_sum_24h"),
+        "sth_sopr_24h_h": lambda: sources.bitview_hourly("sth_sopr_24h"),
+        "sth_supply_in_loss_h": lambda: sources.bitview_hourly("sth_supply_in_loss"),
+        "sth_supply_in_profit_h": lambda: sources.bitview_hourly("sth_supply_in_profit"),
+        "spot_hourly": sources.binance_spot_hourly,
         "etf_flows": sources.etf_flows,
         # VIX de Cboe, con el cierre del día; si falla, el de FRED (VIXCLS), con un día de retraso
         "vix_cboe": sources.cboe_vix,

@@ -564,12 +564,16 @@ export const es = {
   capitulation: {
     card: "Capitulación de los compradores recientes",
     info: [
-      "Tres preguntas, en orden. **¿Cuántos pierden?** (estrés): la oferta en pérdidas y el MVRV ajustado de los holders de corto plazo (monedas movidas hace menos de 155 días). **¿Venden de verdad con pérdidas?** (la capitulación en sí): su pérdida realizada frente a su media de 90 días y su SOPR del día. **¿Llegan las ventas al mercado?**: el volumen al contado de Binance frente a su media de 30 días y la parte de ventas a mercado; la cadena solo ve monedas que se mueven, no ventas (también cuenta mover monedas entre carteras). **¿Hay pánico?**: el Fear & Greed Index.",
-      "El nivel usa la misma regla que el análisis de IA. **Niveles de capitulación**: pérdida realizada de 5 veces su media o más con el SOPR por debajo de 1. **Capitulación intensa**: además, SOPR de 0,97 o menos y ventas que se notan en el contado (volumen de 1,5 veces su media o más, o un 52 % o más de ventas a mercado), como en marzo de 2020, agosto de 2024, abril de 2025 o febrero de 2026. Las preguntas de estrés y pánico no cambian el nivel: lo explican.",
-      "Las capitulaciones suelen marcar la zona del suelo a corto plazo, no el día: la caída puede seguir (en junio de 2022 cayó un 20 % más). Lo que suele anunciar el giro es la salida: el SOPR que recupera el 1 y la pérdida realizada que vuelve a su media. Datos diarios de Bitview con un día de retraso. Informativa: el índice no la usa.",
+      "Tres preguntas, en orden. **¿Cuántos pierden?** (estrés): la oferta en pérdidas y el MVRV ajustado de los holders de corto plazo (monedas movidas hace menos de 155 días). **¿Venden de verdad con pérdidas?** (la capitulación en sí): su pérdida realizada de las últimas 24 h frente a su media de 90 días y su SOPR de 24 h. **¿Llegan las ventas al mercado?**: el volumen al contado de Binance frente a su media de 30 días y la parte de ventas a mercado; la cadena solo ve monedas que se mueven, no ventas (también cuenta mover monedas entre carteras). **¿Hay pánico?**: el Fear & Greed Index.",
+      "El nivel usa la misma regla que el análisis de IA. Se comprueba cada hora con las últimas 24 h (no con días naturales: una capitulación que cruza la medianoche no se partía en dos). **Niveles de capitulación**: pérdida realizada de 5 veces su media o más con el SOPR por debajo de 1, durante 6 horas seguidas o más (los picos más breves salieron peor en el backtest). **Capitulación intensa**: además, SOPR de 0,97 o menos y ventas que se notan en el contado (volumen de 1,5 veces su media o más, o un 52 % o más de ventas a mercado), como en marzo de 2020, agosto de 2024, abril de 2025 o febrero de 2026. Las preguntas de estrés y pánico no cambian el nivel: lo explican.",
+      "Las capitulaciones suelen marcar la zona del suelo a corto plazo, no el día: la caída puede seguir (en junio de 2022 cayó un 20 % más). Lo que suele anunciar el giro es la salida: el SOPR que recupera el 1 y la pérdida realizada que vuelve a su media. Datos horarios de Bitview y contado de Binance de las últimas 24 h, recalculados cada hora; con días naturales, la intensa llegaba de mediana 10 horas más tarde y se perdía 6 de 17 capitulaciones desde 2018. Informativa: el índice no la usa.",
     ],
     levels: { none: "Sin capitulación", capitulation_levels: "Niveles de capitulación", intense_capitulation: "Capitulación intensa" },
     asOf: (d: string) => `Datos del ${d}`,
+    // Con las ventanas de 24 h de cada hora (lib/capitulationLive.ts y el pipeline)
+    window: (when: string) => `Últimas 24 h, hasta las ${when}`,
+    forming: (hours: number, need: number) =>
+      `La pérdida realizada y el SOPR están en niveles de capitulación desde hace ${hours} ${hours === 1 ? "hora" : "horas"}: cuenta como capitulación a partir de ${need} horas seguidas (los picos más breves salieron peor en el backtest).`,
     last: (when: string, level: ReactNode, ratio: string) => (
       <>
         Última capitulación: <strong className="num">{when}</strong>&nbsp; {level} &nbsp;<span className="muted">(pérdida realizada de hasta {ratio} su media)</span>
@@ -761,7 +765,7 @@ export const es = {
     sth_sopr: {
       name: "SOPR de corto plazo (7 d)",
       what: "Spent Output Profit Ratio de los holders de corto plazo (monedas de menos de 150 días), media de 7 días: precio de venta entre precio de compra de las monedas que se movieron. +1 % es que vendieron de media con un 1 % de beneficio. Datos on-chain de Bitview.",
-      read: "Percentil frente a los últimos 4 años. Alto: los compradores recientes recogen beneficios, típico de mercados eufóricos (suma). Bajo: venden con pérdidas, capitulación típica de los suelos (resta). Las franjas marcan los días de capitulación (naranja: niveles; rojo: intensa), con la regla de la tarjeta de capitulación, que usa el SOPR del día; la línea discontinua es el 1.",
+      read: "Percentil frente a los últimos 4 años. Alto: los compradores recientes recogen beneficios, típico de mercados eufóricos (suma). Bajo: venden con pérdidas, capitulación típica de los suelos (resta). Las franjas marcan los días de capitulación (naranja: niveles; rojo: intensa), con la regla de la tarjeta de capitulación, que usa el SOPR de 24 h; la línea discontinua es el 1.",
     },
     etf_flows: {
       name: "Flujos ETF al contado (20 ses.)",

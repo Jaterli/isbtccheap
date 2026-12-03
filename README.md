@@ -181,6 +181,12 @@ salió de la cadena al dejar de estar disponible en DigitalOcean, y gpt-oss-120b
   largo desde 2020 y liquidaciones desde 2021): qué parte de los días con aviso trae una cascada, cuántas avisa y qué
   pasa en los 7 días siguientes, con el precio sobre y bajo su media de 200 días. Sus cifras son las del texto del aviso.
   `news/run.sh backtest_cascades_daily.py` (usa `COINALYZE_API_KEY`).
+- `backtest_capitulation_hourly.py`: la regla de capitulación con ventanas de 24 h cada hora frente a días naturales,
+  desde 2018 (datos horarios de Bitview y contado de Binance). Para la intensa y los niveles, exigiendo 1, 3, 6 o 12 horas
+  seguidas: los episodios que comparte con la regla diaria y cuántas horas antes avisa, los nuevos y qué hizo BTC después.
+  De él sale la regla actual (diciembre de 2026): la intensa en cuanto se cumple; los niveles, tras 6 horas seguidas.
+  Solo librería estándar, sin claves: `python3 news/backtest_capitulation_hourly.py` (unos minutos, sobre todo por las
+  velas de 1 h de Binance).
 - `collect_derivatives.py`: va guardando en `news/state/derivatives_{1h,4h}.csv` el open interest, las cuentas en largo y
   las compras a mercado de Binance con el precio de cada vela. Binance solo guarda 30 días (500 puntos en 1 h), así que
   sin este histórico propio no se puede comprobar con un backtest si el sentimiento de 1 h y 4 h anticipa el precio: con

@@ -182,9 +182,10 @@ menor (above_pct_of_days_4y: 97 = mayor que en el 97 % de los días), y SOPR (po
 1, venden con pérdidas). Una pérdida no realizada alta es estrés y riesgo de más ventas; capitulación es cuando venden de \
 verdad (pérdida realizada disparada y SOPR claramente por debajo de 1, a menudo con pico de volumen, caída del open \
 interest y miedo extremo), y suele quedar cerca de un suelo. Contexto para el sesgo, no una señal de giro por sí solo. \
-capitulation.level ya lo clasifica: none, capitulation_levels (pérdida realizada de 5 veces su media o más con SOPR por \
-debajo de 1) o intense_capitulation (además, SOPR de 0,97 o menos y ventas que llegan al mercado al contado ese día: \
-spot_selling, volumen de 1,5 veces su media de 30 días o más o un 52 % o más de ventas a mercado). La cadena solo ve \
+capitulation.level ya lo clasifica con las últimas 24 h, cada hora: none, capitulation_levels (pérdida realizada de 5 \
+veces su media o más con SOPR por debajo de 1, durante 6 horas seguidas o más: levels_run_hours dice cuántas lleva) o \
+intense_capitulation (además, SOPR de 0,97 o menos y ventas que llegan al mercado al contado en esas 24 h: spot_selling, \
+volumen de 1,5 veces su media de 30 días o más o un 52 % o más de ventas a mercado). La cadena solo ve \
 monedas que se mueven, no ventas: con capitulation_levels, SOPR de 0,97 o menos y spot_confirms_selling false, las \
 pérdidas son fuertes pero no se notan en el contado (pueden ser monedas movidas entre carteras); no lo presentes como \
 pánico vendedor.
@@ -442,12 +443,16 @@ def _vs_mean(values: list[float]) -> dict:
 # capitulación" con el ratio alto pero un SOPR de 0,985 y la cuarta parte de pérdida en dólares que en febrero)
 CAPITULATION_RATIO = 5  # pérdida realizada, veces su media de 90 días
 CAPITULATION_INTENSE_SOPR = 0.97  # SOPR de 24 h igual o por debajo: venden con un 3 % de pérdida o más
-# Y que las ventas lleguen al contado de Binance ese día: volumen de 1,5 veces su media de 30 días o más, o un 52 % o más
-# de ventas a mercado (la cadena solo ve monedas que se mueven: el 23 ene 2026 dio SOPR 0,946 con el precio plano y el
-# contado normal). La misma regla que pipeline/metrics.py, con su backtest (news/backtest_capitulation.py): así salen
+# Y que las ventas lleguen al contado de Binance en esas 24 h: volumen de 1,5 veces su media de 30 días o más, o un 52 % o
+# más de ventas a mercado (la cadena solo ve monedas que se mueven: el 23 ene 2026 dio SOPR 0,946 con el precio plano y el
+# contado normal). La misma regla que pipeline/metrics.py, con su backtest (news/backtest_capitulation_hourly.py): así salen
 # intensas noviembre de 2018, marzo de 2020, agosto de 2024, abril de 2025 y febrero de 2026. Sin datos del contado, solo SOPR
 CAPITULATION_SPOT_VOLUME = 1.5
 CAPITULATION_SPOT_SELL = 0.52
+# Con ventanas de 24 h cada hora, como pipeline/metrics.py (capitulation_hourly): la intensa en cuanto se cumple; los
+# niveles, tras 6 horas seguidas (backtest de diciembre de 2026 con los datos horarios de Bitview desde 2018)
+CAPITULATION_LEVELS_HOURS = 6
+BITVIEW_HOURLY = "https://bitview.space/api/series/{series}/hour1?start=-{hours}"
 
 
 def spot_selling(day: date) -> dict | None:
@@ -480,6 +485,47 @@ def capitulation(ratio: float | None, sopr: float | None, spot: dict | None) -> 
             "spot_selling": spot, "spot_confirms_selling": confirmed}
 
 
+def capitulation_hourly(realized_daily: list[float]) -> dict | None:
+    """La capitulación con las ventanas de 24 h de las últimas horas cerradas: la pérdida realizada de 24 h frente a la
+    media de los 90 últimos días completos (realized_daily, hasta ayer), el SOPR de 24 h, las horas seguidas en niveles y
+    el contado de Binance de las últimas 24 h. None si falta algo (entonces, la regla diaria)."""
+    try:
+        loss = get(BITVIEW_HOURLY.format(series="sth_realized_loss_sum_24h", hours=32))
+        sopr = get(BITVIEW_HOURLY.format(series="sth_sopr_24h", hours=32))
+    except Exception as e:
+        log.warning("bitview: sin los datos horarios de la capitulación: %s", e)
+        return None
+    # La última hora va en curso
+    lv, sv = loss["data"][:-1], sopr["data"][:-1]
+    mean90 = sum(realized_daily[-90:]) / 90 if len(realized_daily) >= 90 else None
+    if not mean90 or not lv or not sv or lv[-1] is None or sv[-1] is None:
+        return None
+    flags = [x is not None and s is not None and x / mean90 >= CAPITULATION_RATIO and s < 1 for x, s in zip(lv, sv)]
+    run = 0
+    for f in reversed(flags):
+        if not f:
+            break
+        run += 1
+    ratio, s = lv[-1] / mean90, sv[-1]
+    spot = None
+    try:
+        hours = get(f"{SPOT}/klines?symbol=BTCUSDT&interval=1h&limit=25")[:-1]
+        days = get(f"{SPOT}/klines?symbol=BTCUSDT&interval=1d&limit=32")[:-1][-30:]
+        vol = sum(float(r[5]) for r in hours)
+        buy = sum(float(r[9]) for r in hours)
+        mean30 = sum(float(r[5]) for r in days) / len(days) if len(days) >= 20 else None
+        spot = {"volume_ratio_30d": round(vol / mean30, 2) if mean30 else None, "sell_pct": round((1 - buy / vol) * 100, 1) if vol else None}
+    except Exception as e:
+        log.warning("binance: sin el contado horario para la capitulación: %s", e)
+    out = capitulation(round(ratio, 2), round(s, 4), spot)
+    # Los niveles, solo tras CAPITULATION_LEVELS_HOURS horas seguidas (la intensa, en cuanto se cumple)
+    if out["level"] == "capitulation_levels" and run < CAPITULATION_LEVELS_HOURS:
+        out["level"] = "none"
+    end = datetime(2009, 1, 1, tzinfo=timezone.utc) + timedelta(hours=loss["start"] + len(lv))
+    return {**out, "window": "últimas 24 h", "as_of": end.strftime("%Y-%m-%dT%H:%MZ"), "realized_loss_ratio_24h": round(ratio, 2),
+            "levels_run_hours": run, "levels_hours_required": CAPITULATION_LEVELS_HOURS}
+
+
 def sth_context() -> dict:
     """Holders de corto plazo (monedas movidas hace menos de 155 días): la pérdida no realizada (lo que pierden las que
     aún tienen) y la realizada (lo que perdieron las que vendieron ese día), cada una frente a su media de 90 días, y el
@@ -492,8 +538,9 @@ def sth_context() -> dict:
         out["realized_loss_24h"] = _vs_mean(realized)
         _, sopr = _bitview("sth_sopr_24h", 14)
         out["sopr_24h_last_14d"] = [round(x, 4) if x else None for x in sopr[-14:]]
-        out["capitulation"] = capitulation(out["realized_loss_24h"]["ratio_to_90d_mean"], round(sopr[-1], 4) if sopr[-1] else None,
-                                           spot_selling(last))
+        # Con las últimas 24 h, cada hora; si faltan los datos horarios, con el último día completo
+        out["capitulation"] = capitulation_hourly(realized) or capitulation(
+            out["realized_loss_24h"]["ratio_to_90d_mean"], round(sopr[-1], 4) if sopr[-1] else None, spot_selling(last))
     except Exception as e:  # la pérdida no realizada sirve sola
         log.warning("bitview: sin pérdida realizada o SOPR: %s", e)
     return out
