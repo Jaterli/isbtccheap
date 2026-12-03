@@ -274,6 +274,8 @@ def _capitulation_episodes(loss: pd.Series, sopr: pd.Series, day: pd.Timestamp, 
                 "to": prev.strftime("%Y-%m-%d"),
                 "level": "intense_capitulation" if intense[start:prev].any() else "capitulation_levels",
                 "max_ratio": round(float(ratio[start:prev].max()), 2),
+                # El SOPR más bajo del episodio: lo profunda que fue (la tarjeta lo muestra junto al precedente)
+                "min_sopr": round(float(sopr[start:prev].min()), 4),
                 # Los días en capitulación intensa: el nivel de cada día, como lo daba la tarjeta ese día
                 "intense_days": [d.strftime("%Y-%m-%d") for d in intense[start:prev][intense[start:prev]].index],
             })
@@ -409,6 +411,7 @@ def _capitulation_episodes_hourly(h: pd.DataFrame) -> list[dict]:
                 "to": prev.strftime("%Y-%m-%d"),
                 "level": "intense_capitulation" if intense_days else "capitulation_levels",
                 "max_ratio": round(float(seg["ratio"].max()), 2),
+                "min_sopr": round(float(seg["sopr"].min()), 4),
                 "intense_days": intense_days,
             })
             start = None

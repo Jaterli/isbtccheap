@@ -579,6 +579,16 @@ export const es = {
         Última capitulación: <strong className="num">{when}</strong>&nbsp; {level} &nbsp;<span className="muted">(pérdida realizada de hasta {ratio} su media)</span>
       </>
     ),
+    // En capitulación intensa: la última anterior con una pérdida realizada igual o mayor, y su SOPR más bajo
+    precedent: (when: string, ratio: string, sopr: string | null) => (
+      <>
+        Última de esta magnitud: <strong className="num">{when}</strong>{" "}
+        <span className="muted">
+          (pérdida realizada de hasta {ratio} su media{sopr !== null && <>, SOPR mínimo {sopr}</>})
+        </span>
+      </>
+    ),
+    noPrecedent: (since: string) => `Ninguna capitulación intensa anterior llegó a esta pérdida realizada (desde ${since}).`,
     reading: {
       none: () => "Los compradores recientes no están vendiendo con pérdidas en niveles de capitulación.",
       capitulation_levels: (soprStrong: boolean): string =>

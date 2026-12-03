@@ -553,6 +553,15 @@ export const en: Messages = {
         Last capitulation: <strong className="num">{when}</strong> {level} <span className="muted">(realized loss up to {ratio} its average)</span>
       </>
     ),
+    precedent: (when: string, ratio: string, sopr: string | null) => (
+      <>
+        Last one this large: <strong className="num">{when}</strong>{" "}
+        <span className="muted">
+          (realized loss up to {ratio} its average{sopr !== null && <>, minimum SOPR {sopr}</>})
+        </span>
+      </>
+    ),
+    noPrecedent: (since: string) => `No earlier intense capitulation reached this realized loss (since ${since}).`,
     reading: {
       none: () => "Recent buyers are not selling at a loss at capitulation levels.",
       capitulation_levels: (soprStrong: boolean): string =>

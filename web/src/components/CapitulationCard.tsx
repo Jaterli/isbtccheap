@@ -25,7 +25,9 @@ interface CapitulationJson {
   spot_sell_pct?: number | null;
   fear_greed: number | null;
   /** El último episodio (días seguidos) en niveles de capitulación, con su nivel más alto y su mayor pérdida frente a la media */
-  last?: { from: string; to: string; level: "capitulation_levels" | "intense_capitulation"; max_ratio: number } | null;
+  last?: CapEpisode | null;
+  /** Todos los episodios, en orden: para buscar el último de la magnitud de la capitulación intensa actual */
+  episodes?: CapEpisode[];
   thresholds: {
     realized_loss_ratio: number;
     sopr: number;
@@ -38,6 +40,16 @@ interface CapitulationJson {
   };
   /** Pánico en la bolsa (metrics.vix_json): el último cierre del VIX y los episodios anteriores con lo que hizo BTC */
   vix?: VixJson | null;
+}
+
+/** Un episodio de capitulación: su nivel más alto, su mayor pérdida realizada frente a la media y su SOPR más bajo (sin
+ * el campo, un capitulation.json anterior) */
+interface CapEpisode {
+  from: string;
+  to: string;
+  level: "capitulation_levels" | "intense_capitulation";
+  max_ratio: number;
+  min_sopr?: number;
 }
 
 interface VixContext {
@@ -106,6 +118,14 @@ export function CapitulationCard() {
   const short = (d: string) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", ...(d.slice(0, 4) !== c.date.slice(0, 4) && { year: "numeric" }), timeZone: "UTC" });
   const last = cur.level === "none" && c.last ? c.last : null;
+  // En capitulación intensa: la última anterior con una pérdida realizada (frente a su media) igual o mayor que la de
+  // ahora. Fuera el episodio en curso, que los episodios unen las horas con huecos de hasta 24 h
+  const curDay = cur.at !== null ? new Date(cur.at).toISOString().slice(0, 10) : c.date;
+  const cutoff = new Date(Date.parse(`${curDay}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const precedent =
+    cur.level === "intense_capitulation" && cur.ratio !== null && c.episodes
+      ? { ep: c.episodes.filter((e) => e.level === "intense_capitulation" && e.to < cutoff && e.max_ratio >= cur.ratio!).at(-1) ?? null, first: c.episodes[0]?.from }
+      : null;
   // En niveles de capitulación: SOPR de intensa (y no lo es porque las ventas no se notan en el contado) o moderado
   const soprStrong = cur.sopr !== null && cur.sopr <= th.intense_sopr;
   // Cada fila: la pregunta a la que responde, el dato de hoy, el umbral y si lo cumple (null: sin dato)
@@ -222,6 +242,17 @@ export function CapitulationCard() {
             <span className={`cap-badge small ${last.level}`}>{tx.levels[last.level]}</span>,
             `×${num(last.max_ratio, 1)}`,
           )}
+        </p>
+      )}
+      {precedent && (
+        <p className="cap-last small">
+          {precedent.ep
+            ? tx.precedent(
+                precedent.ep.from === precedent.ep.to ? short(precedent.ep.to) : `${short(precedent.ep.from)} – ${short(precedent.ep.to)}`,
+                `×${num(precedent.ep.max_ratio, 1)}`,
+                precedent.ep.min_sopr !== undefined ? num(precedent.ep.min_sopr, 3) : null,
+              )
+            : tx.noPrecedent(precedent.first ? precedent.first.slice(0, 4) : "")}
         </p>
       )}
       <div className="outlook-table-wrap">
