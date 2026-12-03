@@ -205,8 +205,15 @@ export function CapitulationCard() {
           {cur.at !== null ? tx.window(new Date(cur.at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : tx.asOf(date)}
         </span>
       </p>
-      <p>{cur.level === "capitulation_levels" ? tx.reading.capitulation_levels(soprStrong) : tx.reading[cur.level]()}</p>
-      {cur.level === "none" && cur.run > 0 && <p className="small">{tx.forming(cur.run, LEVELS_HOURS)}</p>}
+      {/* Sin capitulación pero con la condición de niveles cumpliéndose (aún sin las horas seguidas): un solo mensaje, en
+          lugar de «no venden en niveles de capitulación» y, a la vez, que sí lo están desde hace unas horas */}
+      <p>
+        {cur.level === "none" && cur.run > 0
+          ? tx.forming(cur.run, LEVELS_HOURS)
+          : cur.level === "capitulation_levels"
+            ? tx.reading.capitulation_levels(soprStrong)
+            : tx.reading[cur.level]()}
+      </p>
       {/* Sin capitulación hoy: la última, para que no se pierda la de ayer */}
       {last && (
         <p className="cap-last small">

@@ -573,7 +573,7 @@ export const es = {
     // Con las ventanas de 24 h de cada hora (lib/capitulationLive.ts y el pipeline)
     window: (when: string) => `Últimas 24 h, hasta las ${when}`,
     forming: (hours: number, need: number) =>
-      `La pérdida realizada y el SOPR están en niveles de capitulación desde hace ${hours} ${hours === 1 ? "hora" : "horas"}: cuenta como capitulación a partir de ${need} horas seguidas (los picos más breves salieron peor en el backtest).`,
+      `Todavía no hay capitulación: la pérdida realizada y el SOPR llevan ${hours} ${hours === 1 ? "hora" : "horas"} en sus niveles, y cuenta como capitulación cuando llevan ${need} horas seguidas (los picos más breves salieron peor en el backtest).`,
     last: (when: string, level: ReactNode, ratio: string) => (
       <>
         Última capitulación: <strong className="num">{when}</strong>&nbsp; {level} &nbsp;<span className="muted">(pérdida realizada de hasta {ratio} su media)</span>

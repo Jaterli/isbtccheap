@@ -547,7 +547,7 @@ export const en: Messages = {
     asOf: (d: string) => `Data for ${d}`,
     window: (when: string) => `Last 24 hours, to ${when}`,
     forming: (hours: number, need: number) =>
-      `Realized loss and SOPR have been at capitulation levels for ${hours} ${hours === 1 ? "hour" : "hours"}: it counts as capitulation after ${need} hours in a row (shorter spikes did worse in the backtest).`,
+      `No capitulation yet: realized loss and SOPR have been at its levels for ${hours} ${hours === 1 ? "hour" : "hours"}, and it counts as capitulation once they have been there for ${need} hours in a row (shorter spikes did worse in the backtest).`,
     last: (when: string, level: ReactNode, ratio: string) => (
       <>
         Last capitulation: <strong className="num">{when}</strong> {level} <span className="muted">(realized loss up to {ratio} its average)</span>
