@@ -5,13 +5,14 @@ import { CATEGORY_KEY, CategoryScores } from "./components/CategoryScores";
 import { InfoTip } from "./components/InfoTip";
 import { Rich } from "./components/Rich";
 import { useRange, VALUATION_RANGES } from "./components/RangeSelect";
+import { BandsMenu } from "./components/BandsMenu";
+import { VAL_BANDS, type ValBand } from "./components/ValuationChart";
 import { ValuationChart } from "./components/ValuationChart";
 import { lang, locale, t } from "./i18n";
 import { SEO_VALUATION } from "./i18n/seo";
 import { fetchCandles } from "./lib/binance";
 import { usd } from "./lib/chart";
 import { getJson } from "./lib/data";
-import { lastDays } from "./lib/series";
 import type { History } from "./types";
 import { valuationSeries, type BandsJson } from "./lib/valuation";
 
@@ -31,6 +32,10 @@ function corridorZone(m: number, low: number, high: number) {
   return m < low ? z.below : m < low * NEAR ? z.nearLow : m > high ? z.above : m > high / NEAR ? z.nearHigh : m < 1 ? z.underTrend : z.overTrend;
 }
 
+const BANDS_KEY = "isbtccheap:valuation-bands";
+// De partida, solo el precio realizado, la power law (con su corredor) y la banda de −1σ del MVRV
+const DEFAULT_BANDS: ValBand[] = ["realized", "trend", "mvrvLow"];
+
 export function ValuationApp() {
   const [bands, setBands] = useState<BandsJson | null>(null);
   const [live, setLive] = useState<number | null>(null);
@@ -38,6 +43,28 @@ export function ValuationApp() {
   // Precio para la tarjeta de las métricas de valoración
   const [history, setHistory] = useState<History | null>(null);
   const range = useRange("isbtccheap:valuation-range", "all", VALUATION_RANGES);
+  // Bandas a la vista (se guarda la elección; de partida, DEFAULT_BANDS)
+  const [bandsOn, setBandsOn] = useState<Set<ValBand>>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(BANDS_KEY) ?? "null");
+      if (Array.isArray(v)) return new Set(v.filter((k): k is ValBand => (VAL_BANDS as readonly string[]).includes(k)));
+    } catch {
+      /* sin almacenamiento o valor roto: todas */
+    }
+    return new Set(DEFAULT_BANDS);
+  });
+  const toggleBand = (id: string) =>
+    setBandsOn((prev) => {
+      const next = new Set(prev);
+      if (next.has(id as ValBand)) next.delete(id as ValBand);
+      else next.add(id as ValBand);
+      try {
+        localStorage.setItem(BANDS_KEY, JSON.stringify([...next]));
+      } catch {
+        /* almacenamiento no disponible: no pasa nada */
+      }
+      return next;
+    });
 
   useEffect(() => {
     getJson("bands.json").then(setBands, () => setError(true));
@@ -46,7 +73,6 @@ export function ValuationApp() {
   }, []);
 
   const full = useMemo(() => (bands ? valuationSeries(bands, live) : null), [bands, live]);
-  const series = useMemo(() => (full ? lastDays(full, range.days) : null), [full, range.days]);
 
   const tx = t.valuation;
   const seo = SEO_VALUATION[lang];
@@ -55,6 +81,7 @@ export function ValuationApp() {
     realized: full.realized.at(-1)!,
     sth: full.sth.at(-1) ?? null,
     sthLow: full.sthLow.at(-1) ?? null,
+    mvrvLow: full.mvrvLow.at(-1) ?? null,
     wma: full.wma200.at(-1)!,
     trend: full.trend.at(-1)!,
     low: full.low.at(-1)!,
@@ -67,6 +94,7 @@ export function ValuationApp() {
         ["realized", now.realized],
         ["sth", now.sth],
         ["sthLow", now.sthLow],
+        ["mvrvLow", now.mvrvLow],
         ["wma", now.wma],
         ["trend", now.trend],
         ["low", now.low],
@@ -103,7 +131,19 @@ export function ValuationApp() {
             </InfoTip>
           </h2>
         </header>
-        <div className="sent-controls">{range.control}</div>
+        <div className="sent-controls">
+          {range.control}
+          {/* Qué bandas se ven: un desplegable con casillas, a la derecha */}
+          <BandsMenu
+            label={tx.bandsMenu}
+            title={tx.bandsTitle}
+            options={VAL_BANDS.map((k) => ({ id: k, label: tx.bandLabels[k], className: `val-${k}` }))}
+            on={bandsOn}
+            toggle={toggleBand}
+          />
+          {/* Los botones de zoom del gráfico (ValuationChart), en pantallas grandes */}
+          <span id="val-zoom" className="sc-zoom-slot" />
+        </div>
 
         {now && bands && (
           <p className="vol-stats">
@@ -116,7 +156,8 @@ export function ValuationApp() {
             )}
           </p>
         )}
-        {series && series.time.length > 1 ? <ValuationChart data={series} /> : <p className="muted chart-placeholder" role="status">{error ? t.charts.error : t.loading}</p>}
+        {/* Toda la serie, desplazable; el periodo elegido es lo que se ve al empezar (y al volver a pulsarlo) */}
+        {full && full.time.length > 1 ? <ValuationChart data={full} initialDays={range.days} resetKey={`${range.days}-${range.nonce}`} zoomSlot="val-zoom" shown={bandsOn} /> : <p className="muted chart-placeholder" role="status">{error ? t.charts.error : t.loading}</p>}
 
         {now && levels && (
           <div className="outlook-table-wrap">

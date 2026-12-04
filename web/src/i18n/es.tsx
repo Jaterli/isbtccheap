@@ -90,7 +90,7 @@ export const es = {
     rest: "El precio de BTC frente a sus niveles de largo plazo: precio realizado, media de 200 semanas y la tendencia de la power law.",
     card: "Precio y niveles de valoración",
     info: [
-      "**Precio realizado**: el precio medio al que se movieron por última vez los bitcoins en circulación, una aproximación a lo que pagaron de media sus dueños (precio / MVRV, de Coin Metrics). **Precio realizado de corto plazo**: lo mismo solo para las monedas de menos de 150 días, el coste medio de los compradores recientes (de Bitview). Por debajo de él, los que compraron hace poco pierden dinero, y al volver a él el precio suele frenarse. **Realizado de corto plazo −2σ**: dos desviaciones típicas por debajo, con la volatilidad de los 2 años anteriores; desde 2013 el precio solo bajó de ahí cerca de los suelos (enero de 2015, marzo de 2020, junio de 2022, febrero de 2026), aunque a veces con otro 20 % de caída antes de girar. **Media de 200 semanas**: la media del precio de los últimos cuatro años, aproximadamente un ciclo.",
+      "**Precio realizado**: el precio medio al que se movieron por última vez los bitcoins en circulación, una aproximación a lo que pagaron de media sus dueños (precio / MVRV, de Coin Metrics). **Precio realizado de corto plazo**: lo mismo solo para las monedas de menos de 150 días, el coste medio de los compradores recientes (de Bitview). Por debajo de él, los que compraron hace poco pierden dinero, y al volver a él el precio suele frenarse. **Realizado de corto plazo −2σ**: dos desviaciones típicas por debajo, con la volatilidad de los 2 años anteriores; desde 2013 el precio solo bajó de ahí cerca de los suelos (enero de 2015, marzo de 2020, junio de 2022, febrero de 2026), aunque a veces con otro 20 % de caída antes de girar. **MVRV −1σ**: el precio realizado multiplicado por la media del MVRV menos una desviación típica, con todo el histórico desde 2011 hasta el día anterior; el precio solo bajó de ella en los suelos de ciclo (2014-2015, finales de 2018, marzo de 2020, 2022 y diciembre de 2026) y un año después siempre estaba más arriba, aunque salvo en 2020 cayó otro 26-33 % antes del suelo. **Media de 200 semanas**: la media del precio de los últimos cuatro años, aproximadamente un ciclo.",
       "**Power law**: la recta que mejor se ajusta al precio en escala logarítmica frente a los días desde el bloque génesis. El corredor sombreado contiene el 95 % de los días desde 2013. La escala es logarítmica y el último día usa el precio actual.",
     ],
     current: (price: ReactNode, vsRealized: ReactNode, vsWma: ReactNode, vsTrend: ReactNode, zone: string) => (
@@ -107,11 +107,23 @@ export const es = {
       nearHigh: "cerca del techo de su corredor habitual",
       above: "por encima de su corredor habitual",
     },
-    legend: { price: "Precio", realized: "Realizado", sth: "Realizado CP", sthLow: "CP −2σ", wma: "MA 200 sem", trend: "Power law" } as Record<string, string>,
+    legend: { price: "Precio", realized: "Realizado", sth: "Realizado CP", sthLow: "CP −2σ", mvrvLow: "MVRV −1σ", wma: "MA 200 sem", trend: "Power law" } as Record<string, string>,
+    // Desplegable para mostrar u ocultar las bandas del gráfico
+    bandsMenu: "Bandas",
+    bandsTitle: "Bandas del gráfico",
+    bandLabels: {
+      realized: "Precio realizado",
+      sth: "Realizado de corto plazo",
+      sthLow: "Realizado CP −2σ",
+      mvrvLow: "MVRV −1σ",
+      wma: "Media de 200 semanas",
+      trend: "Power law y corredor",
+    } as Record<string, string>,
     levels: {
       realized: "Precio realizado",
       sth: "Precio realizado de corto plazo",
       sthLow: "Realizado de corto plazo −2σ",
+      mvrvLow: "MVRV −1σ (suelo de ciclo)",
       wma: "Media de 200 semanas",
       trend: "Tendencia power law",
       low: "Suelo del corredor",
@@ -119,7 +131,7 @@ export const es = {
     },
     cols: { level: "Nivel", value: "Hoy", distance: "Precio frente al nivel" },
     note: "Datos históricos, no una predicción ni una recomendación de inversión. El ajuste de la power law se recalcula cada día con todo el histórico.",
-    chartAria: "Gráfico del precio de Bitcoin con el precio realizado total y de corto plazo con su banda de −2σ, la media de 200 semanas y la power law",
+    chartAria: "Gráfico del precio de Bitcoin con el precio realizado total y de corto plazo con su banda de −2σ, la banda de −1σ del MVRV, la media de 200 semanas y la power law",
   },
   status: { candle: (tf: string) => `vela de ${tf}` },
   priceToggle: { show: "Ver precio", hide: "Ocultar precio" },

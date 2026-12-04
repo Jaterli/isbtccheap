@@ -489,6 +489,11 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .legend.ma-chip::before { background: var(--c); }
 /* Desplegable MA de la cabecera: el botón (con cuántas hay activas) y el menú, bajo él y alineado a su derecha */
 .ma-menu-wrap { position: relative; flex: none; }
+/* En la tarjeta de valoración, a la derecha de los periodos (los botones de zoom, si los hay, después) */
+.sent-controls .bands-menu { margin-left: auto; }
+.sent-controls .bands-menu + .sc-zoom-slot { margin-left: 8px; }
+.bands-menu .ma-option.val-trend .ma-swatch, .bands-menu .ma-option.val-sthLow .ma-swatch { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+.bands-menu .ma-option.val-mvrvLow .ma-swatch { background: repeating-linear-gradient(90deg, var(--c) 0 2px, transparent 2px 5px); }
 .ma-menu-btn { display: inline-flex; align-items: center; gap: 3px; }
 .ma-menu-btn svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ma-count { font-size: 0.75em; font-weight: 700; }
@@ -778,16 +783,20 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .val-realized { --c: var(--band-1); }
 .val-wma { --c: var(--cycle-2012); }
 .val-sth, .val-sthLow { --c: var(--cycle-2016); }
+/* Banda de −1σ del MVRV: del color del precio realizado (sale de él), en puntos */
+.val-mvrvLow { --c: var(--band-1); }
 .val-trend { --c: var(--muted); }
 .val-low, .val-high { --c: var(--accent); }
 .legend[class*="val-"]::before { background: var(--c); }
 /* La tendencia de la power law es discontinua en el gráfico: su muestra en la leyenda, también (trazos de 4 px con huecos
    de 3, como la línea) */
+.legend.val-mvrvLow::before { background: repeating-linear-gradient(90deg, var(--c) 0 2px, transparent 2px 5px); }
 .legend.val-trend::before, .legend.val-sthLow::before { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
 .val-corridor { fill: var(--accent); opacity: 0.07; }
 .val-edge { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0.35; }
 .val-line { fill: none; stroke: var(--c); stroke-width: 1.5; }
 .val-trend, .val-sthLow { stroke-dasharray: 4 3; }
+.val-line.val-mvrvLow { stroke-dasharray: 1.5 3; stroke-linecap: round; }
 .val-table { margin-top: 14px; }
 .val-table tbody th { white-space: normal; }
 /* Caídas */

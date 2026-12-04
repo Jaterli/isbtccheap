@@ -39,11 +39,17 @@ PL_BAND_SINCE = "2013-01-01"
 PL_BAND_PCT = (2.5, 97.5)
 # Días de la desviación típica de la banda de −2σ del coste base de corto plazo (2 años)
 STH_SIGMA_DAYS = 730
+# Banda de −1σ del MVRV (MVRV Extreme Deviation Pricing Bands): precio realizado × (media − σ del MVRV), con la media y la σ
+# de todos los días anteriores desde 2011 (sin mirar al futuro; Glassnode usa todo el histórico). Backtest de diciembre de
+# 2026: el precio solo bajó de ella en los suelos de ciclo (2014-2015, nov-2018, mar-2020, jun-2022 y dic-2026), siempre
+# con el precio por encima un año después, aunque salvo en 2020 con otro 26-33 % de caída antes del suelo
+MVRV_SIGMA_FROM = "2011-01-01"
+MVRV_SIGMA_MIN_DAYS = 365
 
 
 def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> dict:
-    """bands.json: precio, precios realizados, media de 200 semanas y los parámetros de la power law (la web dibuja la
-    recta y su corredor)."""
+    """bands.json: precio, precios realizados, la banda de −1σ del MVRV, media de 200 semanas y los parámetros de la power
+    law (la web dibuja la recta y su corredor)."""
     price = cm["PriceUSD"].dropna()
     idx = pd.date_range(price.index[0], price.index[-1], freq="D")
     price = price.reindex(idx)
@@ -58,6 +64,12 @@ def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> 
         dev = np.log(price / sth)
         sigma = np.sqrt((dev**2).rolling(STH_SIGMA_DAYS, min_periods=STH_SIGMA_DAYS).mean().shift(1))
         sth_low = sth * np.exp(-2 * sigma)
+    mvrv_low = None
+    if realized is not None:
+        mvrv = (price / realized)[MVRV_SIGMA_FROM:]
+        mu = mvrv.expanding(MVRV_SIGMA_MIN_DAYS).mean().shift(1)
+        sd = mvrv.expanding(MVRV_SIGMA_MIN_DAYS).std().shift(1)
+        mvrv_low = (realized * (mu - sd)).reindex(idx)
     wma200 = price.rolling(1400).mean()
     slope, intercept = power_law_fit(price.dropna())
     resid = power_law_deviation(price.dropna())[PL_BAND_SINCE:]
@@ -72,6 +84,7 @@ def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> 
         "realized": arr(realized),
         "sth_realized": arr(sth),
         "sth_low": arr(sth_low),
+        "mvrv_low": arr(mvrv_low),
         "wma200": arr(wma200),
         "power_law": {
             "genesis": GENESIS.strftime("%Y-%m-%d"),
