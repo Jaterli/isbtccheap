@@ -16,7 +16,7 @@ const DAY = 86_400_000;
 // Lo mínimo a la vista con el zoom: un mes
 const MIN_SPAN = 30;
 /** Las bandas que se pueden mostrar u ocultar (el precio, siempre); trend incluye el corredor de la power law */
-export const VAL_BANDS = ["realized", "sth", "sthLow", "mvrvLow", "wma", "trend"] as const;
+export const VAL_BANDS = ["realized", "sth", "sthLow", "lth", "mvrvLow", "wma", "trend"] as const;
 export type ValBand = (typeof VAL_BANDS)[number];
 
 /**
@@ -91,6 +91,7 @@ export function ValuationChart({
       wma: line(data.wma200),
       realized: line(data.realized),
       sth: line(data.sth),
+      lth: line(data.lth),
       sthLow: line(data.sthLow),
       mvrvLow: line(data.mvrvLow),
       price: line(data.price),
@@ -114,6 +115,7 @@ export function ValuationChart({
       ["realized", data.realized[h]],
       ["sth", data.sth[h]],
       ["sthLow", data.sthLow[h]],
+      ["lth", data.lth[h]],
       ["mvrvLow", data.mvrvLow[h]],
       ["wma", data.wma200[h]],
       ["trend", data.trend[h]],
@@ -184,6 +186,7 @@ export function ValuationChart({
             {shown.has("realized") && <path d={chart.realized} className="val-line val-realized" />}
             {shown.has("sth") && <path d={chart.sth} className="val-line val-sth" />}
             {shown.has("sthLow") && <path d={chart.sthLow} className="val-line val-sthLow" />}
+            {shown.has("lth") && <path d={chart.lth} className="val-line val-lth" />}
             {shown.has("mvrvLow") && <path d={chart.mvrvLow} className="val-line val-mvrvLow" />}
             <path d={chart.price} className="line-price" />
           </g>

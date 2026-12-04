@@ -47,7 +47,7 @@ MVRV_SIGMA_FROM = "2011-01-01"
 MVRV_SIGMA_MIN_DAYS = 365
 
 
-def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> dict:
+def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None, lth_realized: pd.Series | None = None) -> dict:
     """bands.json: precio, precios realizados, la banda de −1σ del MVRV, media de 200 semanas y los parámetros de la power
     law (la web dibuja la recta y su corredor)."""
     price = cm["PriceUSD"].dropna()
@@ -56,6 +56,10 @@ def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> 
     # Precio realizado = precio / MVRV
     realized = (price / cm["CapMVRVCur"].reindex(idx)).ffill(limit=CM_LAG_FILL_DAYS) if "CapMVRVCur" in cm else None
     sth = sth_realized.reindex(idx).ffill(limit=CM_LAG_FILL_DAYS) if sth_realized is not None else None
+    # Precio realizado de largo plazo (monedas de más de ~155 días, de Bitview): el coste de los tenedores pacientes. Solo
+    # se perforó en los grandes bajistas (2011, 2015, 2018 y 2022; no en 2020), con otro 17-39 % de caída antes del suelo
+    # y el precio siempre más arriba un año después
+    lth = lth_realized.reindex(idx).ffill(limit=CM_LAG_FILL_DAYS) if lth_realized is not None else None
     # Banda de −2σ del coste base de corto plazo: σ de log(precio / coste base) alrededor de 0 en los 2 años anteriores
     # (sin el propio día). En el backtest (2013-2026) solo se tocó en suelos o cerca: ene-2015, mar-2020, jun-2022 y
     # feb-2026; con −1σ, en cambio, solía quedar otro 20-50 % de caída
@@ -83,6 +87,7 @@ def valuation_bands(cm: pd.DataFrame, sth_realized: pd.Series | None = None) -> 
         "price": arr(price),
         "realized": arr(realized),
         "sth_realized": arr(sth),
+        "lth_realized": arr(lth),
         "sth_low": arr(sth_low),
         "mvrv_low": arr(mvrv_low),
         "wma200": arr(wma200),

@@ -364,6 +364,8 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .alerts .continuation { --alert-color: var(--band-4); }
 /* Zona de suelo de ciclo (MVRV −1σ): a largo plazo, del verde de las zonas baratas */
 .alerts .mvrv-band { --alert-color: var(--band-1); }
+/* Y por debajo del coste de largo plazo: un verde más oscuro (un bajista más hondo) */
+.alerts .mvrv-band.deep { --alert-color: color-mix(in srgb, var(--band-1) 65%, #000); }
 .cascade-icon, .alert-arrow { width: 1.15em; height: 1.15em; }
 .cascade-icon path, .alert-arrow path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .alert-dot { width: 0.7em; height: 0.7em; margin-top: 0.2em; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent); }
@@ -787,6 +789,8 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .val-sth, .val-sthLow { --c: var(--cycle-2016); }
 /* Banda de −1σ del MVRV: del color del precio realizado (sale de él), en puntos */
 .val-mvrvLow { --c: var(--band-1); }
+/* Precio realizado de largo plazo: morado, continuo (se distingue de las discontinuas y de puntos) */
+.val-lth { --c: #7b61ff; }
 .val-trend { --c: var(--muted); }
 .val-low, .val-high { --c: var(--accent); }
 .legend[class*="val-"]::before { background: var(--c); }

@@ -137,9 +137,16 @@ export function AlertsCard({ rsi, tf, live }: Props) {
     alerts.push({
       id: "mvrv-band",
       icon: <span className="alert-dot" />,
-      tone: "mvrv-band",
+      // Más intenso si además está por debajo del coste de largo plazo (un bajista más hondo)
+      tone: mvrv.belowLth ? "mvrv-band deep" : "mvrv-band",
       title: tx.mvrvTitle,
-      text: `${mvrv.below ? tx.mvrvNow(money(mvrv.price), money(mvrv.band), since) : tx.mvrvBack(money(mvrv.band), since)} ${tx.mvrvHistory}`,
+      text: `${mvrv.below ? tx.mvrvNow(money(mvrv.price), money(mvrv.band), since) : tx.mvrvBack(money(mvrv.band), since)} ${
+        mvrv.lth === null
+          ? ""
+          : mvrv.belowLth
+            ? `${tx.mvrvDeep(money(mvrv.lth))} `
+            : `${tx.mvrvNext(money(mvrv.lth), t.percent(num((mvrv.lth / mvrv.price - 1) * 100, 0).replace("-", "−")))} `
+      }${tx.mvrvHistory}`,
       href: `${PAGE_PATH.valuation[lang]}#bandas`,
       link: tx.mvrvLink,
     });

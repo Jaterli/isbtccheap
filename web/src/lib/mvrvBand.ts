@@ -8,6 +8,10 @@ import type { BandsJson } from "./valuation";
  * 2026, en los 4 ciclos anteriores solo ocurrió en zona de suelo (2014-2015, 2018, 2020 y 2022) y un año después el precio
  * siempre estaba más arriba, pero salvo en 2020 cayó otro 26-33 % antes del suelo y a 90 días solía estar por debajo.
  *
+ * Con un segundo nivel de profundidad: el precio realizado de largo plazo (el coste de las monedas de más de ~155 días).
+ * Se perforó en los mismos ciclos que la banda salvo 2020 (2011, 2015, 2018 y 2022): no aporta un aviso aparte, sino cuánto
+ * de hondo es el bajista. Mientras el precio esté por encima, el aviso lo da como el siguiente nivel; por debajo, lo dice.
+ *
  * El precio entra y sale de la banda varias veces en cada suelo (de 6 a 8 tramos): el aviso sigue activo mientras esté
  * por debajo o lo haya estado en los últimos HOLD_DAYS días, y cuenta desde el primer día del tramo (los días por debajo
  * separados por menos de HOLD_DAYS, juntos).
@@ -22,6 +26,9 @@ export interface MvrvBandAlert {
   below: boolean;
   /** Primer día por debajo del tramo actual (ms, UTC) */
   since: number;
+  /** Precio realizado de largo plazo (el último del pipeline; null sin el dato) y si el precio está por debajo */
+  lth: number | null;
+  belowLth: boolean;
 }
 
 export async function mvrvBand(): Promise<MvrvBandAlert | null> {
@@ -54,5 +61,11 @@ export async function mvrvBand(): Promise<MvrvBandAlert | null> {
   // El tramo: hacia atrás mientras los días por debajo estén a menos de HOLD_DAYS entre sí
   let k = days.length - 1;
   while (k > 0 && days[k] - days[k - 1] <= HOLD_DAYS * DAY) k--;
-  return { band, price, below, since: days[k] };
+  let lth: number | null = null;
+  for (let i = (b.lth_realized?.length ?? 0) - 1; i >= 0; i--)
+    if (b.lth_realized![i] != null) {
+      lth = b.lth_realized![i]!;
+      break;
+    }
+  return { band, price, below, since: days[k], lth, belowLth: lth !== null && price < lth };
 }

@@ -65,6 +65,7 @@ def fetch_all() -> tuple:
         "fear_greed": sources.fear_greed,
         "sth_sopr": lambda: sources.bitview("sth_sopr_1w"),
         "sth_realized_price": lambda: sources.bitview("sth_realized_price"),
+        "lth_realized_price": lambda: sources.bitview("lth_realized_price"),
         "realized_loss": lambda: sources.bitview("realized_loss_sum_24h"),
         # Para capitulation.json: la de los holders de corto plazo, su SOPR diario y su oferta en pérdidas y en beneficios
         "sth_realized_loss": lambda: sources.bitview("sth_realized_loss_sum_24h"),
@@ -187,7 +188,7 @@ def main() -> None:
     (OUT_DIR / "categories.json").write_text(json.dumps(categories_hist, separators=(",", ":")), encoding="utf-8")
     for name, content in category_files.items():
         (OUT_DIR / name).write_text(json.dumps(content, separators=(",", ":")), encoding="utf-8")
-    bands = metrics_mod.valuation_bands(cm, extra.get("sth_realized_price"))
+    bands = metrics_mod.valuation_bands(cm, extra.get("sth_realized_price"), extra.get("lth_realized_price"))
     (OUT_DIR / "bands.json").write_text(json.dumps(bands, separators=(",", ":")), encoding="utf-8")
     # Si la fuente falló, se queda el de la última ejecución
     if all(k in extra for k in ("WALCL", "WTREGEN", "RRPONTSYD", *metrics_mod.GLOBAL_SERIES)):

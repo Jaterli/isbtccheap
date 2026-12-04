@@ -83,7 +83,7 @@ export const en: Messages = {
     rest: "BTC's price against its long-term levels: realized price, 200-week moving average and the power law trend.",
     card: "Price and valuation levels",
     info: [
-      "**Realized price**: the average price at which the bitcoins in circulation last moved, an approximation of what their owners paid on average (price / MVRV, from Coin Metrics). **Short-term holder realized price**: the same for coins younger than 150 days only, the average cost of recent buyers (from Bitview). Below it, recent buyers are at a loss, and price tends to stall when it returns to it. **Short-term holder realized −2σ**: two standard deviations below, using the volatility of the previous 2 years; since 2013 price only fell below it near bottoms (January 2015, March 2020, June 2022, February 2026), though sometimes with another 20% drop before turning. **MVRV −1σ**: the realized price times the average MVRV minus one standard deviation, using all history since 2011 up to the previous day; price only fell below it at cycle bottoms (2014-2015, late 2018, March 2020, 2022 and December 2026) and was always higher a year later, though except in 2020 it fell another 26-33% before the bottom. **200-week moving average**: the average price over the last four years, roughly one cycle.",
+      "**Realized price**: the average price at which the bitcoins in circulation last moved, an approximation of what their owners paid on average (price / MVRV, from Coin Metrics). **Short-term holder realized price**: the same for coins younger than 150 days only, the average cost of recent buyers (from Bitview). Below it, recent buyers are at a loss, and price tends to stall when it returns to it. **Short-term holder realized −2σ**: two standard deviations below, using the volatility of the previous 2 years; since 2013 price only fell below it near bottoms (January 2015, March 2020, June 2022, February 2026), though sometimes with another 20% drop before turning. **Long-term holder realized price**: the average cost of coins older than about 155 days, that of patient holders (from Bitview); price only fell below it in the big bear markets (2011, 2015, 2018 and 2022; in 2020 it did not reach it), with another 17-39% drop before the bottom and always higher a year later. **MVRV −1σ**: the realized price times the average MVRV minus one standard deviation, using all history since 2011 up to the previous day; price only fell below it at cycle bottoms (2014-2015, late 2018, March 2020, 2022 and December 2026) and was always higher a year later, though except in 2020 it fell another 26-33% before the bottom. **200-week moving average**: the average price over the last four years, roughly one cycle.",
       "**Power law**: the straight line that best fits the price on a logarithmic scale against the days since the genesis block. The shaded corridor contains 95% of days since 2013. The scale is logarithmic and the last day uses the current price.",
     ],
     current: (price: ReactNode, vsRealized: ReactNode, vsWma: ReactNode, vsTrend: ReactNode, zone: string) => (
@@ -100,13 +100,14 @@ export const en: Messages = {
       nearHigh: "near the ceiling of its usual corridor",
       above: "above its usual corridor",
     },
-    legend: { price: "Price", realized: "Realized", sth: "STH realized", sthLow: "STH −2σ", mvrvLow: "MVRV −1σ", wma: "200W MA", trend: "Power law" } as Record<string, string>,
+    legend: { price: "Price", realized: "Realized", sth: "STH realized", sthLow: "STH −2σ", lth: "LTH realized", mvrvLow: "MVRV −1σ", wma: "200W MA", trend: "Power law" } as Record<string, string>,
     bandsMenu: "Bands",
     bandsTitle: "Chart bands",
     bandLabels: {
       realized: "Realized price",
       sth: "Short-term holder realized",
       sthLow: "STH realized −2σ",
+      lth: "Long-term holder realized",
       mvrvLow: "MVRV −1σ",
       wma: "200-week average",
       trend: "Power law and corridor",
@@ -115,6 +116,7 @@ export const en: Messages = {
       realized: "Realized price",
       sth: "Short-term holder realized price",
       sthLow: "Short-term holder realized −2σ",
+      lth: "Long-term holder realized price",
       mvrvLow: "MVRV −1σ (cycle bottom)",
       wma: "200-week moving average",
       trend: "Power law trend",
@@ -123,7 +125,7 @@ export const en: Messages = {
     },
     cols: { level: "Level", value: "Today", distance: "Price vs level" },
     note: "Historical data, not a forecast or investment advice. The power law fit is recalculated daily using the full history.",
-    chartAria: "Chart of Bitcoin's price with the total and short-term holder realized price and its −2σ band, the MVRV −1σ band, the 200-week moving average and the power law",
+    chartAria: "Chart of Bitcoin's price with the total, short-term holder (with its −2σ band) and long-term holder realized prices, the MVRV −1σ band, the 200-week moving average and the power law",
   },
   status: { candle: (tf: string) => `${tf} candle` },
   priceToggle: { show: "Show price", hide: "Hide price" },
@@ -519,6 +521,9 @@ export const en: Messages = {
       `BTC is back above the MVRV −1σ band (${band}), below which it had been since ${since}; at previous bottoms it went in and out several times.`,
     mvrvHistory:
       "In the 4 previous cycles it only happened in bottom zones, and a year later price was always higher; but except in 2020 it fell another 26-33% before the bottom, and 90 days later it was usually still lower.",
+    mvrvNext: (lth: string, dist: string): string => `The next level is the long-term holders' cost, ${lth} (${dist}).`,
+    mvrvDeep: (lth: string): string =>
+      `It is also below the long-term holders' cost (${lth}), which only happened in the deepest bear markets: 2011, 2015, 2018 and 2022.`,
     mvrvLink: "See valuation bands",
     momentumTitle: { up: (tf: string): string => `Strong bullish momentum on ${tf}`, down: (tf: string): string => `Strong bearish momentum on ${tf}` },
     momentumText: {

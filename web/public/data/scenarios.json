@@ -6,27 +6,27 @@
     {
       "id": "lateral",
       "prob": 50,
-      "low": 46000,
+      "low": 48000,
       "high": 56000,
       "es": {
         "title": "Rango",
-        "what": "Tras la capitulación del 3-4 de diciembre, el precio se estabiliza entre los 46.000 $ y el antiguo mínimo de noviembre (55.130 $), que ahora hace de techo; las navidades, con poco volumen, frenan los movimientos grandes.",
+        "what": "Tras la capitulación del 3-4 de diciembre, el precio se estabiliza entre el coste de los tenedores de largo plazo (unos 48.000 $) y el antiguo mínimo de noviembre (55.130 $), que ahora hace de techo; las navidades, con poco volumen, frenan los movimientos grandes.",
         "why": [
           "Desde un mercado bajista y por debajo del precio realizado (unos 52.300 $, el coste medio de todo el mercado), en 27 días BTC se quedó en ±10 % el 53 % de las veces desde 2014.",
           "Capitulación intensa el 3-4 de diciembre (pérdida realizada de hasta 15 veces su media, la mayor desde agosto de 2024): tras las anteriores en mercado bajista, el 53 % acabó en rango a 27 días.",
           "La subida de tipos de la Fed del 9 de diciembre ya está descontada (95-97 % en Kalshi)."
         ],
-        "change": "Un cierre diario por debajo de 46.000 $ o por encima de 56.000 $."
+        "change": "Un cierre diario por debajo del coste de largo plazo (unos 48.000 $) o por encima de 56.000 $."
       },
       "en": {
         "title": "Range",
-        "what": "After the 3-4 December capitulation, price settles between $46,000 and the old November low ($55,130), now acting as a ceiling; the holidays, with low volume, damp big moves.",
+        "what": "After the 3-4 December capitulation, price settles between the long-term holders' cost (about $48,000) and the old November low ($55,130), now acting as a ceiling; the holidays, with low volume, damp big moves.",
         "why": [
           "From a bear market and below the realized price (about $52,300, the whole market's average cost), BTC stayed within ±10% over 27 days 53% of the time since 2014.",
           "Intense capitulation on 3-4 December (realized loss up to 15 times its average, the largest since August 2024): after the previous ones in bear markets, 53% ended in a range 27 days later.",
           "The Fed's 9 December rate hike is already priced in (95-97% on Kalshi)."
         ],
-        "change": "A daily close below $46,000 or above $56,000."
+        "change": "A daily close below the long-term holders' cost (about $48,000) or above $56,000."
       }
     },
     {
@@ -59,24 +59,24 @@
       "id": "bajista",
       "prob": 25,
       "low": 42000,
-      "high": 46000,
+      "high": 48000,
       "es": {
         "title": "Bajista",
-        "what": "Se pierden los 50.000 $ y el mínimo del 4 de diciembre (unos 50.100 $) y la capitulación se alarga hasta 42.000-46.000 $, como en noviembre de 2018, cuando tras la primera capitulación intensa BTC cayó otro 34 % y el suelo llegó a mediados de diciembre.",
+        "what": "Se pierden los 50.000 $ y el coste de los tenedores de largo plazo (unos 48.000 $), y la capitulación se alarga hasta 42.000-48.000 $, como en noviembre de 2018, cuando tras la primera capitulación intensa BTC cayó otro 34 % y el suelo llegó a mediados de diciembre.",
         "why": [
           "En 2018, las capitulaciones intensas del 15 y el 19 de noviembre fueron seguidas de otro −33 % a −38 % en 27 días: una sola capitulación no siempre es el final.",
           "En los años bajistas, desde primeros de diciembre el precio llegó a caer un 10 % en algún momento del mes en la mitad de los casos.",
-          "El precio realizado (unos 52.300 $) se ha perdido: mientras no se recupere, deja de ser un soporte."
+          "Se ha perdido el precio realizado (unos 52.300 $) y el siguiente nivel es el coste de los tenedores de largo plazo (unos 48.000 $): perderlo solo pasó en los bajistas más profundos (2011, 2015, 2018 y 2022), con otro 17-39 % de caída antes del suelo."
         ],
         "change": "La señal de final: que el precio recupere el precio realizado y cierre por encima tras la capitulación, como en los suelos de 2015, 2020 y 2022."
       },
       "en": {
         "title": "Bearish",
-        "what": "$50,000 and the 4 December low (about $50,100) give way and the capitulation extends to $42,000-46,000, as in November 2018, when after the first intense capitulation BTC fell another 34% and the bottom came in mid-December.",
+        "what": "$50,000 and the long-term holders' cost (about $48,000) give way, and the capitulation extends to $42,000-48,000, as in November 2018, when after the first intense capitulation BTC fell another 34% and the bottom came in mid-December.",
         "why": [
           "In 2018, the intense capitulations of 15 and 19 November were followed by another −33% to −38% within 27 days: a single capitulation is not always the end.",
           "In bear-market years, from early December price fell 10% at some point during the month in half of the cases.",
-          "The realized price (about $52,300) has been lost: until it is reclaimed, it no longer acts as support."
+          "The realized price (about $52,300) has been lost and the next level is the long-term holders' cost (about $48,000): losing it only happened in the deepest bear markets (2011, 2015, 2018 and 2022), with another 17-39% drop before the bottom."
         ],
         "change": "The sign it is over: price reclaiming the realized price and closing above it after the capitulation, as at the 2015, 2020 and 2022 bottoms."
       }
@@ -84,10 +84,10 @@
   ],
   "es": {
     "basis": "Base: en 27 días desde un mercado bajista (precio bajo su media de 200 días y más de un 35 % por debajo de su máximo), desde 2014, BTC se quedó en rango (±10 %) el 47 % de las veces, cayó más de un 10 % el 24 % y subió más de un 10 % el 28 %; con el precio además bajo el precio realizado, el 53 %, el 15 % y el 32 %. Los porcentajes de arriba lo ajustan con la capitulación intensa del 3-4 de diciembre y la historia de diciembre en los años bajistas, que nunca subió.",
-    "watch": "Fechas a vigilar: la Fed el 9 de diciembre, los 50.000 $, el precio realizado (unos 52.300 $) y las aperturas de Wall Street (14:30 UTC)."
+    "watch": "Fechas a vigilar: la Fed el 9 de diciembre, el precio realizado (unos 52.300 $), el coste de los tenedores de largo plazo (unos 48.000 $) y las aperturas de Wall Street (14:30 UTC)."
   },
   "en": {
     "basis": "Base: over 27 days from a bear market (price below its 200-day average and more than 35% below its high), since 2014, BTC stayed in a range (±10%) 47% of the time, fell more than 10% 24% of the time and rose more than 10% 28% of the time; with price also below the realized price, 53%, 15% and 32%. The percentages above adjust it with the intense capitulation of 3-4 December and the history of December in bear-market years, which never rose.",
-    "watch": "Dates to watch: the Fed on 9 December, $50,000, the realized price (about $52,300) and the Wall Street opens (14:30 UTC)."
+    "watch": "Dates to watch: the Fed on 9 December, the realized price (about $52,300), the long-term holders' cost (about $48,000) and the Wall Street opens (14:30 UTC)."
   }
 }
