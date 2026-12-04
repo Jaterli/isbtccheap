@@ -37,8 +37,7 @@ interface LiveEntry {
   at: number;
 }
 
-// Gráfico del precio: en móvil siempre visible; en pantallas mayores se abre con un botón flotante (se recuerda)
-const WIDE = "(min-width: 640px)";
+// Gráfico del precio: en todas las pantallas se abre con un botón flotante (se recuerda)
 const PRICE_KEY = "isbtccheap:price-open";
 
 function loadPriceOpen(): boolean {
@@ -47,17 +46,6 @@ function loadPriceOpen(): boolean {
   } catch {
     return false;
   }
-}
-
-function useMedia(query: string) {
-  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const on = () => setMatch(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [query]);
-  return match;
 }
 
 function loadTf(): Timeframe {
@@ -86,7 +74,6 @@ export function App() {
     const id = setTimeout(() => setFlash(false), 900);
     return () => clearTimeout(id);
   }, [tf]);
-  const wide = useMedia(WIDE);
   const [priceOpen, setPriceOpen] = useState(loadPriceOpen);
   const togglePrice = () => {
     const open = !priceOpen;
@@ -209,7 +196,7 @@ export function App() {
       <Header title={t.taglineTitle} rest={t.taglineRest} />
 
       <section className={priceOpen ? "dashboard price-open" : "dashboard"}>
-        <PriceCard active={!wide || priceOpen} />
+        <PriceCard active={priceOpen} />
 
         {/* Avisos informativos (cascada, capitulación, Momentum), encima del score y a lo ancho de dos columnas: así no
             separa las tarjetas del score, que van juntas debajo */}
@@ -273,12 +260,20 @@ export function App() {
         </div>
       </section>
 
-      {/* Solo en pantallas de 640 px o más (styles.css): en móvil el gráfico del precio está siempre visible */}
-      <button type="button" className={priceOpen ? "price-fab open" : "price-fab"} aria-pressed={priceOpen} aria-controls="precio" onClick={togglePrice}>
+      {/* En todas las pantallas (styles.css): en móvil, abajo a la izquierda, junto al de volver arriba */}
+      {/* En móvil, solo el icono (el texto queda para lectores de pantalla y en el title) */}
+      <button
+        type="button"
+        className={priceOpen ? "price-fab open" : "price-fab"}
+        aria-pressed={priceOpen}
+        aria-controls="precio"
+        title={priceOpen ? t.priceToggle.hide : t.priceToggle.show}
+        onClick={togglePrice}
+      >
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
           <path d="M2 12.5l3.5-4 3 2.5 5-6.5" />
         </svg>
-        {priceOpen ? t.priceToggle.hide : t.priceToggle.show}
+        <span className="price-fab-text">{priceOpen ? t.priceToggle.hide : t.priceToggle.show}</span>
       </button>
 
       {history && <HistoryChart history={history} latest={latest} />}

@@ -198,7 +198,9 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
   .to-top {
     display: grid; place-items: center; position: fixed; z-index: 20;
     right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 44px; height: 44px; padding: 0;
-    border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 50%; color: var(--fg);
+    /* Algo transparente (como el del precio), sin desenfoque: lo de debajo se ve nítido */
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
     box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); cursor: pointer;
     opacity: 0; visibility: hidden; transform: translateY(8px);
     transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
@@ -208,31 +210,42 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
   .to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
-/* Botón flotante para abrir o cerrar el gráfico del precio: solo desde tablet (en móvil está siempre visible) */
-.price-fab { display: none; }
-@media (min-width: 640px) {
+/* Botón flotante para abrir o cerrar el gráfico del precio, en todas las pantallas. En móvil, abajo a la izquierda: a la
+   derecha está el de volver arriba */
+.price-fab {
+  display: inline-flex; align-items: center; gap: 7px; position: fixed; z-index: 20;
+  right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); padding: 9px 14px;
+  border: 1px solid var(--border); border-radius: 999px; color: var(--fg);
+  /* Algo transparente, sin desenfoque: lo de debajo se ve nítido */
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+}
+.price-fab svg { fill: none; stroke: var(--price); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.price-fab.open, .price-fab:hover { border-color: var(--accent); }
+.price-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 639px) {
   .price-fab {
-    display: inline-flex; align-items: center; gap: 7px; position: fixed; z-index: 20;
-    right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); padding: 9px 14px;
-    border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg);
-    font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+    right: auto; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%;
   }
-  .price-fab svg { fill: none; stroke: var(--price); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .price-fab.open, .price-fab:hover { border-color: var(--accent); }
-  .price-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .price-fab svg { width: 20px; height: 20px; }
+  /* Solo el icono: el texto, oculto a la vista pero no a los lectores de pantalla */
+  .price-fab-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-/* Panel principal. Móvil: 1 columna, con el gráfico del precio antes del score · tablet: score y categorías en
-   2 columnas · escritorio: lo mismo en 2 columnas × 3 filas, y noticias y agenda en la 3.ª. Desde tablet, el gráfico
-   del precio solo se ve si se abre con el botón flotante (.price-open), encima del resto: en tablet, en las 2 columnas, y en
+/* Panel principal. Móvil: 1 columna, con el gráfico del precio (si está abierto) antes del score · tablet: score y
+   categorías en 2 columnas · escritorio: lo mismo en 2 columnas × 3 filas, y noticias y agenda en la 3.ª. El gráfico del
+   precio solo se ve si se abre con el botón flotante (.price-open), encima del resto: en tablet, en las 2 columnas, y en
    escritorio, en 2 junto a noticias y agenda o, ampliado con su botón, en las 3 (noticias y agenda bajan una fila) */
 .dashboard { display: grid; gap: var(--gutter); grid-template-columns: 1fr; }
+/* El gráfico del precio, en todas las pantallas, solo si se abre con el botón flotante */
+.dashboard .price-card { display: none; }
+.dashboard.price-open .price-card { display: block; }
 
 @media (min-width: 640px) {
   .dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard .side { grid-column: 1 / -1; }
-  .dashboard .price-card { display: none; grid-column: span 2; }
-  .dashboard.price-open .price-card { display: block; }
+  .dashboard .price-card { grid-column: span 2; }
   /* El score, siempre debajo del gráfico (sin esto, en escritorio sin noticias ni agenda se pondría a su lado) */
   .dashboard.price-open .status { grid-column: 1; }
 }
