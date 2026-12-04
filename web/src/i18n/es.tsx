@@ -536,6 +536,15 @@ export const es = {
         "Es la señal que mejor ha marcado los suelos: 3 de cada 4 de estos días estuvieron en la zona del suelo (agosto de 2024, abril de 2025, febrero de 2026), aunque no siempre el mismo día y la caída puede seguir un poco.",
     },
     capitulationLink: "Ver capitulación",
+    // Precio por debajo de la banda de −1σ del MVRV (lib/mvrvBand.ts): zona de suelo de ciclo, a un año vista
+    mvrvTitle: "Zona de suelo de ciclo (MVRV −1σ)",
+    mvrvNow: (price: string, band: string, since: string): string =>
+      `BTC (${price}) está por debajo de la banda de −1σ del MVRV (${band}) desde el ${since}.`,
+    mvrvBack: (band: string, since: string): string =>
+      `BTC ha vuelto por encima de la banda de −1σ del MVRV (${band}), por debajo de la cual estuvo desde el ${since}; en los suelos anteriores entró y salió varias veces.`,
+    mvrvHistory:
+      "En los 4 ciclos anteriores solo ocurrió en zona de suelo y un año después el precio siempre estaba más arriba; pero salvo en 2020 cayó otro 26-33 % antes del suelo, y a 90 días solía seguir por debajo.",
+    mvrvLink: "Ver bandas de valoración",
     momentumTitle: { up: (tf: string): string => `Impulso alcista fuerte en ${tf}`, down: (tf: string): string => `Impulso bajista fuerte en ${tf}` },
     momentumText: {
       up: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 80 o más, la subida siguió el 62 % (1 h), el 69 % (4 h) y el 77 % (1 día) de las veces; en diario, el precio siempre marcó un máximo más alto antes de perder el mínimo de las 2 semanas anteriores (73 casos desde 2020).`,

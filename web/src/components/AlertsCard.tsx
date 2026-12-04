@@ -4,6 +4,7 @@ import { cascadeRisk, LONGS_MIN, type CascadeRisk } from "../lib/cascade";
 import { capitulationLive, type CapitulationLive } from "../lib/capitulationLive";
 import { getJson } from "../lib/data";
 import { continuation, type Continuation } from "../lib/continuation";
+import { mvrvBand, type MvrvBandAlert } from "../lib/mvrvBand";
 import { divergence, type Divergence } from "../lib/divergence";
 import type { Timeframe } from "../types";
 import { CascadeIcon } from "./CascadeIcon";
@@ -74,6 +75,7 @@ export function AlertsCard({ rsi, tf, live }: Props) {
   const [div, setDiv] = useState<Divergence | null>(null);
   const [capLive, setCapLive] = useState<CapitulationLive | null>(null);
   const [cont, setCont] = useState<Continuation | null>(null);
+  const [mvrv, setMvrv] = useState<MvrvBandAlert | null>(null);
   const [open, toggle] = useOpen();
   useEffect(() => {
     // El riesgo de cascada se recalcula cada 5 minutos con la página abierta (sus datos de Binance, también cada 5)
@@ -83,6 +85,8 @@ export function AlertsCard({ rsi, tf, live }: Props) {
       continuation().then(setCont, () => {});
       // La capitulación de las últimas 24 h (Bitview, cada hora): más al día que capitulation.json
       capitulationLive().then(setCapLive, () => {});
+      // La banda de −1σ del MVRV (bands.json, diaria) frente al precio en vivo
+      mvrvBand().then(setMvrv, () => {});
     };
     load();
     getJson("capitulation.json").then(setCap, () => {});
@@ -124,6 +128,20 @@ export function AlertsCard({ rsi, tf, live }: Props) {
       text: `${tx.capitulationNow(ratio == null ? null : `×${num(ratio, 1)}`, sopr == null ? null : num(sopr, 3))} ${tx.capitulationHistory[capLevel]}`,
       href: `${PAGE_PATH.sentiment[lang]}#capitulacion`,
       link: tx.capitulationLink,
+    });
+  }
+  // Zona de suelo de ciclo: por debajo de la banda de −1σ del MVRV, o hace menos de 30 días (lib/mvrvBand.ts)
+  if (mvrv) {
+    const money = (v: number) => (lang === "es" ? `${num(v, 0)} $` : `$${num(v, 0)}`);
+    const since = new Date(mvrv.since).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+    alerts.push({
+      id: "mvrv-band",
+      icon: <span className="alert-dot" />,
+      tone: "mvrv-band",
+      title: tx.mvrvTitle,
+      text: `${mvrv.below ? tx.mvrvNow(money(mvrv.price), money(mvrv.band), since) : tx.mvrvBack(money(mvrv.band), since)} ${tx.mvrvHistory}`,
+      href: `${PAGE_PATH.valuation[lang]}#bandas`,
+      link: tx.mvrvLink,
     });
   }
   if (div) {

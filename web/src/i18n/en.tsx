@@ -512,6 +512,14 @@ export const en: Messages = {
         "It is the signal that has best marked bottoms: 3 out of 4 of these days were in the bottom area (August 2024, April 2025, February 2026), though not always on the day itself, and the decline can continue a little.",
     },
     capitulationLink: "See capitulation",
+    mvrvTitle: "Cycle bottom zone (MVRV −1σ)",
+    mvrvNow: (price: string, band: string, since: string): string =>
+      `BTC (${price}) has been below the MVRV −1σ band (${band}) since ${since}.`,
+    mvrvBack: (band: string, since: string): string =>
+      `BTC is back above the MVRV −1σ band (${band}), below which it had been since ${since}; at previous bottoms it went in and out several times.`,
+    mvrvHistory:
+      "In the 4 previous cycles it only happened in bottom zones, and a year later price was always higher; but except in 2020 it fell another 26-33% before the bottom, and 90 days later it was usually still lower.",
+    mvrvLink: "See valuation bands",
     momentumTitle: { up: (tf: string): string => `Strong bullish momentum on ${tf}`, down: (tf: string): string => `Strong bearish momentum on ${tf}` },
     momentumText: {
       up: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 80 or above, the rise continued 62% (1h), 69% (4h) and 77% (1 day) of the time; on the daily chart, price always made a higher high before losing the previous 2 weeks' low (73 cases since 2020).`,

@@ -14,6 +14,7 @@ import { fetchCandles } from "./lib/binance";
 import { usd } from "./lib/chart";
 import { getJson } from "./lib/data";
 import type { History } from "./types";
+import { useHashScroll } from "./lib/hashScroll";
 import { valuationSeries, type BandsJson } from "./lib/valuation";
 
 // Métricas de la categoría de valoración on-chain del índice, en el orden de su tarjeta
@@ -73,6 +74,8 @@ export function ValuationApp() {
   }, []);
 
   const full = useMemo(() => (bands ? valuationSeries(bands, live) : null), [bands, live]);
+  // El enlace de la tarjeta de alertas (#bandas): lo de encima (las métricas) carga después y la mueve
+  useHashScroll("bandas", !!full);
 
   const tx = t.valuation;
   const seo = SEO_VALUATION[lang];
@@ -118,7 +121,8 @@ export function ValuationApp() {
         smooth={SMOOTH}
       />
 
-      <section className="card chart vol">
+      {/* id: el enlace del aviso de zona de suelo (MVRV −1σ) de la tarjeta de alertas lleva aquí (#bandas) */}
+      <section className="card chart vol" id="bandas">
         <header>
           <h2>
             {tx.card}
