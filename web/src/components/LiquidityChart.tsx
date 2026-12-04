@@ -14,7 +14,7 @@ const DAY = 86_400_000;
 export const rocPct = (r: number, digits = 2) =>
   `${r > 0 ? "+" : r < 0 ? "−" : ""}${t.percent(Math.abs(r * 100).toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }))}`;
 
-const date = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const date = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 
 /** Índice del último valor de `times` que no pasa de `t` (o -1). */
 function indexAt(times: number[], t: number) {

@@ -133,7 +133,7 @@ export function AlertsCard({ rsi, tf, live }: Props) {
   // Zona de suelo de ciclo: por debajo de la banda de −1σ del MVRV, o hace menos de 30 días (lib/mvrvBand.ts)
   if (mvrv) {
     const money = (v: number) => (lang === "es" ? `${num(v, 0)} $` : `$${num(v, 0)}`);
-    const since = new Date(mvrv.since).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+    const since = new Date(mvrv.since).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
     alerts.push({
       id: "mvrv-band",
       icon: <span className="alert-dot" />,
@@ -154,7 +154,7 @@ export function AlertsCard({ rsi, tf, live }: Props) {
   if (div) {
     const money = (v: number) => (lang === "es" ? `${num(v, 0)} $` : `$${num(v, 0)}`);
     // Fechas de velas diarias y semanales: en UTC
-    const day = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const day = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
     const pair = (a: number, b: number) => `${num(a, 0)} → ${num(b, 0)}`;
     alerts.push({
       id: "divergence",

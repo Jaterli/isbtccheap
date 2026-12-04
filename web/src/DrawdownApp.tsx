@@ -18,7 +18,7 @@ import type { History } from "./types";
 // Grandes mercados bajistas, para comparar con el actual
 const BEAR = -0.7;
 
-const date = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const date = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 
 export function DrawdownApp() {
   const [bands, setBands] = useState<BandsJson | null>(null);

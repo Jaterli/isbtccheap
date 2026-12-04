@@ -8,7 +8,7 @@ import { PeriodSelector, periodStart, usePeriod } from "./PeriodSelector";
 
 const pctNum = (v: number) => (v * 100).toLocaleString(locale, { maximumFractionDigits: 1 });
 const sizeLabel = (size: number, down: boolean) => t.percent(`${down ? "−" : "+"}${Math.round(size * 100)}`);
-const fmtDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 // A partir de aquí se resalta: más tiempo sin producirse que en el 90 % de los días del periodo
 const OVER_PERCENTILE = 90;
 const over = (m: MoveStats) => m.percentile !== null && m.percentile >= OVER_PERCENTILE;

@@ -114,9 +114,9 @@ export function CapitulationCard() {
         spotSell: c.spot_sell_pct ?? null,
       };
   const date = new Date(`${c.date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "UTC" });
-  // Fechas del último episodio: con el año si no es el de los datos
+  // Fechas del último episodio y del precedente: dd/mm/aaaa (siempre el mismo ancho)
   const short = (d: string) =>
-    new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", ...(d.slice(0, 4) !== c.date.slice(0, 4) && { year: "numeric" }), timeZone: "UTC" });
+    new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
   const last = cur.level === "none" && c.last ? c.last : null;
   // En capitulación intensa: la última anterior con una pérdida realizada (frente a su media) igual o mayor que la de
   // ahora. Fuera el episodio en curso, que los episodios unen las horas con huecos de hasta 24 h

@@ -16,7 +16,7 @@ import type { CategoryId, History } from "./types";
 
 const CATS = ROWS.filter((r): r is CategoryId => r !== "score");
 
-const date = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const date = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 
 function Chip({ v }: { v: number | null }) {
   if (v === null) return <span className="muted">—</span>;

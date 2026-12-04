@@ -12,7 +12,7 @@ import { getJson } from "./lib/data";
 import { lastDaysOf, leadCorrelation, liquiditySeries, type LiquidityJson } from "./lib/liquidity";
 import type { History } from "./types";
 
-const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const date = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 
 export function LiquidityApp() {
   const [liq, setLiq] = useState<LiquidityJson | null>(null);

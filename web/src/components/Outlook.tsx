@@ -12,7 +12,7 @@ function pct(r: number) {
   return `${v > 0 ? "+" : v < 0 ? "−" : ""}${t.percent(s)}`;
 }
 
-const fmtDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 
 function median(xs: number[]) {
   const s = [...xs].sort((a, b) => a - b);

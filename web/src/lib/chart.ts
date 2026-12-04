@@ -45,7 +45,7 @@ export function niceTicks(lo: number, hi: number, count: number) {
 export function fmtTime(ms: number, tf: CandleTf, long: boolean) {
   const intraday = isIntraday(tf);
   const opts: Intl.DateTimeFormatOptions = long
-    ? { day: "numeric", month: "short", year: "numeric", ...(intraday && { hour: "2-digit", minute: "2-digit" }) }
+    ? { day: "2-digit", month: "2-digit", year: "numeric", ...(intraday && { hour: "2-digit", minute: "2-digit" }) }
     : intraday
       ? { day: "numeric", month: "short" }
       : { month: "short", year: "numeric" };

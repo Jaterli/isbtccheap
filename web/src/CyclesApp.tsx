@@ -17,7 +17,7 @@ const HIDDEN_KEY = "isbtccheap:cycles-hidden";
 
 const pct = (f: number) => t.percent((f * 100).toLocaleString(locale, { maximumFractionDigits: 0 }));
 const usd = (p: number) => p.toLocaleString(locale, { style: "currency", currency: "USD", maximumFractionDigits: p < 100 ? 2 : 0 });
-const date = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const date = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 
 function loadHidden(): number[] {
   try {
