@@ -120,7 +120,7 @@ interface Props {
    * una sola franja, de 3 px como poco para que un solo día se vea también en el histórico completo
    */
   bands?: (string | null)[];
-  /** Lo que dice la lectura de la vela señalada si está en una franja */
+  /** El nombre de cada clase de franja (los botones de la leyenda con bandKinds) */
   bandLabel?: (cls: string) => string;
   /** Nombre de las franjas en la leyenda: un botón que las muestra u oculta (recordado en el navegador) */
   bandLegend?: string;
@@ -314,7 +314,6 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
                 {bandLegend}
               </button>
             )}
-        {showBands && bands?.[h] && bandOn(bands[h]!) && bandLabel && <span className={`band-tag ${bands[h]}`}>{bandLabel(bands[h]!)}</span>}
       </p>
       {zoomable && slot && createPortal(zoomButtons("sc-zoom-header"), slot)}
       <div className="sc-area">

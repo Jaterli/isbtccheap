@@ -851,12 +851,8 @@ path.lqd-short { fill: var(--band-1); opacity: 0.8; }
 .chart-band.intense_capitulation { fill: var(--band-5); opacity: 0.2; }
 /* Riesgo de cascada de largos (en la gráfica de cuentas en largo): el naranja de la alerta */
 .chart-band.cascade { fill: var(--band-4); opacity: 0.18; }
-.band-tag.cascade { color: var(--band-4); }
 /* Riesgo alto de cascada: el rojo */
 .chart-band.cascade-high { fill: var(--band-5); opacity: 0.22; }
-.band-tag.cascade-high { color: var(--band-5); }
-.band-tag { color: var(--band-4); font-weight: 600; }
-.band-tag.intense_capitulation { color: var(--band-5); }
 .value-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }
 .value-ref-label { font-size: 10px; }
 /* Bandas que cambian con el tiempo en la escala del valor (±1σ del MVRV de corto plazo), y su muestra en la leyenda */
@@ -1074,7 +1070,7 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 /* Muestra de las franjas en la leyenda: un cuadrado con el naranja de los niveles de capitulación */
 .legend.legend-bands::before { width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--band-4) 45%, transparent); }
 /* Capitulación intensa: su muestra, del rojo de su franja */
-.legend.legend-bands.intense_capitulation::before { background: color-mix(in srgb, var(--band-5) 45%, transparent); }
+.legend.legend-bands.intense_capitulation::before, .legend.legend-bands.cascade-high::before { background: color-mix(in srgb, var(--band-5) 45%, transparent); }
 .legend-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 /* Temporalidad: botones del mismo tamaño que el resto. 1D, en turquesa, el mismo fondo que los periodos (velas diarias) */
 .sent-tfs button.daily.active, .sent-daily .segmented button.active {
