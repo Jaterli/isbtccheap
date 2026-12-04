@@ -966,8 +966,12 @@ export const es = {
       </>
     ),
     // Al pasar el ratón por una fila: desde dónde mide ahora y con qué cierre se contaría el siguiente caso
-    next: (down: boolean, ref: string, refDate: string, next: string): string =>
-      `Mide desde ${down ? "el máximo" : "el mínimo"} de ${ref} (${refDate}): la siguiente se contaría con un cierre ${down ? "≤" : "≥"} ${next}`,
+    next: (down: boolean, ref: string, refDate: string, next: string, fromCase: boolean, size: string): string =>
+      `${
+        fromCase
+          ? `Mide desde ${ref}, el cierre del ${refDate} en que se contó la última ${down ? "caída" : "subida"} del ${size} (sin cierres más ${down ? "altos" : "bajos"} desde entonces)`
+          : `Mide desde ${down ? "el máximo" : "el mínimo"} de ${ref} (${refDate})`
+      }: la siguiente se contaría con un cierre ${down ? "≤" : "≥"} ${next}`,
     cols: { size: "Tamaño", since: "Hace", typical: "Habitual" },
     days: (n: number) => (n === 0 ? "Hoy" : `${n.toLocaleString("es-ES")} ${n === 1 ? "día" : "días"}`),
     count: (n: number) => `${n} ${n === 1 ? "vez" : "veces"} en el periodo`,

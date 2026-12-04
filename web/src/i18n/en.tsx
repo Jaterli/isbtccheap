@@ -927,8 +927,12 @@ export const en: Messages = {
         {lowOfPeriod ? "of the period" : "since that high"}.
       </>
     ),
-    next: (down: boolean, ref: string, refDate: string, next: string): string =>
-      `Measures from the ${down ? "high" : "low"} of ${ref} (${refDate}): the next one would count with a close ${down ? "≤" : "≥"} ${next}`,
+    next: (down: boolean, ref: string, refDate: string, next: string, fromCase: boolean, size: string): string =>
+      `${
+        fromCase
+          ? `Measures from ${ref}, the close of ${refDate} when the last ${size} ${down ? "drop" : "rally"} was counted (no ${down ? "higher" : "lower"} close since)`
+          : `Measures from the ${down ? "high" : "low"} of ${ref} (${refDate})`
+      }: the next one would count with a close ${down ? "≤" : "≥"} ${next}`,
     cols: { size: "Size", since: "Days since", typical: "Typical" },
     days: (n: number) => (n === 0 ? "Today" : `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"}`),
     count: (n: number) => `${n} ${n === 1 ? "time" : "times"} in the period`,

@@ -31,7 +31,9 @@ function MoveCell({ m, down }: { m: MoveStats; down: boolean }) {
     m.last && fmtDate(m.last),
     m.percentile !== null && tx.percentile(Math.round(m.percentile)),
     tx.count(m.count),
-    tx.next(down, usd(m.ref), fmtDate(m.refDate), usd(m.next)),
+    // Si no ha habido cierres más altos (más bajos, en subidas) desde la última, la referencia es el propio cierre en que
+    // se contó: se dice así, no «el máximo», que con el precio cayendo confunde
+    tx.next(down, usd(m.ref), fmtDate(m.refDate), usd(m.next), m.last !== null && m.refDate === m.last, t.percent(String(Math.round(m.size * 100)))),
   ]
     .filter(Boolean)
     .join(" · ");
