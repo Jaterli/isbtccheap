@@ -484,6 +484,8 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .ma-option:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .ma-option input { margin: 0; accent-color: var(--c); }
 .ma-swatch { width: 12px; height: 3px; border-radius: 2px; background: var(--c); }
+.ws-option { --c: var(--accent); }
+.ws-option .ma-swatch { width: 3px; height: 12px; margin-inline: 4.5px; background: repeating-linear-gradient(to bottom, var(--accent) 0 2px, transparent 2px 4px); }
 .ws-open line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.55; }
 .ws-open text { fill: var(--accent); font-size: 9px; opacity: 0.8; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .price-extreme text { fill: var(--muted); font-size: 10px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
@@ -613,6 +615,9 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .line-price { fill: none; stroke: var(--price); stroke-width: 1.5; }
 .line-score { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .crosshair { stroke: var(--muted); stroke-dasharray: 3 3; }
+/* Precio a la altura del puntero en el gráfico del precio (PriceCard): sobre el eje, por encima del precio actual */
+.price-cursor rect { fill: var(--fg); }
+.price-cursor text { fill: var(--surface); font-size: 11px; font-weight: 700; }
 .dot-price { fill: var(--price); }
 .dot-score { fill: var(--accent); }
 .extreme-max { --c: var(--band-5); }

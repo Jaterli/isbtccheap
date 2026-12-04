@@ -75,6 +75,9 @@ const MAS: Record<PriceTf, MaSpec[]> = {
 };
 const maId = (m: MaSpec) => `${m.kind}${m.n}`;
 const MAS_KEY = "isbtccheap:price-mas";
+// Apertura de Wall Street (línea vertical en las temporalidades intradía): oculta por defecto, se activa en el desplegable
+// de las medias y se guarda la elección
+const WS_KEY = "isbtccheap:price-ws";
 // Ampliado a todo el ancho del panel en escritorio (también la columna de noticias y agenda; styles.css, .wide): se guarda
 const WIDE_KEY = "isbtccheap:price-wide";
 function loadWide(): boolean {
@@ -221,6 +224,7 @@ function useCloses(tf: PriceTf, active: boolean) {
 export function PriceCard({ active }: { active: boolean }) {
   const { ref, width } = useWidth(200);
   const [hover, setHover] = useState<number | null>(null);
+  const [cursorY, setCursorY] = useState<number | null>(null);
   const [tf, setTf] = useState<PriceTf>(loadTf);
   const { closes: data, shownTf, pending, nextAt, loading } = useCloses(tf, active);
   const tx = t.priceCard;
@@ -239,6 +243,22 @@ export function PriceCard({ active }: { active: boolean }) {
   const [height, setHeight] = useState<number | null>(loadHeight);
   const [mas, setMas] = useState(loadMas);
   const [maOpen, setMaOpen] = useState(false);
+  const [wsOn, setWsOn] = useState(() => {
+    try {
+      return localStorage.getItem(WS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleWs = () =>
+    setWsOn((v) => {
+      try {
+        localStorage.setItem(WS_KEY, v ? "0" : "1");
+      } catch {
+        /* almacenamiento no disponible: no pasa nada */
+      }
+      return !v;
+    });
   const bigScreen = useMediaQuery("(min-width: 640px)");
   const [wide, setWide] = useState(loadWide);
   const toggleWide = () =>
@@ -346,8 +366,8 @@ export function PriceCard({ active }: { active: boolean }) {
   const scale = useMemo(() => {
     if (!view) return null;
     // Con velas, la escala abarca también las mechas
-    const { y, ticks } = logPriceScale(candles ? [...view.high, ...view.low] : view.close, PAD_T, plotH);
-    return { y, ticks: ticks.length > 4 ? ticks.filter((_, k) => k % 2 === 0) : ticks };
+    const { y, ticks, price } = logPriceScale(candles ? [...view.high, ...view.low] : view.close, PAD_T, plotH);
+    return { y, price, ticks: ticks.length > 4 ? ticks.filter((_, k) => k % 2 === 0) : ticks };
   }, [view, plotH, candles]);
   // La etiqueta del precio actual (en negrita, con 4 px de relleno a cada lado) también tiene que caber a la derecha
   // Completo ($62,500), como las marcas del eje
@@ -376,19 +396,26 @@ export function PriceCard({ active }: { active: boolean }) {
     // Arrastrando se desplaza la gráfica; si no, la lectura sigue al puntero
     if (pz.handlers.onPointerMove(e)) {
       setHover(null);
+      setCursorY(null);
       return;
     }
     const r = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - r.left - PAD_L;
+    // La altura del puntero para la línea horizontal de la cruceta (fuera del área del gráfico, sin ella)
+    const py = e.clientY - r.top;
+    setCursorY(py >= PAD_T && py <= PAD_T + plotH ? py : null);
     setHover(Math.min(N - 1, Math.max(0, candles ? Math.floor(px / step) : Math.round((px / dataW) * (N - 1)))));
   };
 
   const h = hover ?? N - 1;
   // Aperturas de Wall Street en el tramo visible: su posición dentro de las velas (velas: del inicio de la primera al
   // final de la última; línea: de cierre a cierre, como los puntos)
+  // Solo si se ha activado en el desplegable (y, como él, en pantallas de 640 px o más)
+  const wsAvailable = !!PERIOD_MS[shownTf];
+  const showWs = bigScreen && wsOn && wsAvailable;
   const wsLines = useMemo(() => {
     const period = PERIOD_MS[shownTf];
-    if (!view || !period) return null;
+    if (!view || !period || !showWs) return null;
     const t0 = view.time[0];
     const xt = (t: number) => {
       const f = (t - t0) / period;
@@ -398,13 +425,14 @@ export function PriceCard({ active }: { active: boolean }) {
     const gap = xs.length > 1 ? xs[1] - xs[0] : Infinity;
     return gap < WS_MIN_GAP ? null : { xs, label: gap >= WS_LABEL_GAP };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, shownTf, candles, step, dataW]);
+  }, [view, shownTf, candles, step, dataW, showWs]);
 
   // Medias: con todas las velas descargadas (las primeras de lo visible ya tienen su valor) y, de ellas, lo visible
   const maSeries = useMemo(() => (data ? MAS[shownTf].map((m) => ({ m, id: maId(m), values: movingAverage(data.close, m) })) : []), [data, shownTf]);
   // Las medias, solo en pantallas de 640 px o más: en las pequeñas no hay desplegable, y las elegidas en una grande no se
   // dibujan
   const maOn = new Set(bigScreen ? (mas[shownTf] ?? []) : []);
+  const menuOn = maOn.size + (showWs ? 1 : 0);
   const maLabel = (m: MaSpec) => tx.maLabel(m.kind, m.weeks ?? m.n, !!m.weeks);
   const clipId = `price-clip-${useId().replace(/:/g, "")}`;
 
@@ -448,14 +476,14 @@ export function PriceCard({ active }: { active: boolean }) {
             <div className="segmented small">
               <button
                 type="button"
-                className={maOn.size ? "active ma-menu-btn" : "ma-menu-btn"}
+                className={menuOn ? "active ma-menu-btn" : "ma-menu-btn"}
                 aria-haspopup="true"
                 aria-expanded={maOpen}
                 aria-controls="precio-medias"
                 title={tx.maMenu}
                 onClick={() => setMaOpen((o) => !o)}
               >
-                MA{maOn.size ? <span className="ma-count num">{maOn.size}</span> : null}
+                MA{menuOn ? <span className="ma-count num">{menuOn}</span> : null}
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M4 6l4 4 4-4" />
                 </svg>
@@ -470,6 +498,14 @@ export function PriceCard({ active }: { active: boolean }) {
                     {maLabel(m)}
                   </label>
                 ))}
+                {/* Apertura de Wall Street: solo en las temporalidades intradía */}
+                {wsAvailable && (
+                  <label className="ma-option ws-option" title={tx.wsOpen}>
+                    <input type="checkbox" checked={wsOn} onChange={toggleWs} />
+                    <span className="ma-swatch" aria-hidden="true" />
+                    {tx.wsOption}
+                  </label>
+                )}
               </div>
             )}
           </div>
@@ -538,7 +574,10 @@ export function PriceCard({ active }: { active: boolean }) {
                 onPointerMove={onMove}
                 onPointerUp={pz.handlers.onPointerEnd}
                 onPointerCancel={pz.handlers.onPointerEnd}
-                onPointerLeave={() => setHover(null)}
+                onPointerLeave={() => {
+                  setHover(null);
+                  setCursorY(null);
+                }}
               >
                 {chart.ticks.map((p) => (
                   <g key={p}>
@@ -632,6 +671,18 @@ export function PriceCard({ active }: { active: boolean }) {
                 {hover !== null && (
                   <>
                     <line x1={x(h)} x2={x(h)} y1={PAD_T} y2={PAD_T + plotH} className="crosshair" />
+                    {/* Cruceta: la línea horizontal a la altura del puntero y su precio sobre el eje, encima de la etiqueta
+                        del precio actual si coinciden (se dibuja después) */}
+                    {cursorY !== null && scale && (() => {
+                      const label = fullUsd(scale.price(cursorY));
+                      return (
+                        <g className="price-cursor">
+                          <line x1={PAD_L} x2={PAD_L + plotW} y1={cursorY} y2={cursorY} className="crosshair" />
+                          <rect x={PAD_L + plotW + 2} y={cursorY - 8} width={axisTextWidth(label, true) + 8} height={16} rx={3} />
+                          <text x={PAD_L + plotW + 6} y={cursorY + 4}>{label}</text>
+                        </g>
+                      );
+                    })()}
                     {!candles && <circle cx={x(h)} cy={chart.y(view.close[h])} r="3" className={`dot-price price-card-now ${dir(h) ?? ""}`} />}
                   </>
                 )}

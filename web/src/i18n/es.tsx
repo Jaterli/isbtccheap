@@ -137,6 +137,7 @@ export const es = {
     chartAria: "Gráfico del precio de Bitcoin en la temporalidad elegida",
     wsOpen: "Apertura de Wall Street (9:30 en Nueva York)",
     wsLabel: "Wall St.",
+    wsOption: "Apertura de Wall St.",
     // Medias móviles: MA (simple) o EMA (exponencial), en velas o en semanas
     maLabel: (kind: "sma" | "ema", n: number, weeks: boolean): string => `${kind === "ema" ? "EMA" : "MA"} ${n}${weeks ? " sem." : ""}`,
     maMenu: "Medias móviles",

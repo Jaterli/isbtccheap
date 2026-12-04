@@ -130,6 +130,7 @@ export const en: Messages = {
     chartAria: "Bitcoin price chart in the selected timeframe",
     wsOpen: "Wall Street open (9:30 in New York)",
     wsLabel: "Wall St.",
+    wsOption: "Wall St. open",
     maLabel: (kind: "sma" | "ema", n: number, weeks: boolean): string => `${kind === "ema" ? "EMA" : "MA"} ${n}${weeks ? "W" : ""}`,
     maMenu: "Moving averages",
     widen: "Expand to full width",

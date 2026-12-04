@@ -62,6 +62,8 @@ export function logPriceScale(values: number[], top: number, height: number) {
   const hi = Math.max(...logs);
   const pad = (hi - lo || 0.1) * 0.06;
   const y = (p: number) => top + height - ((Math.log10(p) - (lo - pad)) / (hi - lo + 2 * pad)) * height;
+  // La inversa: el precio a una altura (la cruceta del gráfico del precio)
+  const price = (yy: number) => 10 ** (lo - pad + ((top + height - yy) / height) * (hi - lo + 2 * pad));
   let ticks: number[] = [];
   if (hi - lo > Math.log10(2)) {
     for (let e = Math.floor(lo - pad); e <= Math.ceil(hi + pad); e++)
@@ -72,7 +74,7 @@ export function logPriceScale(values: number[], top: number, height: number) {
     if (ticks.length > 7) ticks = ticks.filter((v) => Math.round(v / 10 ** Math.floor(Math.log10(v) + 1e-9)) !== 2);
     if (ticks.length > 7) ticks = ticks.filter((v) => Math.round(v / 10 ** Math.floor(Math.log10(v) + 1e-9)) === 1);
   } else ticks = niceTicks(10 ** lo, 10 ** hi, 4);
-  return { y, ticks };
+  return { y, ticks, price };
 }
 
 /** Línea SVG que salta los huecos (valores null). */
