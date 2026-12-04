@@ -1073,6 +1073,8 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .legend-toggle[aria-pressed="false"] { opacity: 0.5; text-decoration: line-through; }
 /* Muestra de las franjas en la leyenda: un cuadrado con el naranja de los niveles de capitulación */
 .legend.legend-bands::before { width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--band-4) 45%, transparent); }
+/* Capitulación intensa: su muestra, del rojo de su franja */
+.legend.legend-bands.intense_capitulation::before { background: color-mix(in srgb, var(--band-5) 45%, transparent); }
 .legend-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 /* Temporalidad: botones del mismo tamaño que el resto. 1D, en turquesa, el mismo fondo que los periodos (velas diarias) */
 .sent-tfs button.daily.active, .sent-daily .segmented button.active {

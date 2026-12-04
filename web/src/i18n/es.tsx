@@ -213,6 +213,7 @@ export const es = {
     valueLegend: "Valor",
     bandsToggle: "Mostrar u ocultar los días de capitulación",
     bandsLegend: "Capitulaciones",
+    bandToggle: (name: string): string => `Mostrar u ocultar los días de ${name.toLowerCase()}`,
     cascadeLegend: "Riesgo de cascada",
     scoreToggle: "Mostrar u ocultar la línea de la puntuación",
     tableTitle: "En los techos y suelos de ciclo",

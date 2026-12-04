@@ -203,6 +203,7 @@ export const en: Messages = {
     valueLegend: "Value",
     bandsToggle: "Show or hide capitulation days",
     bandsLegend: "Capitulations",
+    bandToggle: (name: string): string => `Show or hide ${name.toLowerCase()} days`,
     cascadeLegend: "Cascade risk",
     scoreToggle: "Show or hide the score line",
     tableTitle: "At cycle tops and bottoms",

@@ -368,6 +368,8 @@ export function SentimentApp() {
               }
               bandLabel={(c) => (c === "cascade" ? t.cascade.title : c === "cascade-high" ? t.cascade.titleHigh : t.capitulation.levels[c as CapLevel])}
               bandLegend={shownK === "long_pct" ? t.catHistory.cascadeLegend : t.catHistory.bandsLegend}
+              // Capitulación: cada nivel se muestra u oculta por separado
+              bandKinds={shownK === "long_pct" ? undefined : ["capitulation_levels", "intense_capitulation"]}
               refLines={REF_LINES[shownK]}
               valueLines={shown.lines}
               valueLinesLabel={shown.lines ? tx.sigmaBands : undefined}

@@ -25,6 +25,33 @@ const INSET = 4; // de las cifras de los ejes al borde
 
 // Las franjas (los días de capitulación en el SOPR y la pérdida realizada): visibles o no, una sola elección para todas
 const BANDS_KEY = "isbtccheap:chart-bands";
+// Con varias clases de franja (niveles de capitulación y capitulación intensa), cada una por separado: las apagadas
+const BANDS_OFF_KEY = "isbtccheap:chart-bands-off";
+
+/** Las clases de franja apagadas, recordadas en el navegador (si se puede); todas encendidas por defecto */
+function useBandsOff() {
+  const [off, setOff] = useState<Set<string>>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(BANDS_OFF_KEY) ?? "[]");
+      return new Set(Array.isArray(v) ? v.filter((k): k is string => typeof k === "string") : []);
+    } catch {
+      return new Set();
+    }
+  });
+  const toggle = (cls: string) =>
+    setOff((prev) => {
+      const next = new Set(prev);
+      if (next.has(cls)) next.delete(cls);
+      else next.add(cls);
+      try {
+        localStorage.setItem(BANDS_OFF_KEY, JSON.stringify([...next]));
+      } catch {
+        /* sin almacenamiento: solo en esta visita */
+      }
+      return next;
+    });
+  return [off, toggle] as const;
+}
 
 /** Un interruptor recordado en el navegador (si se puede); encendido por defecto */
 function useStoredToggle(key: string) {
@@ -97,6 +124,8 @@ interface Props {
   bandLabel?: (cls: string) => string;
   /** Nombre de las franjas en la leyenda: un botón que las muestra u oculta (recordado en el navegador) */
   bandLegend?: string;
+  /** Con varias clases de franja, una por una: un botón por clase en la leyenda (con bandLabel), en lugar de bandLegend */
+  bandKinds?: string[];
   /** Líneas horizontales en la escala del valor real (umbrales), con su formato en la etiqueta */
   refLines?: number[];
   /** Líneas de referencia que cambian con el tiempo, en la escala del valor real (bandas ±1σ), con su nombre en la leyenda */
@@ -115,13 +144,16 @@ interface Props {
  * El precio (eje derecho, logarítmico) y, superpuesta, la puntuación de 0 a 100 o el valor real de una categoría o de una
  * de sus métricas (páginas de métricas).
  */
-export function ScoreChart({ data, scores, values, format = (v) => String(v), mode = "score", tf, label, aria, bands, bandLabel, bandLegend, refLines = [], valueLines = [], valueLinesLabel, zoomSlot, resetKey = "" }: Props) {
+export function ScoreChart({ data, scores, values, format = (v) => String(v), mode = "score", tf, label, aria, bands, bandLabel, bandLegend, bandKinds, refLines = [], valueLines = [], valueLinesLabel, zoomSlot, resetKey = "" }: Props) {
   const { ref, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const showValue = mode !== "score" && values !== undefined;
   const [scoreLine, toggleScoreLine] = useScoreLine();
   const [bandsOn, toggleBands] = useStoredToggle(BANDS_KEY);
-  const showBands = !!bands && (!bandLegend || bandsOn);
+  const [bandsOff, toggleBandKind] = useBandsOff();
+  const showBands = !!bands && (!!bandKinds || !bandLegend || bandsOn);
+  // Con clases sueltas, solo las encendidas
+  const bandOn = (c: string) => !bandKinds || !bandsOff.has(c);
   // Solo con el valor real a la vez se puede ocultar la puntuación (sin él, la gráfica se quedaría solo con el precio)
   const showScore = mode === "score" || (mode === "both" && scoreLine);
 
@@ -200,7 +232,7 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
     const out: { x: number; w: number; cls: string }[] = [];
     for (let i = from; i <= to; i++) {
       const c = bands[i];
-      if (!c) continue;
+      if (!c || !bandOn(c)) continue;
       const last = out.at(-1);
       if (last && last.cls === c && bands[i - 1] === c) last.w = x(i) + half - last.x;
       else out.push({ x: x(i) - half, w: 2 * half, cls: c });
@@ -208,7 +240,7 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
     for (const r of out) if (r.w < 3) Object.assign(r, { x: r.x + r.w / 2 - 1.5, w: 3 });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bands, showBands, N, plotW, PAD_L, from, to, view.start, span]);
+  }, [bands, showBands, bandsOff, N, plotW, PAD_L, from, to, view.start, span]);
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     // Al arrastrar se mueve la gráfica; si no, la lectura sigue al puntero
@@ -263,12 +295,26 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
         )}
         {valueLinesLabel && <span className="legend legend-value-band">{valueLinesLabel}</span>}
         {/* Las franjas en la leyenda, como botón: las muestra u oculta */}
-        {bands && bandLegend && (
-          <button type="button" className="legend legend-bands legend-toggle" aria-pressed={bandsOn} title={t.catHistory.bandsToggle} onClick={toggleBands}>
-            {bandLegend}
-          </button>
-        )}
-        {showBands && bands?.[h] && bandLabel && <span className={`band-tag ${bands[h]}`}>{bandLabel(bands[h]!)}</span>}
+        {bands && bandKinds && bandLabel
+          ? bandKinds.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={`legend legend-bands legend-toggle ${k}`}
+                aria-pressed={!bandsOff.has(k)}
+                title={t.catHistory.bandToggle(bandLabel(k))}
+                onClick={() => toggleBandKind(k)}
+              >
+                {bandLabel(k)}
+              </button>
+            ))
+          : bands &&
+            bandLegend && (
+              <button type="button" className="legend legend-bands legend-toggle" aria-pressed={bandsOn} title={t.catHistory.bandsToggle} onClick={toggleBands}>
+                {bandLegend}
+              </button>
+            )}
+        {showBands && bands?.[h] && bandOn(bands[h]!) && bandLabel && <span className={`band-tag ${bands[h]}`}>{bandLabel(bands[h]!)}</span>}
       </p>
       {zoomable && slot && createPortal(zoomButtons("sc-zoom-header"), slot)}
       <div className="sc-area">
