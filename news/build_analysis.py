@@ -59,6 +59,7 @@ UA = {"User-Agent": "isbtccheap/0.1 (+https://isbtccheap.com)"}
 HISTORY_URL = LATEST_URL.rsplit("/", 1)[0] + "/history.json"
 LIQUIDITY_URL = LATEST_URL.rsplit("/", 1)[0] + "/liquidity_scores.json"
 CAPITULATION_URL = LATEST_URL.rsplit("/", 1)[0] + "/capitulation.json"
+BANDS_URL = LATEST_URL.rsplit("/", 1)[0] + "/bands.json"
 
 # Titulares de news.json que se pasan como contexto: los de impacto medio y alto (naranja y rojo en la web) y recientes
 NEWS_MIN_IMPACT = 5
@@ -407,6 +408,50 @@ def cycle_context(history: dict) -> dict:
         "current_cycle": {**row(current), "bottom_is_low_so_far": True, "days_since_bottom": (today - current["low"]).days},
         "as_of": today.isoformat(),
     }
+
+
+# Niveles de valoración de ciclo (bands.json del pipeline, el gráfico de bandas de la página de valoración): los que han
+# marcado las grandes zonas de suelo, con su historia (backtests de diciembre de 2026). Solo para la tendencia semanal y
+# el análisis en sombra (v3): el diario publicado no los ve (MODEL_HIDDEN) hasta comparar su acierto
+VALUATION_LEVELS = (
+    ("sth_realized_price", "sth_realized",
+     "Coste medio de los compradores recientes (monedas de menos de ~155 días). Por debajo, pierden dinero; al volver a "
+     "él, el precio suele frenarse."),
+    ("sth_realized_minus_2sigma", "sth_low",
+     "Dos desviaciones típicas por debajo del coste de corto plazo (volatilidad de 2 años). Desde 2013 el precio solo "
+     "bajó de ahí cerca de los suelos (ene-2015, mar-2020, jun-2022, feb-2026), a veces con otro 20 % de caída antes de girar."),
+    ("realized_price", "realized",
+     "Coste medio de todo el mercado (precio / MVRV). Perforado en los suelos de 2015, 2018-2019, 2020 y 2022."),
+    ("mvrv_minus_1sigma", "mvrv_low",
+     "Banda de −1σ del MVRV (media y σ del MVRV desde 2011 hasta el día anterior). Solo se perforó en suelos de ciclo "
+     "(2014-2015, 2018, 2020, 2022); un año después el precio siempre estaba más arriba, pero salvo en 2020 cayó otro "
+     "26-33 % antes del suelo y a 90 días solía seguir por debajo."),
+    ("lth_realized_price", "lth_realized",
+     "Coste de los tenedores de largo plazo (monedas de más de ~155 días). Solo se perforó en los grandes bajistas (2011, "
+     "2015, 2018, 2022; en 2020 no se alcanzó), con otro 17-39 % de caída antes del suelo; un año después, siempre más arriba."),
+    ("wma_200w", "wma200", "Media de 200 semanas: el precio medio de unos 4 años, un ciclo."),
+)
+
+
+def valuation_levels(price: float) -> dict:
+    """Los niveles de valoración de ciclo de hoy (el último valor de bands.json), su distancia al precio y su historia, y
+    el suelo del corredor de la power law. Contexto de semanas y meses, no soportes de horas."""
+    b = get(BANDS_URL)
+    start = datetime.fromisoformat(b["start"]).date()
+    last = lambda xs: next((x for x in reversed(xs or []) if x is not None), None)
+    out = []
+    for name, key, history in VALUATION_LEVELS:
+        v = last(b.get(key))
+        if v:
+            out.append({"name": name, "price": round(v), "pct_from_price": round((price / v - 1) * 100, 1), "history": history})
+    pl = b.get("power_law")
+    if pl:
+        days = (date.today() - datetime.fromisoformat(pl["genesis"]).date()).days
+        floor = 10 ** (pl["intercept"] + pl["slope"] * math.log10(days)) * pl["low"]
+        out.append({"name": "power_law_floor", "price": round(floor), "pct_from_price": round((price / floor - 1) * 100, 1),
+                    "history": f"Suelo del corredor de la power law (percentil 2,5 de su desviación desde {pl['since'][:4]})."})
+    out.sort(key=lambda x: -x["price"])
+    return {"as_of": (start + timedelta(days=len(b["price"]) - 1)).isoformat(), "levels": out}
 
 
 BITVIEW = "https://bitview.space/api/series/{series}/day1?start=-{days}"  # Bitcoin Research Kit público, sin clave
@@ -979,7 +1024,7 @@ def zone_candidates(data: dict, price: float, atr_1d: float) -> list[dict]:
 
 # Lo que se calcula para la validación pero no se envía al modelo: las zonas de reacción ya van en zone_candidates
 # macro_liquidity y stock_panic_vix, solo para el análisis semanal (trend_view): anticipan a meses, no a horas ni días
-MODEL_HIDDEN = ("reaction_zones", "macro_liquidity", "stock_panic_vix")
+MODEL_HIDDEN = ("reaction_zones", "macro_liquidity", "stock_panic_vix", "valuation_levels")
 
 
 def model_view(data: dict) -> dict:
@@ -1217,6 +1262,10 @@ def market() -> dict:
             data["spot_etf_net_flows_20_sessions_btc"] = round(metrics["etf_flows"])
     except Exception as e:
         log.warning("latest.json no disponible: %s", e)
+    try:
+        data["valuation_levels"] = valuation_levels(float(data["candles_1h"][-1][4]))
+    except Exception as e:  # sin bands.json, los análisis siguen sin los niveles de valoración
+        log.warning("bands.json no disponible: %s", e)
     data["zone_candidates"] = zone_candidates(data, float(data["candles_1h"][-1][4]), data["indicators_1d"]["atr14"])
     return data
 
@@ -1509,7 +1558,9 @@ def dry_run(price: float) -> dict:
 # horas; y en 15 de 35 pares de análisis seguidos con el precio casi igual cambió de dirección. El de horas acertaba como
 # el azar (55 % frente a 53 %). Antes (desde el 11 nov), GLM con esfuerzo "high" y las mismas reglas
 SHADOW_MODELS = llm.models_from_env("ANALYSIS_SHADOW_MODELS", "glm-5.3-flash")
-SHADOW_VARIANT = "v2: lateral con rango y análisis anterior"
+# v3 (desde el 5 dic 2026): la v2 con los niveles de valoración de ciclo (valuation_levels) y la regla C, para ver si el
+# diario acierta igual o mejor con ellos antes de dárselos al publicado
+SHADOW_VARIANT = "v3: v2 + niveles de valoración de ciclo"
 SHADOW_RULES = """
 
 REGLAS ADICIONALES
@@ -1528,6 +1579,13 @@ das en un plazo una dirección distinta con el precio a menos de un 1 % del de e
 ha cambiado (una ruptura, un dato, una noticia, un cambio en los derivados), con sus cifras. Si no ha cambiado nada \
 relevante, mantén la dirección o elige "lateral": cambiar de opinión sin motivo resta fiabilidad. Sin cambio de \
 dirección, direction_change es "".
+
+C. valuation_levels: los niveles de valoración de ciclo que han marcado las grandes zonas de suelo (coste de los \
+compradores recientes y su banda de −2σ, precio realizado, banda de −1σ del MVRV, coste de los tenedores de largo plazo, \
+media de 200 semanas y suelo de la power law), con su precio, pct_from_price (precio / nivel − 1, en %) y su historia. \
+Son referencias de semanas y meses, no soportes ni resistencias de horas: perforarlos no ha marcado el día del suelo \
+(después solía caer otro 17-39 %). Úsalos para encuadrar el sesgo y, si alguno está a la distancia del plazo, como \
+objetivo o invalidación; no los conviertas en zonas que «tienen que aguantar».
 """
 SHADOW_PREVIOUS_HOURS = 48  # un análisis anterior más antiguo ya no sirve de referencia
 SHADOW_LOG = "analysis_shadow_log.jsonl"
@@ -1563,6 +1621,9 @@ def shadow(data: dict, published: dict) -> None:
     if not SHADOW_MODELS:
         return
     view = model_view(data)
+    # v3: con los niveles de valoración, que el publicado no ve
+    if data.get("valuation_levels"):
+        view["valuation_levels"] = data["valuation_levels"]
     if prev := previous_shadow():
         view["previous_analysis"] = prev
     user = json.dumps(view, separators=(",", ":"))
@@ -1601,7 +1662,7 @@ TREND_LOG = "trend_log.jsonl"
 # Lo que ve el modelo: la escala de semanas y meses (sin velas de 4 h y 1 h ni derivados de corto plazo)
 TREND_KEYS = ("context", "candles_1w", "candles_1d", "indicators_1w", "indicators_1d", "market_structure", "trend_context",
               "cycle_context", "imbalances", "liquidity_pools", "macro_liquidity", "stock_panic_vix", "long_term_holders",
-              "short_term_holders",
+              "short_term_holders", "valuation_levels",
               "spot_etf_net_flows_20_sessions_btc", "fear_greed_14d", "fed_decision_odds")
 # Distancia de los niveles de revisión al precio, en ATR diarios: ni a un paso (saltaría cada pocos días) ni tan lejos
 # que no sirvan
@@ -1661,6 +1722,11 @@ no para predecir por analogía. pct_from_price es cuánto se aleja el precio del
 frente al mínimo es que el precio está un 12,8 % por encima de él, no que el mínimo esté un 12,8 % por debajo (lo \
 está un 11,4 %).
 - imbalances y liquidity_pools: huecos sin rellenar y máximos y mínimos que el precio no ha vuelto a superar.
+- valuation_levels (diarios, del último cierre): los niveles de valoración de ciclo que han marcado las grandes zonas \
+de suelo (coste de los compradores recientes y su banda de −2σ, precio realizado, banda de −1σ del MVRV, coste de los \
+tenedores de largo plazo, media de 200 semanas y suelo de la power law), con su precio, pct_from_price y su historia. \
+Encuadran en qué punto del ciclo está el precio y cuánto queda hasta el siguiente nivel histórico de suelo; perforarlos \
+no ha marcado el día del mínimo (después solía caer otro 17-39 %), así que no son soportes que tengan que aguantar.
 - long_term_holders y short_term_holders (datos on-chain diarios con un día de retraso): pérdidas realizadas y no \
 realizadas frente a su media; capitulation.level ya clasifica la de corto plazo (none, capitulation_levels o \
 intense_capitulation). Contexto, no una señal de giro por sí sola.
