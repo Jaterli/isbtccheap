@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
+import { getJson } from "../lib/data";
 import { load4h } from "../lib/history4h";
+import type { BandsJson } from "../lib/valuation";
 import type { History, Latest } from "../types";
 import { InfoTip } from "./InfoTip";
 import { BtcIcon } from "./BtcIcon";
@@ -28,6 +30,17 @@ const HEIGHTS_KEY = "isbtccheap:chart-heights";
 // El color de la línea del precio es la zona de la media del score de los últimos 7 días (42 velas de 4 h), para que no
 // salte de zona a cada momento
 const SMOOTH_DAYS = 7;
+
+/** Precio realizado de largo plazo por día (AAAA-MM-DD) */
+async function loadLth(): Promise<Map<string, number>> {
+  const b = (await getJson("bands.json")) as BandsJson;
+  const out = new Map<string, number>();
+  const t0 = Date.parse(`${b.start}T00:00:00Z`);
+  b.lth_realized?.forEach((v, i) => {
+    if (v != null) out.set(new Date(t0 + i * 86_400_000).toISOString().slice(0, 10), v);
+  });
+  return out;
+}
 
 /** Media móvil simple de los últimos n puntos (con menos al principio de la serie) */
 function trailingMean(v: number[], n: number) {
@@ -156,7 +169,25 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
   const v0 = Math.ceil(view.start);
   const v1 = Math.floor(view.end);
 
+  // El precio por debajo del coste de los tenedores de largo plazo (zona de suelos de ciclo) se pinta en azul.
+  // En velas de 4 h se usa el dato del día de la vela
+  const [lth, setLth] = useState<Map<string, number> | null>(null);
+  useEffect(() => {
+    loadLth().then(setLth, () => {});
+  }, []);
+  const belowLth = useMemo(
+    () =>
+      history.dates.map((d, i) => {
+        const v = lth?.get(d.slice(0, 10));
+        return v !== undefined && history.price[i] < v;
+      }),
+    [history, lth],
+  );
+
   const smooth = useMemo(() => trailingMean(history.score, is4h ? SMOOTH_DAYS * 6 : SMOOTH_DAYS), [history, is4h]);
+
+  // Color de la línea del precio: azul bajo el coste de largo plazo; si no, la zona de la media del score
+  const priceColor = (i: number) => (belowLth[i] ? "var(--price)" : bandColor(smooth[i]));
 
   const chart = useMemo(() => {
     let lo = Infinity;
@@ -186,7 +217,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
       const xi = x(i).toFixed(1);
       scorePath += `${i === from ? "M" : "L"}${xi},${yScore(history.score[i]).toFixed(1)}`;
       const pt = `${xi},${yPrice(history.price[i]).toFixed(1)}`;
-      const color = bandColor(smooth[i]);
+      const color = priceColor(i);
       const seg = priceSegs.at(-1);
       if (seg) seg.d += `L${pt}`;
       if (seg?.color !== color) priceSegs.push({ color, d: `M${pt}` });
@@ -194,7 +225,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
     const priceTicks = [0, 0.5, 1].map((t) => 10 ** (lo + (hi - lo) * t));
     return { iMax, iMin, yPrice, priceSegs, scorePath, priceTicks };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [history, smooth, view, plotW, heights.price, heights.score]);
+  }, [history, smooth, belowLth, view, plotW, heights.price, heights.score]);
 
   const ticks = useMemo(() => dateTicks(history.dates, v0, v1, Math.max(2, Math.floor(plotW / 90)), is4h), [history, v0, v1, plotW, is4h]);
 
@@ -427,6 +458,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
         <span className="legend legend-score num">
           {is4h ? t.history.score4h : "Score"} <strong>{history.score[h]?.toFixed(0)}</strong>
         </span>
+        {belowLth[h] && <span className="legend legend-lth">{t.history.belowLth}</span>}
         {want4h && !h4 && <span className="muted">{t.history.loading4h}</span>}
       </p>
 
@@ -496,7 +528,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
           {hover !== null && (
             <>
               <line x1={x(h)} x2={x(h)} y1={0} y2={scoreBottom} className="crosshair" />
-              <circle cx={x(h)} cy={chart.yPrice(history.price[h])} r="3.5" className="dot-price" style={{ fill: bandColor(smooth[h]) }} />
+              <circle cx={x(h)} cy={chart.yPrice(history.price[h])} r="3.5" className="dot-price" style={{ fill: priceColor(h) }} />
               <circle cx={x(h)} cy={yScore(history.score[h])} r="3.5" className="dot-score" />
             </>
           )}

@@ -642,6 +642,8 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .price-cursor text { fill: var(--surface); font-size: 11px; font-weight: 700; }
 .dot-price { fill: var(--price); }
 .dot-score { fill: var(--accent); }
+/* El precio por debajo del coste de los tenedores de largo plazo */
+.legend-lth::before { background: var(--price); }
 .extreme-max { --c: var(--band-5); }
 .extreme-min { --c: var(--band-1); }
 .extreme circle { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
