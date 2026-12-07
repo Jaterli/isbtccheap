@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
 import { getJson } from "../lib/data";
 import { load4h } from "../lib/history4h";
@@ -452,7 +452,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
 
       <p className="chart-readout">
         <span className="muted num">{readoutDate(history.dates[h])}</span>
-        <span className="legend legend-price num">
+        <span className="legend legend-price num" style={{ "--legend-color": priceColor(h) } as CSSProperties}>
           <BtcIcon size={14} label={t.history.price} /> <strong>{history.price[h]?.toLocaleString(locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 })}</strong>
         </span>
         <span className="legend legend-score num">

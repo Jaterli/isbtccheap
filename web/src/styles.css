@@ -615,7 +615,7 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 /* Con el icono de Bitcoin, la rayita, el icono y la cifra centrados en una misma línea */
 .legend:has(> .btc-icon) { display: inline-flex; align-items: center; gap: 4px; }
 .legend:has(> .btc-icon)::before { margin-right: 2px; }
-.legend-price::before { background: var(--price); }
+.legend-price::before { background: var(--legend-color, var(--price)); }
 .legend-score::before { background: var(--accent); }
 .chart-area { position: relative; }
 .chart svg { display: block; touch-action: pan-y; cursor: grab; user-select: none; }
@@ -642,6 +642,10 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .price-cursor text { fill: var(--surface); font-size: 11px; font-weight: 700; }
 .dot-price { fill: var(--price); }
 .dot-score { fill: var(--accent); }
+/* En el histórico, el score en un color neutro: el color va en la línea del precio */
+.history-card .line-score { stroke: var(--muted); }
+.history-card .dot-score { fill: var(--muted); }
+.history-card .legend-score::before { background: var(--muted); }
 /* El precio por debajo del coste de los tenedores de largo plazo */
 .legend-lth::before { background: var(--price); }
 .extreme-max { --c: var(--band-5); }
