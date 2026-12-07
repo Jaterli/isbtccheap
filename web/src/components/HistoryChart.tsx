@@ -27,8 +27,7 @@ const MIN_SPAN = 14; // días
 const MIN_SPAN_4H = 12; // velas de 4 h (2 días)
 const LIMITS = { price: [80, 600], score: [50, 400] } as const;
 const HEIGHTS_KEY = "isbtccheap:chart-heights";
-// El color de la línea del precio es la zona de la media del score de los últimos 7 días (42 velas de 4 h), para que no
-// salte de zona a cada momento
+// La media de 7 días del score (42 velas de 4 h), para la zona de techo (rojo intenso)
 const SMOOTH_DAYS = 7;
 
 type Floors = Map<string, { lth: number; mvrvLow: number | null }>;
@@ -249,7 +248,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
   const hot = (i: number) => hotFlags[i];
 
   // Color de la línea del precio: azul (u oscuro) bajo el coste de largo plazo; rojo intenso en la zona de techo; si no,
-  // la zona de la media del score
+  // la zona del score de ese punto (los mismos rangos que la tarjeta del score)
   const priceColor = (i: number) =>
     floorLevel[i] === 2
       ? "var(--price-deep)"
@@ -257,7 +256,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
         ? "var(--price)"
         : hot(i)
           ? "var(--price-hot)"
-          : bandColor(smooth[i]);
+          : bandColor(history.score[i]);
 
   const chart = useMemo(() => {
     let lo = Infinity;
