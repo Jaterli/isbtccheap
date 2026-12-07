@@ -844,7 +844,7 @@ export const en: Messages = {
     infoLabel: "the history",
     infoTitle: "History",
     info1: "Top: Bitcoin's price on a log scale; bottom: the daily score. The green and red bands mark the very cheap (≤20) and very expensive (≥80) zones.",
-    info2: "Each day is calculated only with the data available up to that day, so the history shows what the score would have read at the time. The high and low of the visible range are marked.",
+    info2: "Each day is calculated only with the data available up to that day, so the history shows what the score would have read at the time. The high and low of the visible range are marked. The price line's color is the zone of the score's 7-day average, so it doesn't change with every jump.",
     ranges: { "6m": "6M", "1y": "1Y", "4y": "4Y", all: "All" },
     rangeAria: "History range",
     zoomOut: "Zoom out",

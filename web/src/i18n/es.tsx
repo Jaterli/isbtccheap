@@ -881,7 +881,7 @@ export const es = {
     infoLabel: "el histórico",
     infoTitle: "Histórico",
     info1: "Arriba, el precio de Bitcoin en escala logarítmica; abajo, el score diario. Las franjas verde y roja marcan las zonas de muy barato (≤20) y muy caro (≥80).",
-    info2: "Cada día se calcula solo con los datos disponibles hasta ese día, así que el histórico refleja lo que el score habría marcado en su momento. Se señalan el máximo y el mínimo del tramo visible.",
+    info2: "Cada día se calcula solo con los datos disponibles hasta ese día, así que el histórico refleja lo que el score habría marcado en su momento. Se señalan el máximo y el mínimo del tramo visible. El color de la línea del precio es la zona de la media del score de los últimos 7 días, para que no cambie a cada salto.",
     ranges: { "6m": "6M", "1y": "1A", "4y": "4A", all: "Todo" } as Record<string, string>,
     rangeAria: "Rango del histórico",
     zoomOut: "Alejar",

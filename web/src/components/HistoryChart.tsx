@@ -5,6 +5,7 @@ import type { History, Latest } from "../types";
 import { InfoTip } from "./InfoTip";
 import { BtcIcon } from "./BtcIcon";
 import { ToEndButton } from "./ToEndButton";
+import { bandColor } from "./Gauge";
 
 const RANGES = [
   { id: "6m", days: 182 },
@@ -24,6 +25,19 @@ const MIN_SPAN = 14; // días
 const MIN_SPAN_4H = 12; // velas de 4 h (2 días)
 const LIMITS = { price: [80, 600], score: [50, 400] } as const;
 const HEIGHTS_KEY = "isbtccheap:chart-heights";
+// El color de la línea del precio es la zona de la media del score de los últimos 7 días (42 velas de 4 h), para que no
+// salte de zona a cada momento
+const SMOOTH_DAYS = 7;
+
+/** Media móvil simple de los últimos n puntos (con menos al principio de la serie) */
+function trailingMean(v: number[], n: number) {
+  let sum = 0;
+  return v.map((x, i) => {
+    sum += x;
+    if (i >= n) sum -= v[i - n];
+    return sum / Math.min(i + 1, n);
+  });
+}
 
 /** Ventana visible: índices fraccionarios del primer y último día. */
 interface View {
@@ -142,6 +156,8 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
   const v0 = Math.ceil(view.start);
   const v1 = Math.floor(view.end);
 
+  const smooth = useMemo(() => trailingMean(history.score, is4h ? SMOOTH_DAYS * 6 : SMOOTH_DAYS), [history, is4h]);
+
   const chart = useMemo(() => {
     let lo = Infinity;
     let hi = -Infinity;
@@ -162,17 +178,23 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
     // Un punto más a cada lado para que la línea llegue al borde (se recorta con clipPath)
     const from = Math.max(0, v0 - 1);
     const to = Math.min(N - 1, v1 + 1);
-    let pricePath = "";
+    // El precio en tramos del color de la zona del score; cada tramo acaba en el primer punto del siguiente para que no
+    // queden huecos
+    const priceSegs: { color: string; d: string }[] = [];
     let scorePath = "";
     for (let i = from; i <= to; i++) {
-      const cmd = i === from ? "M" : "L";
-      pricePath += `${cmd}${x(i).toFixed(1)},${yPrice(history.price[i]).toFixed(1)}`;
-      scorePath += `${cmd}${x(i).toFixed(1)},${yScore(history.score[i]).toFixed(1)}`;
+      const xi = x(i).toFixed(1);
+      scorePath += `${i === from ? "M" : "L"}${xi},${yScore(history.score[i]).toFixed(1)}`;
+      const pt = `${xi},${yPrice(history.price[i]).toFixed(1)}`;
+      const color = bandColor(smooth[i]);
+      const seg = priceSegs.at(-1);
+      if (seg) seg.d += `L${pt}`;
+      if (seg?.color !== color) priceSegs.push({ color, d: `M${pt}` });
     }
     const priceTicks = [0, 0.5, 1].map((t) => 10 ** (lo + (hi - lo) * t));
-    return { iMax, iMin, yPrice, pricePath, scorePath, priceTicks };
+    return { iMax, iMin, yPrice, priceSegs, scorePath, priceTicks };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [history, view, plotW, heights.price, heights.score]);
+  }, [history, smooth, view, plotW, heights.price, heights.score]);
 
   const ticks = useMemo(() => dateTicks(history.dates, v0, v1, Math.max(2, Math.floor(plotW / 90)), is4h), [history, v0, v1, plotW, is4h]);
 
@@ -440,7 +462,11 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
               <line x1={PAD_L} x2={PAD_L + plotW} y1={chart.yPrice(p)} y2={chart.yPrice(p)} className="grid" />
             </g>
           ))}
-          <path d={chart.pricePath} className="line-price" clipPath={`url(#${uid}p)`} />
+          <g clipPath={`url(#${uid}p)`}>
+            {chart.priceSegs.map((g, k) => (
+              <path key={k} d={g.d} className="line-price" style={{ stroke: g.color }} />
+            ))}
+          </g>
 
           {[20, 40, 60, 80].map((t) => (
             <g key={t}>
@@ -470,7 +496,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
           {hover !== null && (
             <>
               <line x1={x(h)} x2={x(h)} y1={0} y2={scoreBottom} className="crosshair" />
-              <circle cx={x(h)} cy={chart.yPrice(history.price[h])} r="3.5" className="dot-price" />
+              <circle cx={x(h)} cy={chart.yPrice(history.price[h])} r="3.5" className="dot-price" style={{ fill: bandColor(smooth[h]) }} />
               <circle cx={x(h)} cy={yScore(history.score[h])} r="3.5" className="dot-score" />
             </>
           )}
