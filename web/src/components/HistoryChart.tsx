@@ -47,6 +47,45 @@ async function loadFloors(): Promise<Floors> {
   return out;
 }
 
+// Con la media de 7 días del score (la de los colores de zona) por encima de este valor, la línea del precio va en un
+// rojo más intenso que el de la zona más alta
+const HOT = 87;
+// La volatilidad baja de un ciclo a otro y los techos llegan con scores más bajos: el umbral se compara con la media del
+// score más VOL_K × ln(VOL_REF / volatilidad), con la volatilidad anualizada de los rendimientos diarios de los 4 años
+// anteriores (como poco, 180 días). Con VOL_REF 0,8 (la de 2017-2021) el ajuste es 0 en esos ciclos, unos −4 puntos con
+// la de 2013 y unos +5 con la de 2024-2025. Con HOT 87 y VOL_K 10, el rojo intenso dura menos que el rojo en 2013 (23
+// días frente a 124), 2021 (69 frente a 98) y 2024-2025 (23 frente a 78); en 2017 no (188 frente a 77): el score se quedó
+// por encima de 87 durante meses
+const VOL_K = 10;
+const HOT_RESET = 30;
+const VOL_REF = 0.8;
+const VOL_DAYS = 1460;
+const VOL_MIN_DAYS = 180;
+
+/** Puntos que se suman a la media del score por día (AAAA-MM-DD), según la volatilidad de los años anteriores */
+function volAdjustment(dates: string[], price: number[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const ret: number[] = [];
+  let sum = 0;
+  let sq = 0;
+  for (let i = 1; i < price.length; i++) {
+    const r = Math.log(price[i] / price[i - 1]);
+    ret.push(r);
+    sum += r;
+    sq += r * r;
+    if (ret.length > VOL_DAYS) {
+      const old = ret[ret.length - 1 - VOL_DAYS];
+      sum -= old;
+      sq -= old * old;
+    }
+    const n = Math.min(ret.length, VOL_DAYS);
+    if (n < VOL_MIN_DAYS) continue;
+    const vol = Math.sqrt(Math.max(0, (sq - (sum * sum) / n) / (n - 1)) * 365);
+    out.set(dates[i].slice(0, 10), VOL_K * Math.log(VOL_REF / vol));
+  }
+  return out;
+}
+
 /** Media móvil simple de los últimos n puntos (con menos al principio de la serie) */
 function trailingMean(v: number[], n: number) {
   let sum = 0;
@@ -194,9 +233,31 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
 
   const smooth = useMemo(() => trailingMean(history.score, is4h ? SMOOTH_DAYS * 6 : SMOOTH_DAYS), [history, is4h]);
 
-  // Color de la línea del precio: azul (u oscuro) bajo el coste de largo plazo; si no, la zona de la media del score
+  const volAdj = useMemo(() => volAdjustment(daily.dates, daily.price), [daily]);
+  // Además, una vez en este color, el precio por encima del máximo que marcó en él: en los techos el precio suele hacer
+  // otro máximo con el score igual o más bajo. Se reinicia cuando el score baja de HOT_RESET
+  const hotFlags = useMemo(() => {
+    let ref: number | null = null;
+    return history.dates.map((d, i) => {
+      const p = history.price[i];
+      if (Math.round(history.score[i]) < HOT_RESET) ref = null;
+      const on = Math.round(smooth[i] + (volAdj.get(d.slice(0, 10)) ?? 0)) > HOT || (ref !== null && p > ref);
+      if (on) ref = Math.max(ref ?? 0, p);
+      return on;
+    });
+  }, [history, smooth, volAdj]);
+  const hot = (i: number) => hotFlags[i];
+
+  // Color de la línea del precio: azul (u oscuro) bajo el coste de largo plazo; rojo intenso en la zona de techo; si no,
+  // la zona de la media del score
   const priceColor = (i: number) =>
-    floorLevel[i] === 2 ? "var(--price-deep)" : floorLevel[i] === 1 ? "var(--price)" : bandColor(smooth[i]);
+    floorLevel[i] === 2
+      ? "var(--price-deep)"
+      : floorLevel[i] === 1
+        ? "var(--price)"
+        : hot(i)
+          ? "var(--price-hot)"
+          : bandColor(smooth[i]);
 
   const chart = useMemo(() => {
     let lo = Infinity;
@@ -472,6 +533,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
             {floorLevel[h] === 2 ? t.history.belowMvrvLow : t.history.belowLth}
           </span>
         )}
+        {priceColor(h) === "var(--price-hot)" && <span className="legend legend-hot">{t.history.hot}</span>}
         {want4h && !h4 && <span className="muted">{t.history.loading4h}</span>}
       </p>
 
@@ -509,7 +571,12 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
           ))}
           <g clipPath={`url(#${uid}p)`}>
             {chart.priceSegs.map((g, k) => (
-              <path key={k} d={g.d} className="line-price" style={{ stroke: g.color }} />
+              <path
+                key={k}
+                d={g.d}
+                className={g.color === "var(--price-hot)" ? "line-price hot" : "line-price"}
+                style={{ stroke: g.color }}
+              />
             ))}
           </g>
 

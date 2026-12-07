@@ -10,6 +10,8 @@
   --price: #3b6fd8;
   /* Bajo el MVRV −1σ y el coste de largo plazo: el suelo más profundo */
   --price-deep: #1c3578;
+  /* Media de 7 días del score por encima de 85: más intenso que --band-5 */
+  --price-hot: #3d0008;
   --band-1: #1a9850;
   --band-2: #8cc152;
   --band-3: #c9b84a;
@@ -36,6 +38,7 @@
     --tag-border: #4a525f;
     --price: #6f9cff;
     --price-deep: #3a5bc4;
+    --price-hot: #8c0a1e;
     --cycle-2012: #b39ae6;
     --cycle-2016: #4cc3c9;
     color-scheme: dark;
@@ -652,6 +655,9 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 /* El precio por debajo del coste de los tenedores de largo plazo */
 .legend-lth::before { background: var(--price); }
 .legend-lth.deep::before { background: var(--price-deep); }
+.legend-hot::before { background: var(--price-hot); }
+/* Más gruesa, para que se distinga del rojo de la zona más alta */
+.line-price.hot { stroke-width: 2.25; }
 .extreme-max { --c: var(--band-5); }
 .extreme-min { --c: var(--band-1); }
 .extreme circle { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
