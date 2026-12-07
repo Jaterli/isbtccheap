@@ -8,6 +8,8 @@
   --tag-border: #c4c4bc;
   --accent: #f7931a;
   --price: #3b6fd8;
+  /* Bajo el MVRV −1σ y el coste de largo plazo: el suelo más profundo */
+  --price-deep: #1c3578;
   --band-1: #1a9850;
   --band-2: #8cc152;
   --band-3: #c9b84a;
@@ -33,6 +35,7 @@
     --border: #2a2f38;
     --tag-border: #4a525f;
     --price: #6f9cff;
+    --price-deep: #3a5bc4;
     --cycle-2012: #b39ae6;
     --cycle-2016: #4cc3c9;
     color-scheme: dark;
@@ -648,6 +651,7 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .history-card .legend-score::before { background: var(--muted); }
 /* El precio por debajo del coste de los tenedores de largo plazo */
 .legend-lth::before { background: var(--price); }
+.legend-lth.deep::before { background: var(--price-deep); }
 .extreme-max { --c: var(--band-5); }
 .extreme-min { --c: var(--band-1); }
 .extreme circle { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }

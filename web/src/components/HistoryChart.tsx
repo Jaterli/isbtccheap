@@ -31,13 +31,18 @@ const HEIGHTS_KEY = "isbtccheap:chart-heights";
 // salte de zona a cada momento
 const SMOOTH_DAYS = 7;
 
-/** Precio realizado de largo plazo por día (AAAA-MM-DD) */
-async function loadLth(): Promise<Map<string, number>> {
+type Floors = Map<string, { lth: number; mvrvLow: number | null }>;
+/** 0: precio por encima del coste de largo plazo; 1: por debajo; 2: además, por debajo del MVRV −1σ cuando este está
+ * por debajo del coste de largo plazo (el suelo más profundo de los mercados bajistas) */
+type FloorLevel = 0 | 1 | 2;
+
+/** Precio realizado de largo plazo y banda de −1σ del MVRV por día (AAAA-MM-DD) */
+async function loadFloors(): Promise<Floors> {
   const b = (await getJson("bands.json")) as BandsJson;
-  const out = new Map<string, number>();
+  const out: Floors = new Map();
   const t0 = Date.parse(`${b.start}T00:00:00Z`);
   b.lth_realized?.forEach((v, i) => {
-    if (v != null) out.set(new Date(t0 + i * 86_400_000).toISOString().slice(0, 10), v);
+    if (v != null) out.set(new Date(t0 + i * 86_400_000).toISOString().slice(0, 10), { lth: v, mvrvLow: b.mvrv_low?.[i] ?? null });
   });
   return out;
 }
@@ -169,25 +174,29 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
   const v0 = Math.ceil(view.start);
   const v1 = Math.floor(view.end);
 
-  // El precio por debajo del coste de los tenedores de largo plazo (zona de suelos de ciclo) se pinta en azul.
-  // En velas de 4 h se usa el dato del día de la vela
-  const [lth, setLth] = useState<Map<string, number> | null>(null);
+  // El precio por debajo del coste de los tenedores de largo plazo (zona de suelos de ciclo) se pinta en azul, y en azul
+  // oscuro si además está por debajo del MVRV −1σ y este por debajo del coste de largo plazo. En velas de 4 h se usa el
+  // dato del día de la vela
+  const [floors, setFloors] = useState<Floors | null>(null);
   useEffect(() => {
-    loadLth().then(setLth, () => {});
+    loadFloors().then(setFloors, () => {});
   }, []);
-  const belowLth = useMemo(
+  const floorLevel = useMemo(
     () =>
-      history.dates.map((d, i) => {
-        const v = lth?.get(d.slice(0, 10));
-        return v !== undefined && history.price[i] < v;
+      history.dates.map((d, i): FloorLevel => {
+        const f = floors?.get(d.slice(0, 10));
+        const p = history.price[i];
+        if (!f || p >= f.lth) return 0;
+        return f.mvrvLow !== null && f.mvrvLow < f.lth && p < f.mvrvLow ? 2 : 1;
       }),
-    [history, lth],
+    [history, floors],
   );
 
   const smooth = useMemo(() => trailingMean(history.score, is4h ? SMOOTH_DAYS * 6 : SMOOTH_DAYS), [history, is4h]);
 
-  // Color de la línea del precio: azul bajo el coste de largo plazo; si no, la zona de la media del score
-  const priceColor = (i: number) => (belowLth[i] ? "var(--price)" : bandColor(smooth[i]));
+  // Color de la línea del precio: azul (u oscuro) bajo el coste de largo plazo; si no, la zona de la media del score
+  const priceColor = (i: number) =>
+    floorLevel[i] === 2 ? "var(--price-deep)" : floorLevel[i] === 1 ? "var(--price)" : bandColor(smooth[i]);
 
   const chart = useMemo(() => {
     let lo = Infinity;
@@ -225,7 +234,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
     const priceTicks = [0, 0.5, 1].map((t) => 10 ** (lo + (hi - lo) * t));
     return { iMax, iMin, yPrice, priceSegs, scorePath, priceTicks };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [history, smooth, belowLth, view, plotW, heights.price, heights.score]);
+  }, [history, smooth, floorLevel, view, plotW, heights.price, heights.score]);
 
   const ticks = useMemo(() => dateTicks(history.dates, v0, v1, Math.max(2, Math.floor(plotW / 90)), is4h), [history, v0, v1, plotW, is4h]);
 
@@ -458,7 +467,11 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
         <span className="legend legend-score num">
           {is4h ? t.history.score4h : "Score"} <strong>{history.score[h]?.toFixed(0)}</strong>
         </span>
-        {belowLth[h] && <span className="legend legend-lth">{t.history.belowLth}</span>}
+        {floorLevel[h] > 0 && (
+          <span className={floorLevel[h] === 2 ? "legend legend-lth deep" : "legend legend-lth"}>
+            {floorLevel[h] === 2 ? t.history.belowMvrvLow : t.history.belowLth}
+          </span>
+        )}
         {want4h && !h4 && <span className="muted">{t.history.loading4h}</span>}
       </p>
 
