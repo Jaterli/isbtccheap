@@ -85,6 +85,36 @@ function volAdjustment(dates: string[], price: number[]): Map<string, number> {
   return out;
 }
 
+// Bandas verticales de las zonas de suelo (bajo el MVRV −1σ y el coste de largo plazo) y de techo: las apagadas,
+// recordadas en el navegador; las dos encendidas por defecto
+const ZONES_OFF_KEY = "isbtccheap:history-zones-off";
+type Zone = "floor" | "top";
+const ZONES: Zone[] = ["floor", "top"];
+
+function useZonesOff() {
+  const [off, setOff] = useState<Set<Zone>>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(ZONES_OFF_KEY) ?? "[]");
+      return new Set(Array.isArray(v) ? v.filter((k): k is Zone => ZONES.includes(k)) : []);
+    } catch {
+      return new Set();
+    }
+  });
+  const toggle = (z: Zone) =>
+    setOff((prev) => {
+      const next = new Set(prev);
+      if (next.has(z)) next.delete(z);
+      else next.add(z);
+      try {
+        localStorage.setItem(ZONES_OFF_KEY, JSON.stringify([...next]));
+      } catch {
+        /* sin almacenamiento: solo en esta visita */
+      }
+      return next;
+    });
+  return [off, toggle] as const;
+}
+
 /** Media móvil simple de los últimos n puntos (con menos al principio de la serie) */
 function trailingMean(v: number[], n: number) {
   let sum = 0;
@@ -246,6 +276,7 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
     });
   }, [history, smooth, volAdj]);
   const hot = (i: number) => hotFlags[i];
+  const [zonesOff, toggleZone] = useZonesOff();
 
   // Color de la línea del precio: azul (u oscuro) bajo el coste de largo plazo; rojo intenso en la zona de techo; si no,
   // la zona del score de ese punto (los mismos rangos que la tarjeta del score)
@@ -291,10 +322,25 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
       if (seg) seg.d += `L${pt}`;
       if (seg?.color !== color) priceSegs.push({ color, d: `M${pt}` });
     }
+    // Bandas de las zonas: de medio punto antes del primero a medio punto después del último
+    const zoneBands: { zone: Zone; x: number; w: number }[] = [];
+    const inZone = { floor: (i: number) => floorLevel[i] === 2, top: (i: number) => hotFlags[i] };
+    for (const zone of ZONES) {
+      let start = -1;
+      for (let i = from; i <= to + 1; i++) {
+        const on = i <= to && inZone[zone](i);
+        if (on && start < 0) start = i;
+        if (!on && start >= 0) {
+          const x0 = x(start - 0.5);
+          zoneBands.push({ zone, x: x0, w: x(i - 0.5) - x0 });
+          start = -1;
+        }
+      }
+    }
     const priceTicks = [0, 0.5, 1].map((t) => 10 ** (lo + (hi - lo) * t));
-    return { iMax, iMin, yPrice, priceSegs, scorePath, priceTicks };
+    return { iMax, iMin, yPrice, priceSegs, scorePath, zoneBands, priceTicks };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [history, smooth, floorLevel, view, plotW, heights.price, heights.score]);
+  }, [history, smooth, floorLevel, hotFlags, view, plotW, heights.price, heights.score]);
 
   const ticks = useMemo(() => dateTicks(history.dates, v0, v1, Math.max(2, Math.floor(plotW / 90)), is4h), [history, v0, v1, plotW, is4h]);
 
@@ -527,12 +573,18 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
         <span className="legend legend-score num">
           {is4h ? t.history.score4h : "Score"} <strong>{history.score[h]?.toFixed(0)}</strong>
         </span>
-        {floorLevel[h] > 0 && (
-          <span className={floorLevel[h] === 2 ? "legend legend-lth deep" : "legend legend-lth"}>
-            {floorLevel[h] === 2 ? t.history.belowMvrvLow : t.history.belowLth}
-          </span>
-        )}
-        {priceColor(h) === "var(--price-hot)" && <span className="legend legend-hot">{t.history.hot}</span>}
+        {ZONES.map((z) => (
+          <button
+            key={z}
+            type="button"
+            className={`legend legend-bands legend-toggle zone-${z}`}
+            aria-pressed={!zonesOff.has(z)}
+            title={t.catHistory.bandToggle(z === "floor" ? t.history.belowMvrvLow : t.history.hot)}
+            onClick={() => toggleZone(z)}
+          >
+            {z === "floor" ? t.history.floorZone : t.history.topZone}
+          </button>
+        ))}
         {want4h && !h4 && <span className="muted">{t.history.loading4h}</span>}
       </p>
 
@@ -562,6 +614,16 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
               <rect x={PAD_L} y={scoreTop - 6} width={plotW} height={heights.score + 12} />
             </clipPath>
           </defs>
+
+          {/* Bandas de las zonas de suelo y de techo, por detrás de todo, en el precio y el score */}
+          {chart.zoneBands
+            .filter((b) => !zonesOff.has(b.zone))
+            .map((b, k) => (
+              <g key={`z${k}`} className={`zone-band ${b.zone}`}>
+                <rect x={b.x} width={b.w} y={0} height={heights.price} clipPath={`url(#${uid}p)`} />
+                <rect x={b.x} width={b.w} y={scoreTop - 6} height={heights.score + 12} clipPath={`url(#${uid}s)`} />
+              </g>
+            ))}
 
           {chart.priceTicks.map((p, k) => (
             <g key={k}>

@@ -653,9 +653,12 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .history-card .dot-score { fill: var(--muted); }
 .history-card .legend-score::before { background: var(--muted); }
 /* El precio por debajo del coste de los tenedores de largo plazo */
-.legend-lth::before { background: var(--price); }
-.legend-lth.deep::before { background: var(--price-deep); }
-.legend-hot::before { background: var(--price-hot); }
+/* Bandas verticales de las zonas de suelo y de techo del histórico, y sus interruptores */
+.zone-band rect { stroke: none; }
+.zone-band.floor rect { fill: color-mix(in srgb, var(--price-deep) 14%, transparent); }
+.zone-band.top rect { fill: color-mix(in srgb, var(--price-hot) 14%, transparent); }
+.legend.legend-bands.zone-floor::before { background: color-mix(in srgb, var(--price-deep) 45%, transparent); }
+.legend.legend-bands.zone-top::before { background: color-mix(in srgb, var(--price-hot) 45%, transparent); }
 /* Más gruesa, para que se distinga del rojo de la zona más alta */
 .line-price.hot { stroke-width: 2.25; }
 .extreme-max { --c: var(--band-5); }
