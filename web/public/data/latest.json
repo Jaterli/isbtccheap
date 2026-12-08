@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-08T11:58:56+00:00",
+  "updated_at": "2026-12-08T22:03:06+00:00",
   "as_of": "2026-12-07",
   "price": 47682.1212,
-  "score_1d": 4.8223,
+  "score_1d": 4.8872,
   "categories": {
     "valoracion": {
       "name": "Valoración on-chain",
@@ -54,13 +54,13 @@
     },
     "liquidez": {
       "name": "Liquidez",
-      "score": 79.6201,
+      "score": 82.0842,
       "metrics": [
         {
           "id": "global_liquidity_roc",
           "name": "Liquidez global (var. 13 sem.)",
-          "value": -0.0364,
-          "score": 78.371
+          "value": -0.0401,
+          "score": 83.2991
         },
         {
           "id": "us2y_chg",
