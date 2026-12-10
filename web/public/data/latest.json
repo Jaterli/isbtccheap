@@ -1,78 +1,78 @@
 {
-  "updated_at": "2026-12-09T13:01:14+00:00",
-  "as_of": "2026-12-08",
-  "price": 47362.3273,
-  "score_1d": 4.9387,
+  "updated_at": "2026-12-10T01:04:18+00:00",
+  "as_of": "2026-12-09",
+  "price": 50439.5553,
+  "score_1d": 6.122,
   "categories": {
     "valoracion": {
       "name": "Valoración on-chain",
-      "score": 2.0306,
+      "score": 2.6124,
       "metrics": [
         {
           "id": "mvrv",
           "name": "MVRV",
           "value": 0.9201,
-          "score": 2.601
+          "score": 2.5667
         },
         {
           "id": "puell",
           "name": "Puell Multiple",
-          "value": 0.5999,
+          "value": 0.6008,
           "score": 2.7379
         },
         {
           "id": "mayer",
           "name": "Mayer Multiple (precio / MA200d)",
-          "value": 0.6728,
-          "score": 0.7529
+          "value": 0.7178,
+          "score": 2.5325
         }
       ]
     },
     "ciclo": {
       "name": "Ciclo",
-      "score": 4.6984,
+      "score": 5.2517,
       "metrics": [
         {
           "id": "halving_phase",
           "name": "Fase del ciclo de halving",
-          "value": 12.5893,
-          "score": 12.5893
+          "value": 12.6751,
+          "score": 12.6751
         },
         {
           "id": "power_law",
           "name": "Desviación de la power law",
-          "value": -0.4934,
-          "score": 0.2738
+          "value": -0.4662,
+          "score": 0.4107
         },
         {
           "id": "wma200_ratio",
           "name": "Precio / MA200 semanas",
-          "value": 0.6914,
-          "score": 1.232
+          "value": 0.7361,
+          "score": 2.6694
         }
       ]
     },
     "liquidez": {
       "name": "Liquidez",
-      "score": 84.6338,
+      "score": 88.5352,
       "metrics": [
         {
           "id": "global_liquidity_roc",
           "name": "Liquidez global (var. 13 sem.)",
-          "value": -0.0447,
-          "score": 88.3641
+          "value": -0.0508,
+          "score": 94.935
         },
         {
           "id": "us2y_chg",
           "name": "Bono 2 años EE. UU. (13 sem.)",
-          "value": 0.42,
-          "score": 80.9035
+          "value": 0.44,
+          "score": 82.1355
         }
       ]
     },
     "sentimiento": {
       "name": "Sentimiento",
-      "score": 1.8664,
+      "score": 1.8823,
       "metrics": [
         {
           "id": "fear_greed",
@@ -83,38 +83,38 @@
         {
           "id": "sth_sopr",
           "name": "SOPR de corto plazo (7 d)",
-          "value": 0.9704,
+          "value": 0.9694,
           "score": 0.0684
         },
         {
           "id": "etf_flows",
           "name": "Flujos de ETF al contado (20 sesiones)",
           "value": -100726.6894,
-          "score": 0.5309
+          "score": 0.5786
         }
       ]
     },
     "tecnico": {
       "name": "Técnico",
-      "score": 5.3659,
+      "score": 15.3299,
       "metrics": [
         {
           "id": "rsi_14",
           "name": "RSI 14",
-          "value": 25.9678,
-          "score": 0.0
+          "value": 34.8321,
+          "score": 12.0803
         },
         {
           "id": "bollinger",
           "name": "Bollinger %B (20, 2)",
-          "value": 14.7227,
-          "score": 14.7227
+          "value": 29.2845,
+          "score": 29.2845
         },
         {
           "id": "ma200_ratio",
           "name": "Precio / MA200 (percentil)",
-          "value": 0.6728,
-          "score": 1.375
+          "value": 0.7178,
+          "score": 4.625
         }
       ]
     }
