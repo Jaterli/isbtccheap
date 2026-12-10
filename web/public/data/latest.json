@@ -1,24 +1,24 @@
 {
-  "updated_at": "2026-12-10T01:04:18+00:00",
+  "updated_at": "2026-12-10T15:31:41+00:00",
   "as_of": "2026-12-09",
   "price": 50439.5553,
-  "score_1d": 6.122,
+  "score_1d": 6.2941,
   "categories": {
     "valoracion": {
       "name": "Valoración on-chain",
-      "score": 2.6124,
+      "score": 3.1485,
       "metrics": [
         {
           "id": "mvrv",
           "name": "MVRV",
-          "value": 0.9201,
-          "score": 2.5667
+          "value": 0.9819,
+          "score": 2.7379
         },
         {
           "id": "puell",
           "name": "Puell Multiple",
-          "value": 0.6008,
-          "score": 2.7379
+          "value": 0.6302,
+          "score": 4.1752
         },
         {
           "id": "mayer",
@@ -72,7 +72,7 @@
     },
     "sentimiento": {
       "name": "Sentimiento",
-      "score": 1.8823,
+      "score": 2.1716,
       "metrics": [
         {
           "id": "fear_greed",
@@ -89,8 +89,8 @@
         {
           "id": "etf_flows",
           "name": "Flujos de ETF al contado (20 sesiones)",
-          "value": -100726.6894,
-          "score": 0.5786
+          "value": -84409.6432,
+          "score": 1.4465
         }
       ]
     },
@@ -179,7 +179,9 @@
       "label": "Muy caro"
     }
   ],
-  "missing_sources": [],
+  "missing_sources": [
+    "sth_realized_price"
+  ],
   "attribution": [
     {
       "name": "Coin Metrics Community",
@@ -207,7 +209,7 @@
       "url": "https://www.binance.com/"
     },
     {
-      "name": "The Commoner Bitcoin ETF Tracker by TFTC (tftc.io/bitcoin-etf-flows), data through 2026-12-07",
+      "name": "The Commoner Bitcoin ETF Tracker by TFTC (tftc.io/bitcoin-etf-flows), data through 2026-12-09",
       "url": "https://www.tftc.io/bitcoin-etf-flows",
       "license": "CC BY 4.0"
     }
