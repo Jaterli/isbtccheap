@@ -83,7 +83,7 @@ export const en: Messages = {
     rest: "BTC's price against its long-term levels: realized price, 200-week moving average and the power law trend.",
     card: "Price and valuation levels",
     info: [
-      "**Realized price**: the average price at which the bitcoins in circulation last moved, an approximation of what their owners paid on average (price / MVRV, from Coin Metrics). **Short-term holder realized price**: the same for coins younger than 150 days only, the average cost of recent buyers (from Bitview). Below it, recent buyers are at a loss, and price tends to stall when it returns to it. **Short-term holder realized −2σ**: two standard deviations below, using the volatility of the previous 2 years; since 2013 price only fell below it near bottoms (January 2015, March 2020, June 2022, February 2026), though sometimes with another 20% drop before turning. **Long-term holder realized price**: the average cost of coins older than about 155 days, that of patient holders (from Bitview); price only fell below it in the big bear markets (2011, 2015, 2018 and 2022; in 2020 it did not reach it), with another 17-39% drop before the bottom and always higher a year later. **MVRV −1σ**: the realized price times the average MVRV minus one standard deviation, using all history since 2011 up to the previous day; price only fell below it at cycle bottoms (2014-2015, late 2018, March 2020, 2022 and December 2026) and was always higher a year later, though except in 2020 it fell another 26-33% before the bottom. **200-week moving average**: the average price over the last four years, roughly one cycle.",
+      "**Realized price**: the average price at which the bitcoins in circulation last moved, an approximation of what their owners paid on average (price / MVRV, from Coin Metrics). **Short-term holder realized price**: the same for coins younger than 150 days only, the average cost of recent buyers (from Bitview). Below it, recent buyers are at a loss, and price tends to stall when it returns to it. **Short-term holder realized −2σ**: two standard deviations below, using the volatility of the previous 2 years; since 2013 price only fell below it near bottoms (January 2015, March 2020, June 2022, February 2026), though sometimes with another 20% drop before turning. **Long-term holder realized price**: the average cost of coins older than about 155 days, that of patient holders (from Bitview); price only fell below it in the big bear markets (2011, 2015, 2018 and 2022; in 2020 it did not reach it), with another 17-39% drop before the bottom and always higher a year later. **MVRV −1σ**: the realized price times the average MVRV minus one standard deviation, using all history since 2011 up to the previous day; price only closed below it at cycle bottoms (2014-2015, late 2018, 2022 and December 2026; in March 2020 the wick broke it and the close was right at the line, just above or below depending on the source), and from the first close below it still fell another 16-46% to the low; a year later it was higher in 2018 and 2022, but not in 2014. **200-week moving average**: the average price over the last four years, roughly one cycle.",
       "**Power law**: the straight line that best fits the price on a logarithmic scale against the days since the genesis block. The shaded corridor contains 95% of days since 2013. The scale is logarithmic and the last day uses the current price.",
     ],
     current: (price: ReactNode, vsRealized: ReactNode, vsWma: ReactNode, vsTrend: ReactNode, zone: string) => (
@@ -515,16 +515,24 @@ export const en: Messages = {
         "It is the signal that has best marked bottoms: 3 out of 4 of these days were in the bottom area (August 2024, April 2025, February 2026), though not always on the day itself, and the decline can continue a little.",
     },
     capitulationLink: "See capitulation",
-    mvrvTitle: "Cycle bottom zone (MVRV −1σ)",
-    mvrvNow: (price: string, band: string, since: string): string =>
-      `BTC (${price}) has been below the MVRV −1σ band (${band}) since ${since}.`,
-    mvrvBack: (band: string, since: string): string =>
-      `BTC is back above the MVRV −1σ band (${band}), below which it had been since ${since}; at previous bottoms it went in and out several times.`,
-    mvrvHistory:
-      "In the 4 previous cycles it only happened in bottom zones, and a year later price was always higher; but except in 2020 it fell another 26-33% before the bottom, and 90 days later it was usually still lower.",
-    mvrvNext: (lth: string, dist: string): string => `The next level is the long-term holders' cost, ${lth} (${dist}).`,
-    mvrvDeep: (lth: string): string =>
-      `It is also below the long-term holders' cost (${lth}), which only happened in the deepest bear markets: 2011, 2015, 2018 and 2022.`,
+    floorTitle: "Possible cycle bottom zone",
+    floorTitleBoth: "Cycle bottom zone: MVRV −1σ and long-term holder cost lost",
+    floorOne: (which: "band" | "lth", price: string, level: string, since: string): string =>
+      `BTC (${price}) is below ${which === "band" ? "the MVRV −1σ band" : "the long-term holders' cost"} (${level}); in the zone since ${since}.`,
+    floorMissing: (which: "band" | "lth", level: string, dist: string): string =>
+      `Still above ${which === "band" ? "the MVRV −1σ band" : "the long-term holders' cost"}, at ${level} (${dist}).`,
+    floorBoth: (price: string, band: string, lth: string, since: string): string =>
+      `BTC (${price}) is below the MVRV −1σ band (${band}) and the long-term holders' cost (${lth}); in the zone since ${since}.`,
+    floorBack: (since: string): string =>
+      `BTC is back above the MVRV −1σ band and the long-term holders' cost, below one of which it had been since ${since}; at previous bottoms it went in and out several times.`,
+    floorWick: (which: "band" | "lth", at: string): string =>
+      `The wick touched ${which === "band" ? "the MVRV −1σ band" : "the long-term holders' cost"} on ${at} without closing below: context, not the signal (wicks tend to come early).`,
+    floorHistory:
+      "Since 2012, each of the two levels came first in some cycle, and the cycle low came with both lost (2015, 2018 and 2022). A zone warning, not a call on the low.",
+    floorHistoryBand:
+      "Since 2012, losing only the MVRV −1σ band (October 2014 and June 2022) was the earliest signal: 90 days later price was usually lower, with another 24% median drop before the bottom. Cycle lows came with both levels lost.",
+    floorHistoryBoth:
+      "Since 2012, with both lost (2015, 2018 and 2022), 180 days later price was up on 93% of days (median +57%) and the later drawdown was the smallest (median −7%, worst −36%); in 2022 the zone lasted almost 5 months. A zone warning, not a call on the low.",
     mvrvLink: "See valuation bands",
     momentumTitle: { up: (tf: string): string => `Strong bullish momentum on ${tf}`, down: (tf: string): string => `Strong bearish momentum on ${tf}` },
     momentumText: {
@@ -848,7 +856,7 @@ export const en: Messages = {
     infoLabel: "the history",
     infoTitle: "History",
     info1: "Top: Bitcoin's price on a log scale; bottom: the daily score. The green and red bands mark the very cheap (≤20) and very expensive (≥80) zones.",
-    info2: "Each day is calculated only with the data available up to that day, so the history shows what the score would have read at the time. The high and low of the visible range are marked. The price line's color is the zone of the score at each point, with the same ranges as the score card. It turns blue when price is below the long-term holder realized price (their average cost), which has historically marked bottom zones, and dark blue if it is also below the MVRV −1σ band while that band sits below the long-term holder cost: in the 2015, 2018 and 2022 bear markets it marked a somewhat deeper bottom. A deeper red with the 7-day score average over 87, adjusted for volatility: as volatility falls from one cycle to the next and tops come with lower scores, 10 × ln(0.8 / volatility of the previous 4 years) points are added (about +5 today, −4 in 2013). Also when price later tops the high it set in this color, even if the score is no longer as high (at tops price usually makes another high with the same or a lower score), until the score drops below 30.",
+    info2: "Each day is calculated only with the data available up to that day, so the history shows what the score would have read at the time. The high and low of the visible range are marked. The price line's color is the zone of the score at each point, with the same ranges as the score card. It turns blue when price is below one of the two levels that have marked bottom zones: the long-term holder realized price (their average cost) or the MVRV −1σ band; dark blue when below both, as at the 2015, 2018 and 2022 cycle lows. A deeper red with the 7-day score average over 87, adjusted for volatility: as volatility falls from one cycle to the next and tops come with lower scores, 10 × ln(0.8 / volatility of the previous 4 years) points are added (about +5 today, −4 in 2013). Also when price later tops the high it set in this color, even if the score is no longer as high (at tops price usually makes another high with the same or a lower score), until the score drops below 30.",
     ranges: { "6m": "6M", "1y": "1Y", "4y": "4Y", all: "All" },
     rangeAria: "History range",
     zoomOut: "Zoom out",

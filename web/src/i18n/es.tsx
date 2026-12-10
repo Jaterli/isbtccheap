@@ -90,7 +90,7 @@ export const es = {
     rest: "El precio de BTC frente a sus niveles de largo plazo: precio realizado, media de 200 semanas y la tendencia de la power law.",
     card: "Precio y niveles de valoración",
     info: [
-      "**Precio realizado**: el precio medio al que se movieron por última vez los bitcoins en circulación, una aproximación a lo que pagaron de media sus dueños (precio / MVRV, de Coin Metrics). **Precio realizado de corto plazo**: lo mismo solo para las monedas de menos de 150 días, el coste medio de los compradores recientes (de Bitview). Por debajo de él, los que compraron hace poco pierden dinero, y al volver a él el precio suele frenarse. **Realizado de corto plazo −2σ**: dos desviaciones típicas por debajo, con la volatilidad de los 2 años anteriores; desde 2013 el precio solo bajó de ahí cerca de los suelos (enero de 2015, marzo de 2020, junio de 2022, febrero de 2026), aunque a veces con otro 20 % de caída antes de girar. **Precio realizado de largo plazo**: el coste medio de las monedas de más de unos 155 días, el de los tenedores pacientes (de Bitview); el precio solo bajó de él en los grandes mercados bajistas (2011, 2015, 2018 y 2022; en 2020 no llegó), con otro 17-39 % de caída antes del suelo y siempre más arriba un año después. **MVRV −1σ**: el precio realizado multiplicado por la media del MVRV menos una desviación típica, con todo el histórico desde 2011 hasta el día anterior; el precio solo bajó de ella en los suelos de ciclo (2014-2015, finales de 2018, marzo de 2020, 2022 y diciembre de 2026) y un año después siempre estaba más arriba, aunque salvo en 2020 cayó otro 26-33 % antes del suelo. **Media de 200 semanas**: la media del precio de los últimos cuatro años, aproximadamente un ciclo.",
+      "**Precio realizado**: el precio medio al que se movieron por última vez los bitcoins en circulación, una aproximación a lo que pagaron de media sus dueños (precio / MVRV, de Coin Metrics). **Precio realizado de corto plazo**: lo mismo solo para las monedas de menos de 150 días, el coste medio de los compradores recientes (de Bitview). Por debajo de él, los que compraron hace poco pierden dinero, y al volver a él el precio suele frenarse. **Realizado de corto plazo −2σ**: dos desviaciones típicas por debajo, con la volatilidad de los 2 años anteriores; desde 2013 el precio solo bajó de ahí cerca de los suelos (enero de 2015, marzo de 2020, junio de 2022, febrero de 2026), aunque a veces con otro 20 % de caída antes de girar. **Precio realizado de largo plazo**: el coste medio de las monedas de más de unos 155 días, el de los tenedores pacientes (de Bitview); el precio solo bajó de él en los grandes mercados bajistas (2011, 2015, 2018 y 2022; en 2020 no llegó), con otro 17-39 % de caída antes del suelo y siempre más arriba un año después. **MVRV −1σ**: el precio realizado multiplicado por la media del MVRV menos una desviación típica, con todo el histórico desde 2011 hasta el día anterior; el precio solo cerró por debajo de ella en los suelos de ciclo (2014-2015, finales de 2018, 2022 y diciembre de 2026; en marzo de 2020 la perforó con la mecha y cerró en el límite, según la fuente justo por encima o por debajo), y desde el primer cierre por debajo aún cayó otro 16-46 % hasta el mínimo; un año después estaba más arriba en 2018 y 2022, pero no en 2014. **Media de 200 semanas**: la media del precio de los últimos cuatro años, aproximadamente un ciclo.",
       "**Power law**: la recta que mejor se ajusta al precio en escala logarítmica frente a los días desde el bloque génesis. El corredor sombreado contiene el 95 % de los días desde 2013. La escala es logarítmica y el último día usa el precio actual.",
     ],
     current: (price: ReactNode, vsRealized: ReactNode, vsWma: ReactNode, vsTrend: ReactNode, zone: string) => (
@@ -539,18 +539,25 @@ export const es = {
         "Es la señal que mejor ha marcado los suelos: 3 de cada 4 de estos días estuvieron en la zona del suelo (agosto de 2024, abril de 2025, febrero de 2026), aunque no siempre el mismo día y la caída puede seguir un poco.",
     },
     capitulationLink: "Ver capitulación",
-    // Precio por debajo de la banda de −1σ del MVRV (lib/mvrvBand.ts): zona de suelo de ciclo, a un año vista
-    mvrvTitle: "Zona de suelo de ciclo (MVRV −1σ)",
-    mvrvNow: (price: string, band: string, since: string): string =>
-      `BTC (${price}) está por debajo de la banda de −1σ del MVRV (${band}) desde el ${since}.`,
-    mvrvBack: (band: string, since: string): string =>
-      `BTC ha vuelto por encima de la banda de −1σ del MVRV (${band}), por debajo de la cual estuvo desde el ${since}; en los suelos anteriores entró y salió varias veces.`,
-    mvrvHistory:
-      "En los 4 ciclos anteriores solo ocurrió en zona de suelo y un año después el precio siempre estaba más arriba; pero salvo en 2020 cayó otro 26-33 % antes del suelo, y a 90 días solía seguir por debajo.",
-    // Segundo nivel: el precio realizado de largo plazo, como siguiente nivel o ya perdido
-    mvrvNext: (lth: string, dist: string): string => `El siguiente nivel es el coste de los tenedores de largo plazo, ${lth} (${dist}).`,
-    mvrvDeep: (lth: string): string =>
-      `Y también por debajo del coste de los tenedores de largo plazo (${lth}), algo que solo pasó en los bajistas más profundos: 2011, 2015, 2018 y 2022.`,
+    // Zona de suelo de ciclo (lib/mvrvBand.ts): por debajo del MVRV −1σ o del coste de largo plazo; más fuerte con los dos
+    floorTitle: "Posible zona de suelo de ciclo",
+    floorTitleBoth: "Zona de suelo de ciclo: MVRV −1σ y coste de largo plazo perdidos",
+    floorOne: (which: "band" | "lth", price: string, level: string, since: string): string =>
+      `BTC (${price}) está por debajo de ${which === "band" ? "la banda de −1σ del MVRV" : "el coste de los tenedores de largo plazo"} (${level}); en la zona desde el ${since}.`,
+    floorMissing: (which: "band" | "lth", level: string, dist: string): string =>
+      `Falta ${which === "band" ? "la banda de −1σ del MVRV" : "el coste de los tenedores de largo plazo"}, en ${level} (${dist}).`,
+    floorBoth: (price: string, band: string, lth: string, since: string): string =>
+      `BTC (${price}) está por debajo de la banda de −1σ del MVRV (${band}) y del coste de los tenedores de largo plazo (${lth}); en la zona desde el ${since}.`,
+    floorBack: (since: string): string =>
+      `BTC ha vuelto por encima de la banda de −1σ del MVRV y del coste de largo plazo, por debajo de alguno de los cuales estuvo desde el ${since}; en los suelos anteriores entró y salió varias veces.`,
+    floorWick: (which: "band" | "lth", at: string): string =>
+      `${which === "band" ? "La banda de −1σ del MVRV" : "El coste de largo plazo"} la tocó con la mecha el ${at}, sin cerrar por debajo: un dato, no la señal (con mecha, la zona suele llegar antes).`,
+    floorHistory:
+      "Desde 2012, cada uno de los dos niveles llegó primero en algún ciclo, y el mínimo del ciclo cayó con los dos perdidos (2015, 2018 y 2022). Un aviso de zona, no del mínimo.",
+    floorHistoryBand:
+      "Desde 2012, perder solo la banda de −1σ del MVRV (octubre de 2014 y junio de 2022) fue la señal más temprana: a 90 días el precio solía estar más abajo, con otro 24 % de caída mediana antes del suelo. Los mínimos de ciclo cayeron con los dos niveles perdidos.",
+    floorHistoryBoth:
+      "Desde 2012, con los dos perdidos (2015, 2018 y 2022), a 180 días el precio subió en el 93 % de los días (mediana +57 %) y la caída posterior fue la menor (mediana −7 %, peor −36 %); en 2022 la zona duró casi 5 meses. Un aviso de zona, no del mínimo.",
     mvrvLink: "Ver bandas de valoración",
     momentumTitle: { up: (tf: string): string => `Impulso alcista fuerte en ${tf}`, down: (tf: string): string => `Impulso bajista fuerte en ${tf}` },
     momentumText: {
@@ -885,7 +892,7 @@ export const es = {
     infoLabel: "el histórico",
     infoTitle: "Histórico",
     info1: "Arriba, el precio de Bitcoin en escala logarítmica; abajo, el score diario. Las franjas verde y roja marcan las zonas de muy barato (≤20) y muy caro (≥80).",
-    info2: "Cada día se calcula solo con los datos disponibles hasta ese día, así que el histórico refleja lo que el score habría marcado en su momento. Se señalan el máximo y el mínimo del tramo visible. El color de la línea del precio es la zona del score de cada punto, con los mismos rangos que la tarjeta del score. En azul, cuando el precio está por debajo del precio realizado de largo plazo (el coste medio de los tenedores de largo plazo), que históricamente ha marcado zonas de suelo, y en azul oscuro si además está por debajo de la banda de −1σ del MVRV y esta queda por debajo del coste de largo plazo: en los mercados bajistas de 2015, 2018 y 2022 marcó un suelo algo más profundo. En un rojo más intenso, con la media de 7 días del score por encima de 87, ajustada por volatilidad: como la volatilidad baja de un ciclo a otro y los techos llegan con scores más bajos, se suman 10 × ln(0,8 / volatilidad de los 4 años anteriores) puntos (unos +5 hoy, −4 en 2013). También cuando, después, el precio supera el máximo que marcó en este color, aunque el score ya no esté tan alto (en los techos el precio suele hacer otro máximo con el score igual o más bajo), hasta que el score baja de 30.",
+    info2: "Cada día se calcula solo con los datos disponibles hasta ese día, así que el histórico refleja lo que el score habría marcado en su momento. Se señalan el máximo y el mínimo del tramo visible. El color de la línea del precio es la zona del score de cada punto, con los mismos rangos que la tarjeta del score. En azul, cuando el precio está por debajo de uno de los dos niveles que han marcado zonas de suelo: el precio realizado de largo plazo (el coste medio de los tenedores de largo plazo) o la banda de −1σ del MVRV; en azul oscuro, por debajo de los dos, como en los mínimos de ciclo de 2015, 2018 y 2022. En un rojo más intenso, con la media de 7 días del score por encima de 87, ajustada por volatilidad: como la volatilidad baja de un ciclo a otro y los techos llegan con scores más bajos, se suman 10 × ln(0,8 / volatilidad de los 4 años anteriores) puntos (unos +5 hoy, −4 en 2013). También cuando, después, el precio supera el máximo que marcó en este color, aunque el score ya no esté tan alto (en los techos el precio suele hacer otro máximo con el score igual o más bajo), hasta que el score baja de 30.",
     ranges: { "6m": "6M", "1y": "1A", "4y": "4A", all: "Todo" } as Record<string, string>,
     rangeAria: "Rango del histórico",
     zoomOut: "Alejar",

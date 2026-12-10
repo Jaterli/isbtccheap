@@ -31,8 +31,7 @@ const HEIGHTS_KEY = "isbtccheap:chart-heights";
 const SMOOTH_DAYS = 7;
 
 type Floors = Map<string, { lth: number; mvrvLow: number | null }>;
-/** 0: precio por encima del coste de largo plazo; 1: por debajo; 2: además, por debajo del MVRV −1σ cuando este está
- * por debajo del coste de largo plazo (el suelo más profundo de los mercados bajistas) */
+/** Cuántos de los dos niveles de suelo (coste de largo plazo y MVRV −1σ) están por debajo del precio: 0, uno o los dos */
 type FloorLevel = 0 | 1 | 2;
 
 /** Precio realizado de largo plazo y banda de −1σ del MVRV por día (AAAA-MM-DD) */
@@ -242,8 +241,8 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
   const v0 = Math.ceil(view.start);
   const v1 = Math.floor(view.end);
 
-  // El precio por debajo del coste de los tenedores de largo plazo (zona de suelos de ciclo) se pinta en azul, y en azul
-  // oscuro si además está por debajo del MVRV −1σ y este por debajo del coste de largo plazo. En velas de 4 h se usa el
+  // El precio por debajo de uno de los dos niveles de suelo (el coste de los tenedores de largo plazo o el MVRV −1σ) se
+  // pinta en azul, y en azul oscuro por debajo de los dos (como la alerta, lib/mvrvBand.ts). En velas de 4 h se usa el
   // dato del día de la vela
   const [floors, setFloors] = useState<Floors | null>(null);
   useEffect(() => {
@@ -254,8 +253,8 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
       history.dates.map((d, i): FloorLevel => {
         const f = floors?.get(d.slice(0, 10));
         const p = history.price[i];
-        if (!f || p >= f.lth) return 0;
-        return f.mvrvLow !== null && f.mvrvLow < f.lth && p < f.mvrvLow ? 2 : 1;
+        if (!f) return 0;
+        return (Number(p < f.lth) + Number(f.mvrvLow !== null && p < f.mvrvLow)) as FloorLevel;
       }),
     [history, floors],
   );

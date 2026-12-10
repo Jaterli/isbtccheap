@@ -41,8 +41,10 @@ PL_BAND_PCT = (2.5, 97.5)
 STH_SIGMA_DAYS = 730
 # Banda de −1σ del MVRV (MVRV Extreme Deviation Pricing Bands): precio realizado × (media − σ del MVRV), con la media y la σ
 # de todos los días anteriores desde 2011 (sin mirar al futuro; Glassnode usa todo el histórico). Backtest de diciembre de
-# 2026: el precio solo bajó de ella en los suelos de ciclo (2014-2015, nov-2018, mar-2020, jun-2022 y dic-2026), siempre
-# con el precio por encima un año después, aunque salvo en 2020 con otro 26-33 % de caída antes del suelo
+# 2026, con cierres diarios: el precio solo cerró por debajo en los suelos de ciclo (2014-2015, nov-2018, jun-2022 y
+# dic-2026; en mar-2020 la perforó con la mecha y cerró en el límite: un 2 % por encima con este precio, justo por debajo
+# con el cierre de Bitstamp), con otro 16-46 % de caída hasta el mínimo desde el primer cierre por
+# debajo; un año después, más arriba en 2018 y 2022, no en 2014 (−25 %)
 MVRV_SIGMA_FROM = "2011-01-01"
 MVRV_SIGMA_MIN_DAYS = 365
 

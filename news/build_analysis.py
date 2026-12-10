@@ -423,9 +423,10 @@ VALUATION_LEVELS = (
     ("realized_price", "realized",
      "Coste medio de todo el mercado (precio / MVRV). Perforado en los suelos de 2015, 2018-2019, 2020 y 2022."),
     ("mvrv_minus_1sigma", "mvrv_low",
-     "Banda de −1σ del MVRV (media y σ del MVRV desde 2011 hasta el día anterior). Solo se perforó en suelos de ciclo "
-     "(2014-2015, 2018, 2020, 2022); un año después el precio siempre estaba más arriba, pero salvo en 2020 cayó otro "
-     "26-33 % antes del suelo y a 90 días solía seguir por debajo."),
+     "Banda de −1σ del MVRV (media y σ del MVRV desde 2011 hasta el día anterior). Solo se cerró por debajo en suelos de "
+     "ciclo (2014-2015, 2018, 2022; en 2020 la perforó con la mecha y cerró en el límite); desde el primer cierre por "
+     "debajo cayó otro "
+     "16-46 % hasta el mínimo, y un año después estaba más arriba en 2018 y 2022, no en 2014."),
     ("lth_realized_price", "lth_realized",
      "Coste de los tenedores de largo plazo (monedas de más de ~155 días). Solo se perforó en los grandes bajistas (2011, "
      "2015, 2018, 2022; en 2020 no se alcanzó), con otro 17-39 % de caída antes del suelo; un año después, siempre más arriba."),

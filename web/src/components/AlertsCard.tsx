@@ -130,23 +130,32 @@ export function AlertsCard({ rsi, tf, live }: Props) {
       link: tx.capitulationLink,
     });
   }
-  // Zona de suelo de ciclo: por debajo de la banda de −1σ del MVRV, o hace menos de 30 días (lib/mvrvBand.ts)
+  // Zona de suelo de ciclo: por debajo del MVRV −1σ o del coste de largo plazo, o hace menos de 30 días; más fuerte con
+  // los dos (lib/mvrvBand.ts)
   if (mvrv) {
     const money = (v: number) => (lang === "es" ? `${num(v, 0)} $` : `$${num(v, 0)}`);
     const since = new Date(mvrv.since).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+    const dist = (level: number) => t.percent(num((level / mvrv.price - 1) * 100, 0).replace("-", "−"));
+    const both = mvrv.belowBand && mvrv.belowLth;
+    let text: string;
+    if (both) text = tx.floorBoth(money(mvrv.price), money(mvrv.band!), money(mvrv.lth!), since);
+    else if (mvrv.belowBand || mvrv.belowLth) {
+      const missing = mvrv.belowBand ? mvrv.lth : mvrv.band;
+      text = `${tx.floorOne(mvrv.belowBand ? "band" : "lth", money(mvrv.price), money(mvrv.belowBand ? mvrv.band! : mvrv.lth!), since)}${
+        missing === null ? "" : ` ${tx.floorMissing(mvrv.belowBand ? "lth" : "band", money(missing), dist(missing))}`
+      }`;
+    } else text = tx.floorBack(since);
+    // Toques con mecha de un nivel que no está perdido: solo como dato
+    const day = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+    if (mvrv.wickBand !== null) text += ` ${tx.floorWick("band", day(mvrv.wickBand))}`;
+    if (mvrv.wickLth !== null) text += ` ${tx.floorWick("lth", day(mvrv.wickLth))}`;
     alerts.push({
       id: "mvrv-band",
       icon: <span className="alert-dot" />,
-      // Más intenso si además está por debajo del coste de largo plazo (un bajista más hondo)
-      tone: mvrv.belowLth ? "mvrv-band deep" : "mvrv-band",
-      title: tx.mvrvTitle,
-      text: `${mvrv.below ? tx.mvrvNow(money(mvrv.price), money(mvrv.band), since) : tx.mvrvBack(money(mvrv.band), since)} ${
-        mvrv.lth === null
-          ? ""
-          : mvrv.belowLth
-            ? `${tx.mvrvDeep(money(mvrv.lth))} `
-            : `${tx.mvrvNext(money(mvrv.lth), t.percent(num((mvrv.lth / mvrv.price - 1) * 100, 0).replace("-", "−")))} `
-      }${tx.mvrvHistory}`,
+      // Más intenso con los dos niveles perdidos
+      tone: both ? "mvrv-band deep" : "mvrv-band",
+      title: both ? tx.floorTitleBoth : tx.floorTitle,
+      text: `${text} ${both ? tx.floorHistoryBoth : mvrv.belowBand && !mvrv.belowLth ? tx.floorHistoryBand : tx.floorHistory}`,
       href: `${PAGE_PATH.valuation[lang]}#bandas`,
       link: tx.mvrvLink,
     });
