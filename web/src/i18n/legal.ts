@@ -20,8 +20,8 @@ export interface LegalText {
   sections: LegalSection[];
 }
 
-const OWNER = "Jaime Terciado Lirola";
-const EMAIL = "jaime.terciado@gmail.com";
+const OWNER = "Jaime Terciado";
+const EMAIL = "jaterli.dev@gmail.com";
 const MAIL = `[${EMAIL}](mailto:${EMAIL})`;
 /** Cambia al modificar cualquiera de los textos */
 const UPDATED = { es: "31 de octubre de 2026", en: "October 31, 2026" };
