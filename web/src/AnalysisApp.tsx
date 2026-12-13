@@ -9,7 +9,7 @@ import { AnalysisHistory } from "./components/AnalysisHistory";
 import { lang, locale, t } from "./i18n";
 import { SEO_ANALYSIS } from "./i18n/seo";
 import { ANALYSIS_URL, type Analysis, type ChartTf, TREND_URL, type Trend } from "./lib/analysis";
-import { madridToLocal, type LocalTime } from "./lib/localTime";
+import { madridToLocal, nextMadridSlot, type LocalTime } from "./lib/localTime";
 import { fetchCandles } from "./lib/binance";
 import { usd } from "./lib/chart";
 import type { Candle } from "./types";
@@ -144,7 +144,11 @@ export function AnalysisApp() {
         {analysis && (
           <p className="muted small an-updated">
             {tx.updated(new Date(analysis.generated_at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }), usd(analysis.price))}
-            {analysis.trigger && analysis.trigger !== "scheduled" && ` ${tx.early[analysis.trigger]}`}
+            {analysis.trigger && analysis.trigger !== "scheduled" && ` ${tx.early[analysis.trigger]}`}{" "}
+            {/* El calendario de news/build_analysis.py: lunes, miércoles y viernes a las 12:00 de Madrid */}
+            {tx.nextScheduled(
+              new Date(nextMadridSlot([1, 3, 5], 12)).toLocaleString(locale, { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+            )}
           </p>
         )}
 
@@ -328,11 +332,11 @@ export function AnalysisApp() {
         </section>
       )}
 
+      {/* Cada análisis publicado, de corto plazo y semanal, con el resultado de sus escenarios (analysis_history.json) */}
+      <AnalysisHistory />
+
       {/* Escenarios hasta fin de año (scenarios.json): a más largo plazo, como la tendencia de fondo */}
       <ScenariosCard />
-
-      {/* Cada análisis publicado, diario y semanal, con el resultado de sus escenarios (analysis_history.json) */}
-      <AnalysisHistory />
 
       <section className="card faq">
         <h2>{seo.sections[0].h}</h2>

@@ -52,3 +52,19 @@ export function utcToLocal(hour: number, minute = 0): LocalTime {
   const day = dayIn(Date.now(), "UTC");
   return toLocal(day + (hour * 60 + minute) * 60_000, day);
 }
+
+/**
+ * El próximo instante (ms) de un horario fijo de Madrid: los días de la semana dados (0 domingo … 6 sábado) a esa hora.
+ * Para el próximo análisis programado (news/build_analysis.py SCHEDULE_DAYS: lunes, miércoles y viernes a las 12:00).
+ */
+export function nextMadridSlot(weekdays: number[], madridHour: number, from = Date.now()): number {
+  const today = dayIn(from, "Europe/Madrid");
+  for (let k = 0; k < 8; k++) {
+    const day = today + k * DAY;
+    if (!weekdays.includes(new Date(day).getUTCDay())) continue;
+    const wall = day + madridHour * 3_600_000;
+    const instant = wall - madridOffset(wall - 2 * 3_600_000);
+    if (instant > from) return instant;
+  }
+  return from;
+}

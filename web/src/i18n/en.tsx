@@ -396,6 +396,7 @@ export const en: Messages = {
     trendTargetReached: (level: string) => `the price reached ${level}, the previous review's target, which brought it forward`,
     nextHours: "Next hours:",
     untilNext: "Until the next analysis:",
+    nextScheduled: (when: string) => `Next scheduled analysis: ${when} (local time).`,
     early: { target: "Analysis brought forward: price touched the previous one's target.", invalidation: "Analysis brought forward: price touched the previous one's invalidation." },
     nextDays: "1-2 days:",
     points: "Key points",

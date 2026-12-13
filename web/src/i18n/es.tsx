@@ -412,6 +412,7 @@ export const es = {
     trendTargetReached: (level: string) => `el precio alcanzó ${level}, el objetivo de la revisión anterior, y la adelantó`,
     nextHours: "Próximas horas:",
     untilNext: "Hasta el próximo análisis:",
+    nextScheduled: (when: string) => `Próximo análisis programado: ${when} (hora local).`,
     early: { target: "Análisis adelantado: el precio tocó el objetivo del anterior.", invalidation: "Análisis adelantado: el precio tocó la invalidación del anterior." },
     nextDays: "1-2 días:",
     points: "Claves",
