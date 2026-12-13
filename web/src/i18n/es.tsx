@@ -361,6 +361,38 @@ export const es = {
     trendReviewed: (day: string, early: string | null, at: string) =>
       early ? `Revisión anticipada del ${day}: ${early}.` : `Se revisa cada lunes a las ${at} (hora local); última revisión: ${day}.`,
     trendTitle: "Tendencia de fondo",
+    // Histórico de los análisis con sus resultados (components/AnalysisHistory.tsx, news/build_history.py)
+    history: {
+      title: "Histórico de aciertos",
+      infoLabel: "Cómo se mide",
+      info1:
+        "Cada análisis publicado, con el resultado de sus escenarios medido con las velas de 1 h de Binance. Acierta si el precio toca el objetivo antes que la invalidación; falla si toca antes la invalidación; dudoso si toca los dos en la misma vela de 1 h; sin resolver si no toca ninguno en su plazo (las próximas horas, en sus horas; 1-2 días, en 48 h). Un lateral acierta si no toca la invalidación.",
+      info2:
+        "Semanal: el escenario de 2-4 semanas acierta si el precio toca el objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del otro lado. El alternativo solo se mira por si toca su objetivo.",
+      info3:
+        "El azar es el acierto que tendría un precio moviéndose al azar con esas distancias: un objetivo cerca y una invalidación lejos aciertan a menudo sin saber nada. El análisis solo aporta si supera al azar. Se muestran todos, también los fallos.",
+      kindAria: "Análisis diario o semanal",
+      kinds: { daily: "Diario", weekly: "Semanal" },
+      hours: "Próximas horas",
+      days: "1-2 días",
+      weeks: "2-4 semanas",
+      cols: { date: "Publicado", price: "Precio", review: "Niveles de revisión", alternative: "Alternativo" },
+      results: { acierta: "Acierta", falla: "Falla", dudoso: "Dudoso", "sin resolver": "Sin resolver", pendiente: "Pendiente" },
+      touched: "Tocó",
+      notTouched: "No tocó",
+      resolvedAt: (at: string) => `Resuelto en la vela de 1 h de las ${at}`,
+      rate: (hit: number, resolved: number, pct: string) => `${hit} de ${resolved} resueltos (${pct})`,
+      noneResolved: "Aún sin resueltos",
+      chance: (pct: string) => `azar ${pct}`,
+      rest: (unresolved: number, doubtful: number, pending: number) =>
+        [unresolved && `${unresolved} sin resolver`, doubtful && `${doubtful} dudosos`, pending && `${pending} pendientes`].filter(Boolean).join(" · "),
+      few: "Pocos casos: el porcentaje aún dice poco",
+      inval: "inval.",
+      rangeMove: (lo: string, hi: string) => `Lateral entre ${lo} y ${hi}`,
+      showText: "Ver texto",
+      more: (n: number) => `Ver ${n} más`,
+      note: (at: string) => `Actualizado el ${at}. Los textos se guardan desde el 13/12/2026; los análisis anteriores salen sin texto.`,
+    },
     trendDirection: { alcista: "Alcista", bajista: "Bajista", lateral: "Lateral" },
     trendReviewAbove: (p: string) => `Revisar si cierra por encima de ${p}`,
     trendReviewBelow: (p: string) => `Revisar si cierra por debajo de ${p}`,

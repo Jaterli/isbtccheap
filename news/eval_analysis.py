@@ -79,8 +79,9 @@ def candles(since_ms: int) -> list[tuple[int, float, float, float]]:
         start = rows[-1][0] + 1
 
 
-def judge(bars, start: int, hours: float, price: float, direction: str, target: float, inval: float | None,
-          rng: list[float] | None = None) -> str:
+def judge_at(bars, start: int, hours: float, price: float, direction: str, target: float, inval: float | None,
+             rng: list[float] | None = None) -> tuple[str, int | None]:
+    """El resultado de un escenario y la apertura de la vela de 1 h en que se resolvió (None si no tocó nada)."""
     end = start + hours * HOUR
     for t, high, low, close in bars:
         if t + HOUR <= start:
@@ -89,24 +90,29 @@ def judge(bars, start: int, hours: float, price: float, direction: str, target: 
             break
         if rng:  # lateral con rango: falla con un cierre fuera
             if not rng[0] <= close <= rng[1]:
-                return "falla"
+                return "falla", t
             continue
         if direction == "lateral":
             if inval is not None and ((inval < price and low <= inval) or (inval > price and high >= inval)):
-                return "falla"
+                return "falla", t
             continue
         up = direction == "alcista"
         hit_target = high >= target if up else low <= target
         hit_inval = inval is not None and (low <= inval if up else high >= inval)
         if hit_target and hit_inval:
-            return "dudoso"
+            return "dudoso", t
         if hit_target:
-            return "acierta"
+            return "acierta", t
         if hit_inval:
-            return "falla"
+            return "falla", t
     if end > bars[-1][0] + HOUR:
-        return "pendiente"
-    return "acierta" if direction == "lateral" else "sin resolver"
+        return "pendiente", None
+    return ("acierta" if direction == "lateral" else "sin resolver"), None
+
+
+def judge(bars, start: int, hours: float, price: float, direction: str, target: float, inval: float | None,
+          rng: list[float] | None = None) -> str:
+    return judge_at(bars, start, hours, price, direction, target, inval, rng)[0]
 
 
 def excursion(bars, start: int, hours: float, price: float) -> tuple[float, float] | None:

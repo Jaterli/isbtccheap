@@ -168,6 +168,11 @@ salió de la cadena al dejar de estar disponible en DigitalOcean, y gpt-oss-120b
   laterales frente a su azar, los cambios de dirección de cada uno y sus motivos. No llama a ningún modelo: `news/run.sh eval_analysis.py` en el droplet,
   o en local tras copiar el registro (`--since AAAA-MM-DD` para evaluar desde un cambio). Con `--shadow`, compara el
   publicado con la sombra de la misma ejecución: el acierto de cada uno y en cuántas coinciden las direcciones.
+- `build_history.py`: el histórico de los análisis para la web (`/news/analysis_history.json`): cada análisis diario y
+  semanal de los registros (`analysis_log.jsonl` y `trend_log.jsonl`) con el resultado de sus escenarios, juzgados como
+  en `eval_analysis.py` (el semanal: su objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del
+  otro lado), su azar y un resumen de aciertos. Los análisis guardan su titular y resumen publicados en el registro
+  desde el 13 dic 2026; los anteriores salen sin texto. No llama a ningún modelo; cada hora.
 - `backtest_zones.py`: backtest de las zonas de soporte y resistencia sin el modelo. Cada día desde 2023 calcula las
   candidatas con las velas hasta entonces y mide si aguantan frente a su azar (la misma zona en otros momentos), en
   variantes de ancho, filtros y fuentes de nivel. Solo librería estándar; las velas se guardan en
@@ -245,6 +250,8 @@ crontab -e
 40 */6 * * *            /root/isbtccheap/news/run.sh collect_derivatives.py >> /var/log/isbtccheap-news.log 2>&1
 # Liquidaciones de futuros (Coinalyze): cada hora, con la vela de 4 h y la diaria en curso
 50 * * * *              /root/isbtccheap/news/run.sh build_liquidations.py >> /var/log/isbtccheap-news.log 2>&1
+# Histórico de los análisis con sus resultados: cada hora, a los 25 min (tras el análisis y con la vela de 1 h cerrada)
+25 * * * *              /root/isbtccheap/news/run.sh build_history.py >> /var/log/isbtccheap-news.log 2>&1
 # Dato del día para los buscadores (SSI): cada hora, a los 15 min (el análisis de las 12:00 de Madrid ya ha terminado)
 15 * * * *              /root/isbtccheap/news/run.sh build_snapshot.py >> /var/log/isbtccheap-news.log 2>&1
 ```

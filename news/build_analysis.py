@@ -1981,7 +1981,10 @@ def build_trend(data: dict, trigger: dict | None = None) -> dict | None:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     with open(STATE_DIR / TREND_LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps({**{k: out[k] for k in ("generated_at", "model", "price", "review", "direction", "confidence",
-                                                   "review_above", "review_below", "outlook", "alternative")}, "notes": result["notes"]}) + "\n")
+                                                   "review_above", "review_below", "outlook", "alternative")}, "notes": result["notes"],
+                            # El resumen publicado, para el histórico de la web (build_history.py)
+                            "text": {lang: {"summary": out[lang]["summary"]} for lang in ("es", "en") if out.get(lang, {}).get("summary")}})
+                + "\n")
     log.info("trend.json: %s (confianza %s), revisar con un cierre por encima de %s o por debajo de %s (%s; textos, %s)",
              out["direction"], out["confidence"], out["review_above"]["price"], out["review_below"]["price"], model,
              out["text_model"])
@@ -2108,7 +2111,10 @@ def main() -> None:
     if not args.dry_run:
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         with open(STATE_DIR / "analysis_log.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps({**{k: out[k] for k in LOG_FIELDS}, "text_model": text_model, "notes": result.get("notes")}) + "\n")
+            # El titular y el resumen publicados, para el histórico de la web (build_history.py)
+            text = {lang: {k: out[lang][k] for k in ("headline", "summary") if out.get(lang, {}).get(k)} for lang in ("es", "en")}
+            f.write(json.dumps({**{k: out[k] for k in LOG_FIELDS}, "text_model": text_model, "notes": result.get("notes"),
+                                "text": text}) + "\n")
     log.info("analysis.json: %s; horas: %s hacia %s; 1-2 días: %s hacia %s (%s; textos, %s)", result["bias"],
              result["outlook"]["direction"], result["outlook"]["target"], result["outlook_days"]["direction"],
              result["outlook_days"]["target"], model, text_model)

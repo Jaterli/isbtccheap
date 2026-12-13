@@ -1164,3 +1164,23 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
   .card.history-card header h3 { flex: none; white-space: nowrap; }
   .card.history-card header .chart-controls { margin-left: auto; }
 }
+
+/* Histórico de aciertos del análisis */
+.an-hist-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.an-hist-head h2 { margin: 0; }
+.an-hist-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 0; font-size: 0.92rem; }
+.an-hist-sum-name { min-width: 8.5em; color: var(--muted); }
+.an-hist-few { font-size: 0.8rem; color: var(--band-4); }
+.an-hist-table { margin-top: 12px; }
+.an-hist-table td { vertical-align: top; }
+.an-hist-move { white-space: nowrap; }
+.an-res { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; border: 1px solid currentColor; }
+.an-res.hit, .an-res.touched { color: var(--band-1); }
+.an-res.miss { color: var(--band-5); }
+.an-res.doubtful { color: var(--band-4); }
+.an-res.unresolved, .an-res.pending { color: var(--muted); border-style: dashed; }
+.an-hist-text { margin-top: 4px; font-size: 0.85rem; max-width: 46ch; white-space: normal; }
+.an-hist-text summary { cursor: pointer; color: var(--muted); }
+.an-hist-text p { margin: 6px 0 0; }
+.an-hist-more { margin-top: 12px; }
+.an-hist-note { margin: 12px 0 0; font-size: 0.82rem; }

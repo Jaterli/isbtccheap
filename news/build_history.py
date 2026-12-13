@@ -1,0 +1,167 @@
+"""Histórico de los análisis publicados, con el resultado de cada escenario, para la web (out/analysis_history.json).
+
+Lee los registros del análisis diario (state/analysis_log.jsonl) y de la tendencia semanal (state/trend_log.jsonl) y
+juzga cada escenario con las velas de 1 h de Binance, con las mismas reglas que eval_analysis.py:
+
+- Diario, escenario de las próximas horas (en sus horizon_hours) y de 1-2 días (en 48 h): acierta si el precio toca el
+  objetivo antes que la invalidación, falla si toca antes la invalidación, dudoso si toca los dos en la misma vela de
+  1 h, sin resolver si no toca ninguno en el plazo (un lateral sin tocar la invalidación acierta) y pendiente si el plazo
+  no ha terminado. El alternativo, solo si toca su objetivo en el plazo de las próximas horas.
+- Semanal, escenario de las próximas 2-4 semanas (en WEEK_DAYS días): acierta si el precio toca el objetivo antes de un
+  cierre diario más allá del nivel de revisión del otro lado (el que invalidaría la lectura); falla si llega antes ese
+  cierre. Un lateral acierta si ningún cierre diario sale de los dos niveles de revisión en el plazo.
+
+Junto a cada uno, su azar: el acierto que tendría un precio que se moviera al azar con esas distancias al objetivo y a la
+invalidación (en un lateral con rango, el empírico de eval_analysis.range_chance). El resumen solo cuenta los resueltos
+(acierta o falla) y da el azar medio de esos mismos.
+
+Los textos (titular y resumen) solo están en los registros desde que build_analysis.py los guarda: los análisis
+anteriores salen sin texto. No llama a ningún modelo. Lo lanza el cron del droplet cada hora (README).
+
+Uso: python build_history.py
+"""
+
+import json
+import logging
+from datetime import datetime, timezone
+
+from build_news import OUT_DIR, STATE_DIR, write_json
+from eval_analysis import DAYS_HOURS, HOUR, RANGE_HISTORY_DAYS, candles, chance, judge, judge_at, range_chance, when
+
+log = logging.getLogger("build_history")
+WEEK_DAYS = 28  # plazo del escenario semanal: 2-4 semanas
+DAY = 24 * HOUR
+OUT_FILE = "analysis_history.json"
+
+
+def read_log(name: str) -> list[dict]:
+    path = STATE_DIR / name
+    if not path.exists():
+        return []
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return sorted((r for r in rows if "outlook" in r), key=when)
+
+
+def iso(ms: int | None) -> str | None:
+    return None if ms is None else datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat(timespec="minutes")
+
+
+def daily_move(bars, r: dict, o: dict, hours: float) -> dict:
+    t, p = when(r), r["price"]
+    if rng := o.get("range"):
+        res, at = judge_at(bars, t, hours, p, "lateral", o["target"], None, rng)
+        base = range_chance(bars, t, p, rng, hours)
+    else:
+        res, at = judge_at(bars, t, hours, p, o["direction"], o["target"], o.get("invalidation"))
+        base = chance(p, o["direction"], o["target"], o.get("invalidation"))
+    out = {"direction": o["direction"], "target": o["target"], "invalidation": o.get("invalidation"), "hours": hours,
+           "result": res, "at": iso(at), "chance": None if base is None else round(base, 3)}
+    if rng:
+        out["range"] = rng
+    return out
+
+
+def judge_week(bars, start: int, price: float, direction: str, target: float, above: float, below: float) -> tuple[str, int | None]:
+    """El escenario semanal: el objetivo (con mecha) frente a un cierre diario más allá del nivel de revisión contrario."""
+    end = start + WEEK_DAYS * DAY
+    for t, high, low, close in bars:
+        if t + HOUR <= start:
+            continue
+        if t >= end:
+            break
+        day_close = (t + HOUR) % DAY == 0  # la vela de 1 h de las 23:00 UTC cierra el día
+        if direction == "lateral":
+            if day_close and not below <= close <= above:
+                return "falla", t
+            continue
+        up = direction == "alcista"
+        if high >= target if up else low <= target:
+            return "acierta", t
+        if day_close and (close <= below if up else close >= above):
+            return "falla", t
+    if end > bars[-1][0] + HOUR:
+        return "pendiente", None
+    return ("acierta" if direction == "lateral" else "sin resolver"), None
+
+
+def week_chance(price: float, direction: str, target: float, above: float, below: float) -> float | None:
+    if direction == "lateral":
+        return None
+    inval = below if direction == "alcista" else above
+    return chance(price, direction, target, inval)
+
+
+def texts(r: dict, keys: tuple[str, ...]) -> dict | None:
+    t = r.get("text")
+    if not isinstance(t, dict):
+        return None
+    out = {lang: {k: t[lang][k] for k in keys if t.get(lang, {}).get(k)} for lang in ("es", "en") if isinstance(t.get(lang), dict)}
+    return out or None
+
+
+def summarize(items: list[dict], key: str) -> dict:
+    c = {"acierta": 0, "falla": 0, "dudoso": 0, "sin resolver": 0, "pendiente": 0}
+    base = []
+    for it in items:
+        m = it.get(key)
+        if not m:
+            continue
+        c[m["result"]] = c.get(m["result"], 0) + 1
+        if m["result"] in ("acierta", "falla") and m.get("chance") is not None:
+            base.append(m["chance"])
+    return {"hit": c["acierta"], "miss": c["falla"], "doubtful": c["dudoso"], "unresolved": c["sin resolver"],
+            "pending": c["pendiente"], "chance": round(sum(base) / len(base), 3) if base else None}
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    daily, weekly = read_log("analysis_log.jsonl"), read_log("trend_log.jsonl")
+    if not daily and not weekly:
+        raise SystemExit("No hay análisis en los registros.")
+    first = min(when(r) for r in daily + weekly)
+    bars = candles(first - RANGE_HISTORY_DAYS * DAY - HOUR)
+
+    d_items = []
+    for r in daily:
+        o, d, alt = r["outlook"], r.get("outlook_days"), r["alternative"]
+        hours = o.get("horizon_hours") or 24
+        item = {"at": r["generated_at"], "price": r["price"], "bias": r.get("bias"), "confidence": r.get("confidence"),
+                "hours": daily_move(bars, r, o, hours),
+                "alternative": {"direction": alt["direction"], "target": alt["target"],
+                                "result": judge(bars, when(r), hours, r["price"], alt["direction"], alt["target"], None)}}
+        if d:
+            item["days"] = daily_move(bars, r, d, DAYS_HOURS)
+        if tx := texts(r, ("headline", "summary")):
+            item["text"] = tx
+        d_items.append(item)
+
+    w_items = []
+    for r in weekly:
+        o, alt = r["outlook"], r["alternative"]
+        above, below, t, p = r["review_above"]["price"], r["review_below"]["price"], when(r), r["price"]
+        res, at = judge_week(bars, t, p, o["direction"], o["target"], above, below)
+        base = week_chance(p, o["direction"], o["target"], above, below)
+        # El alternativo, solo si toca su objetivo en el plazo (sin invalidación)
+        alt_res = None if alt["direction"] == "lateral" else judge_week(bars, t, p, alt["direction"], alt["target"],
+                                                                        float("inf"), float("-inf"))[0]
+        item = {"at": r["generated_at"], "price": p, "direction": r["direction"], "confidence": r.get("confidence"),
+                "review_above": above, "review_below": below, "review": (r.get("review") or {}).get("reason"),
+                "outlook": {"direction": o["direction"], "target": o["target"], "days": WEEK_DAYS, "result": res,
+                            "at": iso(at), "chance": None if base is None else round(base, 3)},
+                "alternative": {"direction": alt["direction"], "target": alt["target"], "result": alt_res}}
+        if tx := texts(r, ("summary",)):
+            item["text"] = tx
+        w_items.append(item)
+
+    out = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bars_until": iso(bars[-1][0] + HOUR),
+           "daily": {"summary": {"hours": summarize(d_items, "hours"), "days": summarize(d_items, "days")},
+                     "items": d_items[::-1]},
+           "weekly": {"summary": {"outlook": summarize(w_items, "outlook")}, "items": w_items[::-1]}}
+    write_json(OUT_DIR / OUT_FILE, out)
+    s = out["daily"]["summary"]["hours"]
+    log.info("%s: %d diarios (próximas horas: %d aciertos, %d fallos), %d semanales", OUT_FILE, len(d_items), s["hit"],
+             s["miss"], len(w_items))
+
+
+if __name__ == "__main__":
+    main()

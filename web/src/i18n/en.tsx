@@ -346,6 +346,37 @@ export const en: Messages = {
     trendReviewed: (day: string, early: string | null, at: string) =>
       early ? `Early review on ${day}: ${early}.` : `Reviewed every Monday at ${at} (local time); last review: ${day}.`,
     trendTitle: "Underlying trend",
+    history: {
+      title: "Track record",
+      infoLabel: "How it is measured",
+      info1:
+        "Every published analysis, with the outcome of its scenarios measured on Binance 1h candles. A hit if price touches the target before the invalidation; a miss if it touches the invalidation first; doubtful if it touches both in the same 1h candle; unresolved if it touches neither within its window (next hours, in its hours; 1-2 days, in 48h). A sideways call is a hit if it does not touch the invalidation.",
+      info2:
+        "Weekly: the 2-4 week scenario is a hit if price touches the target within 28 days before a daily close beyond the review level on the other side. The alternative only counts whether it touches its target.",
+      info3:
+        "Chance is the hit rate a randomly moving price would get with those distances: a near target and a far invalidation hit often without knowing anything. The analysis only adds value if it beats chance. All of them are shown, misses included.",
+      kindAria: "Daily or weekly analysis",
+      kinds: { daily: "Daily", weekly: "Weekly" },
+      hours: "Next hours",
+      days: "1-2 days",
+      weeks: "2-4 weeks",
+      cols: { date: "Published", price: "Price", review: "Review levels", alternative: "Alternative" },
+      results: { acierta: "Hit", falla: "Miss", dudoso: "Doubtful", "sin resolver": "Unresolved", pendiente: "Pending" },
+      touched: "Touched",
+      notTouched: "Not touched",
+      resolvedAt: (at: string) => `Resolved in the 1h candle of ${at}`,
+      rate: (hit: number, resolved: number, pct: string) => `${hit} of ${resolved} resolved (${pct})`,
+      noneResolved: "None resolved yet",
+      chance: (pct: string) => `chance ${pct}`,
+      rest: (unresolved: number, doubtful: number, pending: number) =>
+        [unresolved && `${unresolved} unresolved`, doubtful && `${doubtful} doubtful`, pending && `${pending} pending`].filter(Boolean).join(" · "),
+      few: "Few cases: the percentage still says little",
+      inval: "inval.",
+      rangeMove: (lo: string, hi: string) => `Sideways between ${lo} and ${hi}`,
+      showText: "Show text",
+      more: (n: number) => `Show ${n} more`,
+      note: (at: string) => `Updated ${at}. Texts are stored since 12/13/2026; earlier analyses have no text.`,
+    },
     trendDirection: { alcista: "Bullish", bajista: "Bearish", lateral: "Sideways" },
     trendReviewAbove: (p: string) => `Review on a close above ${p}`,
     trendReviewBelow: (p: string) => `Review on a close below ${p}`,
