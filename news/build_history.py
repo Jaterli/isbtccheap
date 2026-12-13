@@ -3,7 +3,8 @@
 Lee los registros del análisis diario (state/analysis_log.jsonl) y de la tendencia semanal (state/trend_log.jsonl) y
 juzga cada escenario con las velas de 1 h de Binance, con las mismas reglas que eval_analysis.py:
 
-- Diario, escenario de las próximas horas (en sus horizon_hours) y de 1-2 días (en 48 h): acierta si el precio toca el
+- Análisis de corto plazo, escenario principal (en sus horizon_hours: hasta el próximo análisis, 48-72 h, desde el 13 dic
+  2026; antes, las próximas horas, 4-24 h) y, en los anteriores, el de 1-2 días (en 48 h): acierta si el precio toca el
   objetivo antes que la invalidación, falla si toca antes la invalidación, dudoso si toca los dos en la misma vela de
   1 h, sin resolver si no toca ninguno en el plazo (un lateral sin tocar la invalidación acierta) y pendiente si el plazo
   no ha terminado. El alternativo, solo si toca su objetivo en el plazo de las próximas horas.
@@ -110,6 +111,10 @@ def texts(r: dict, keys: tuple[str, ...]) -> dict | None:
     return out or None
 
 
+# Desde el 13 dic 2026 el escenario principal cubre hasta el próximo análisis (48-72 h); antes, las próximas horas (4-24 h)
+MAIN_MIN_HOURS = 36
+
+
 def summarize(items: list[dict], key: str) -> dict:
     c = {"acierta": 0, "falla": 0, "dudoso": 0, "sin resolver": 0, "pendiente": 0}
     base = []
@@ -165,12 +170,14 @@ def main() -> None:
         w_items.append(item)
 
     out = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bars_until": iso(bars[-1][0] + HOUR),
-           "daily": {"summary": {"hours": summarize(d_items, "hours"), "days": summarize(d_items, "days")},
+           "daily": {"summary": {"main": summarize([i for i in d_items if i["hours"]["hours"] >= MAIN_MIN_HOURS], "hours"),
+                                 "hours": summarize([i for i in d_items if i["hours"]["hours"] < MAIN_MIN_HOURS], "hours"),
+                                 "days": summarize(d_items, "days")},
                      "items": d_items[::-1]},
            "weekly": {"summary": {"outlook": summarize(w_items, "outlook")}, "items": w_items[::-1]}}
     write_json(OUT_DIR / OUT_FILE, out)
-    s = out["daily"]["summary"]["hours"]
-    log.info("%s: %d diarios (próximas horas: %d aciertos, %d fallos), %d semanales", OUT_FILE, len(d_items), s["hit"],
+    s = out["daily"]["summary"]["main"]
+    log.info("%s: %d análisis (principal: %d aciertos, %d fallos), %d semanales", OUT_FILE, len(d_items), s["hit"],
              s["miss"], len(w_items))
 
 

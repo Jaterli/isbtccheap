@@ -314,11 +314,11 @@ export const en: Messages = {
   },
   analysis: {
     title: "Bitcoin analysis",
-    rest: "BTC's situation today according to an AI analysis: support and resistance, market bias and what is most likely over the next hours and 1-2 days.",
+    rest: "BTC's situation today according to an AI analysis: support and resistance, market bias and what is most likely until the next analysis.",
     card: "Zones and outlook",
     info: [
       "An AI model receives raw market data (weekly, daily, 4h and 1h candles with indicators computed from them plus market structure —highs and lows, breaks, RSI divergences and Fibonacci levels— and unfilled liquidity gaps —RSI, Bollinger, distance to moving averages and volatility—, open interest, long and short positioning, Fear & Greed and ETF flows), along with the medium- and high-impact headlines of the last 48 hours and this week's economic calendar, and makes its own analysis, with no levels or conclusions from this site. With it, it determines the support (green) and resistance (red) zones, the two closest on each side, and the bias.",
-      "The solid arrow is what it considers most likely: first over the next hours and, from there, over 1-2 days. The dashed one is the alternative scenario for the next hours, and the short line, the price that would invalidate the main one. The dashed lines mark resting liquidity (highs and lows the price has not yet taken out, where stops build up) and the grey bands, unfilled gaps; the script computes them, not the model. The orange lines are the Fibonacci levels the model takes a target or invalidation from: they are computed levels, not zones where the price has reacted. Candles are 4h (or daily with the 1D selector, about 6 months, to see which levels have been reclaimed or lost) and run up to the time of the analysis, as the model saw them: they do not change until the next one, which runs Monday to Saturday at {daily} and on Sundays at {sunday} (local time). The underlying trend (weeks and months) is analysed separately, every Monday at {weekly} (local time), once the weekly candle has closed, and the daily analyses use it as context; if a daily close breaks one of its review levels, it is reviewed earlier.",
+      "The solid arrow is what it considers most likely until the next analysis (48 or 72h). The dashed one is the alternative scenario over the same window, and the short line, the price that would invalidate the main one. The dashed lines mark resting liquidity (highs and lows the price has not yet taken out, where stops build up) and the grey bands, unfilled gaps; the script computes them, not the model. The orange lines are the Fibonacci levels the model takes a target or invalidation from: they are computed levels, not zones where the price has reacted. Candles are 4h (or daily with the 1D selector, about 6 months, to see which levels have been reclaimed or lost) and run up to the time of the analysis, as the model saw them: they do not change until the next one. It is published on Mondays, Wednesdays and Fridays at {daily} (local time) and its scenario runs until the next one; if price touches the target or the invalidation earlier, one is brought forward. The underlying trend (weeks and months) is analysed separately, every Monday at {weekly} (local time), once the weekly candle has closed, and the analysis uses it as context; if a daily close breaks one of its review levels, it is reviewed earlier.",
     ],
     bias: { alcista: "Bullish bias", bajista: "Bearish bias", neutral: "Neutral bias" },
     confidence: ["low confidence", "medium confidence", "high confidence"],
@@ -336,7 +336,7 @@ export const en: Messages = {
     aheadShort: (h: number) => `${h}h`,
     daysShort: "1-2d",
     invalidation: "Invalidation",
-    mostLikely: (h: number) => `Next ${h}h`,
+    mostLikely: (h: number, untilNext = false) => (untilNext ? `Until the next analysis (${h}h)` : `Next ${h}h`),
     days: "1-2 days",
     alternative: (h: number) => `Alternative (${h}h)`,
     move: (d: "alcista" | "bajista" | "lateral", target: string) =>
@@ -350,17 +350,19 @@ export const en: Messages = {
       title: "Track record",
       infoLabel: "How it is measured",
       info1:
-        "Every published analysis, with the outcome of its scenarios measured on Binance 1h candles. A hit if price touches the target before the invalidation; a miss if it touches the invalidation first; doubtful if it touches both in the same 1h candle; unresolved if it touches neither within its window (next hours, in its hours; 1-2 days, in 48h). A sideways call is a hit if it does not touch the invalidation.",
+        "Every published analysis, with the outcome of its scenarios measured on Binance 1h candles. A hit if price touches the target before the invalidation; a miss if it touches the invalidation first; doubtful if it touches both in the same 1h candle; unresolved if it touches neither within its window (since 12/13/2026, until the next analysis, 48 or 72h; before, next hours, in its hours, and 1-2 days, in 48h). A sideways call is a hit if it does not touch the invalidation.",
       info2:
         "Weekly: the 2-4 week scenario is a hit if price touches the target within 28 days before a daily close beyond the review level on the other side. The alternative only counts whether it touches its target.",
       info3:
         "Chance is the hit rate a randomly moving price would get with those distances: a near target and a far invalidation hit often without knowing anything. The analysis only adds value if it beats chance. All of them are shown, misses included.",
-      kindAria: "Daily or weekly analysis",
-      kinds: { daily: "Daily", weekly: "Weekly" },
-      hours: "Next hours",
-      days: "1-2 days",
+      kindAria: "Short-term or weekly analysis",
+      kinds: { daily: "Short term", weekly: "Weekly" },
+      main: "Until the next analysis",
+      hours: "Next hours (until 12/13/2026)",
+      days: "1-2 days (until 12/13/2026)",
       weeks: "2-4 weeks",
-      cols: { date: "Published", price: "Price", review: "Review levels", alternative: "Alternative" },
+      cols: { date: "Published", price: "Price", main: "Main scenario", days: "1-2 days", review: "Review levels", alternative: "Alternative" },
+      window: (h: number) => `(${h}h)`,
       results: { acierta: "Hit", falla: "Miss", dudoso: "Doubtful", "sin resolver": "Unresolved", pendiente: "Pending" },
       touched: "Touched",
       notTouched: "Not touched",
@@ -392,6 +394,8 @@ export const en: Messages = {
     trendEarly: (above: boolean, level: string) => `a daily close ${above ? "above" : "below"} ${level} brought it forward`,
     trendTargetReached: (level: string) => `the price reached ${level}, the previous review's target, which brought it forward`,
     nextHours: "Next hours:",
+    untilNext: "Until the next analysis:",
+    early: { target: "Analysis brought forward: price touched the previous one's target.", invalidation: "Analysis brought forward: price touched the previous one's invalidation." },
     nextDays: "1-2 days:",
     points: "Key points",
     yearEnd: {

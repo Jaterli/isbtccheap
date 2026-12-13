@@ -52,7 +52,7 @@ interface WeeklyItem {
 
 interface History {
   generated_at: string;
-  daily: { summary: { hours: Summary; days: Summary }; items: DailyItem[] };
+  daily: { summary: { main?: Summary; hours: Summary; days: Summary }; items: DailyItem[] };
   weekly: { summary: { outlook: Summary }; items: WeeklyItem[] };
 }
 
@@ -105,6 +105,8 @@ function SummaryLine({ name, s }: { name: string; s: Summary }) {
     </div>
   );
 }
+
+const total = (s: Summary) => s.hit + s.miss + s.doubtful + s.unresolved + s.pending;
 
 function moveText(m: Move) {
   const tx = t.analysis.history;
@@ -159,8 +161,10 @@ export function AnalysisHistory() {
 
       {kind === "daily" ? (
         <>
-          <SummaryLine name={tx.hours} s={data.daily.summary.hours} />
-          <SummaryLine name={tx.days} s={data.daily.summary.days} />
+          {/* Desde el 13 dic 2026, un escenario hasta el próximo análisis; los de antes, aparte */}
+          {data.daily.summary.main && <SummaryLine name={tx.main} s={data.daily.summary.main} />}
+          {total(data.daily.summary.hours) > 0 && <SummaryLine name={tx.hours} s={data.daily.summary.hours} />}
+          {total(data.daily.summary.days) > 0 && <SummaryLine name={tx.days} s={data.daily.summary.days} />}
         </>
       ) : (
         <SummaryLine name={tx.weeks} s={data.weekly.summary.outlook} />
@@ -174,8 +178,8 @@ export function AnalysisHistory() {
               <th scope="col">{tx.cols.price}</th>
               {kind === "daily" ? (
                 <>
-                  <th scope="col">{tx.hours}</th>
-                  <th scope="col">{tx.days}</th>
+                  <th scope="col">{tx.cols.main}</th>
+                  <th scope="col">{tx.cols.days}</th>
                 </>
               ) : (
                 <>
@@ -207,6 +211,7 @@ export function AnalysisHistory() {
                       <td className="num">{usd(it.price)}</td>
                       <td className="num">
                         <span className="an-hist-move">{moveText(it.hours)}</span> <ResultTag m={it.hours} />
+                        <span className="muted an-hist-window"> {tx.window(it.hours.hours)}</span>
                       </td>
                       <td className="num">
                         {it.days ? (

@@ -302,11 +302,15 @@ def compare_shadow(main_log: str, since: str | None) -> None:
     for variant in variants:
         sub = [(p, s) for p, s in pairs if s.get("variant", "v1: otra configuración, mismas reglas") == variant]
         print(f"== {variant}: {len(sub)} pares")
-        for label, horizon in (("Próximas horas", "outlook"), ("1-2 días", "outlook_days")):
+        for label, horizon in (("Escenario principal (próximas horas o hasta el próximo análisis)", "outlook"), ("1-2 días", "outlook_days")):
+            # Desde el 13 dic 2026 ya no hay escenario de 1-2 días: solo los pares que lo tienen
+            hsub = [pair for pair in sub if horizon in pair[0] and horizon in pair[1]]
+            if not hsub:
+                continue
             print(f"{label}:")
             for side in (0, 1):
                 c, names, dirs = Counter(), Counter(), Counter()
-                for pair in sub:
+                for pair in hsub:
                     r = pair[side]
                     o = r[horizon]
                     hours = (o.get("horizon_hours") or 24) if horizon == "outlook" else DAYS_HOURS
@@ -317,16 +321,16 @@ def compare_shadow(main_log: str, since: str | None) -> None:
                 print(f"  {'':10} direcciones: " + ", ".join(f"{d} {n}" for d, n in dirs.most_common()))
                 # Los laterales aparte: su acierto frente a su azar
                 lat = Counter()
-                for pair in sub:
+                for pair in hsub:
                     r, o = pair[side], pair[side][horizon]
                     if o.get("range"):
                         count(lat, *judge_move(bars, r, o, (o.get("horizon_hours") or 24) if horizon == "outlook" else DAYS_HOURS))
                 if lat:
                     print(f"  {'':10} solo los laterales con rango: {summary(lat)}")
-            same = sum(p[horizon]["direction"] == s[horizon]["direction"] for p, s in sub)
-            print(f"  misma dirección en {same} de {len(sub)}")
+            same = sum(p[horizon]["direction"] == s[horizon]["direction"] for p, s in hsub)
+            print(f"  misma dirección en {same} de {len(hsub)}")
             for side in (0, 1):
-                f, n = flips([pair[side] for pair in sub], horizon)
+                f, n = flips([pair[side] for pair in hsub], horizon)
                 print(f"  cambios de dirección entre análisis seguidos ({'publicado' if side == 0 else 'sombra'}): {f} de {n}")
             print()
         changes = [s["notes"]["direction_change"] for _, s in sub if (s.get("notes") or {}).get("direction_change")]

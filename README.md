@@ -116,8 +116,9 @@ salió de la cadena al dejar de estar disponible en DigitalOcean, y gpt-oss-120b
 - `build_news.py`: titulares de 7 feeds RSS (cripto, macro, bolsa, geopolítica y la Fed) → clasificación e impacto, duplicados (solo cuando entra un titular que puede publicarse) y traducción de los 10 publicados.
 - `build_calendar.py`: calendario semanal de Forex Factory → eventos de impacto alto y medio de EE. UU., el ADP, el IPC
   preliminar de la zona euro y decisiones de tipos.
-- `build_analysis.py`: análisis de BTC hecho por IA (de 1 a 3 soportes y resistencias, sesgo, lo más probable en las
-  próximas horas y en 1-2 días, y un escenario alternativo), sin niveles ni conclusiones nuestras. El modelo recibe datos
+- `build_analysis.py`: análisis de BTC hecho por IA (de 1 a 3 soportes y resistencias, sesgo, lo más probable hasta el
+  próximo análisis y un escenario alternativo en el mismo plazo), sin niveles ni conclusiones nuestras. Se publica los
+  lunes, miércoles y viernes; el plazo del escenario (48 o 72 h) lo pone el calendario, no el modelo. El modelo recibe datos
   de mercado en bruto (velas semanales, diarias, de 4 h y de 1 h, derivados, Fear & Greed y flujos de los ETF; reducir
   las velas y resumir los derivados no bajó el razonamiento y cambió el escenario de las próximas horas),
   indicadores calculados con las velas de cada temporalidad (RSI, Bollinger, distancia a las medias de 50 y 200, máximos
@@ -168,6 +169,11 @@ salió de la cadena al dejar de estar disponible en DigitalOcean, y gpt-oss-120b
   laterales frente a su azar, los cambios de dirección de cada uno y sus motivos. No llama a ningún modelo: `news/run.sh eval_analysis.py` en el droplet,
   o en local tras copiar el registro (`--since AAAA-MM-DD` para evaluar desde un cambio). Con `--shadow`, compara el
   publicado con la sombra de la misma ejecución: el acierto de cada uno y en cuántas coinciden las direcciones.
+- `check_analysis.py`: cada 15 minutos comprueba con las velas de 1 h si el precio ha tocado el objetivo o la
+  invalidación del análisis publicado y, si es así, lo adelanta (`build_analysis.py --trigger`): como mucho uno entre dos
+  programados, no antes de 6 h desde el publicado ni con menos de 12 h hasta el siguiente. También revisa antes la
+  tendencia de fondo semanal si un cierre diario supera uno de sus niveles de revisión o alcanza su objetivo
+  (`build_analysis.py --review-trend`, un intento por cierre). No llama a ningún modelo; solo lo hace el análisis, si toca.
 - `build_history.py`: el histórico de los análisis para la web (`/news/analysis_history.json`): cada análisis diario y
   semanal de los registros (`analysis_log.jsonl` y `trend_log.jsonl`) con el resultado de sus escenarios, juzgados como
   en `eval_analysis.py` (el semanal: su objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del
@@ -239,13 +245,15 @@ crontab -e
 2 6-11,16,17 * * 1-5    /root/isbtccheap/news/run.sh build_calendar.py >> /var/log/isbtccheap-news.log 2>&1
 2,32 12-15,18-20 * * 1-5 /root/isbtccheap/news/run.sh build_calendar.py >> /var/log/isbtccheap-news.log 2>&1
 2 8 * * 0               /root/isbtccheap/news/run.sh build_calendar.py >> /var/log/isbtccheap-news.log 2>&1
-# Análisis (hora de Madrid): de lunes a sábado a las 12:00 y los domingos a las 18:00.
+# Análisis (hora de Madrid): lunes, miércoles y viernes a las 12:00 (desde el 13 dic 2026; antes, a diario). Su escenario
+# cubre hasta el siguiente (build_analysis.py SCHEDULE_DAYS: si se cambian los días aquí, también allí).
 # Se lanza a las dos horas UTC posibles (invierno y verano) y solo sigue si en Madrid es la hora buscada: así no hay que
 # tocarlo con el cambio de hora. En crontab, % se escribe \%
-0 10,11 * * 1-6         [ "$(TZ=Europe/Madrid date +\%H)" = 12 ] && /root/isbtccheap/news/run.sh build_analysis.py >> /var/log/isbtccheap-news.log 2>&1
-0 16,17 * * 0           [ "$(TZ=Europe/Madrid date +\%H)" = 18 ] && /root/isbtccheap/news/run.sh build_analysis.py >> /var/log/isbtccheap-news.log 2>&1
+0 10,11 * * 1,3,5       [ "$(TZ=Europe/Madrid date +\%H)" = 12 ] && /root/isbtccheap/news/run.sh build_analysis.py >> /var/log/isbtccheap-news.log 2>&1
+# Si el precio toca el objetivo o la invalidación antes, se adelanta uno (como mucho uno entre dos programados)
+*/15 * * * *            /root/isbtccheap/news/run.sh check_analysis.py >> /var/log/isbtccheap-news.log 2>&1
 # Tendencia de fondo (trend.json): los lunes a las 08:00 de Madrid, con la vela semanal ya cerrada (00:00 UTC). Los
-# análisis diarios la usan como contexto y la revisan antes si un cierre diario supera uno de sus niveles
+# análisis la usan como contexto; si un cierre diario supera uno de sus niveles, check_analysis.py la revisa antes
 0 6,7 * * 1             [ "$(TZ=Europe/Madrid date +\%H)" = 08 ] && /root/isbtccheap/news/run.sh build_analysis.py --weekly >> /var/log/isbtccheap-news.log 2>&1
 # Histórico de derivados de Binance (solo guarda 30 días): cada 6 h, con margen de sobra
 40 */6 * * *            /root/isbtccheap/news/run.sh collect_derivatives.py >> /var/log/isbtccheap-news.log 2>&1

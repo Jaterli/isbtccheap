@@ -144,6 +144,7 @@ export function AnalysisApp() {
         {analysis && (
           <p className="muted small an-updated">
             {tx.updated(new Date(analysis.generated_at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }), usd(analysis.price))}
+            {analysis.trigger && analysis.trigger !== "scheduled" && ` ${tx.early[analysis.trigger]}`}
           </p>
         )}
 
@@ -176,7 +177,7 @@ export function AnalysisApp() {
               </li>
             )}
             <li className={`an-scenario ${analysis.outlook_days ? "" : "primary "}${analysis.outlook.direction}`}>
-              <strong>{tx.mostLikely(analysis.outlook.horizon_hours)}</strong>
+              <strong>{tx.mostLikely(analysis.outlook.horizon_hours, !analysis.outlook_days)}</strong>
               <span>
                 {tx.move(analysis.outlook.direction, usd(analysis.outlook.target))}
                 {analysis.outlook.invalidation !== null && ` ${tx.invalidatedAt(usd(analysis.outlook.invalidation))}`}
@@ -206,7 +207,7 @@ export function AnalysisApp() {
             </p>
           )}
           <p className="an-outlook">
-            <strong>{tx.nextHours}</strong> {keepUnits(text.outlook)}
+            <strong>{analysis.outlook_days ? tx.nextHours : tx.untilNext}</strong> {keepUnits(text.outlook)}
           </p>
           {!!text.points?.length && (
             <>

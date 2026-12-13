@@ -327,11 +327,11 @@ export const es = {
   },
   analysis: {
     title: "Análisis de Bitcoin",
-    rest: "La situación de BTC hoy según un análisis con IA: soportes y resistencias, sesgo del mercado y lo más probable en las próximas horas y en 1-2 días.",
+    rest: "La situación de BTC hoy según un análisis con IA: soportes y resistencias, sesgo del mercado y lo más probable hasta el próximo análisis.",
     card: "Zonas y previsión",
     info: [
       "Un modelo de IA recibe datos de mercado en bruto (velas semanales, diarias, de 4 h y de 1 h con indicadores calculados con ellas además de la estructura de mercado —máximos y mínimos, rupturas, divergencias del RSI y niveles de Fibonacci— y los huecos de liquidez sin rellenar —RSI, Bollinger, distancia a las medias y volatilidad—, open interest, posiciones largas y cortas, Fear & Greed y flujos de los ETF), junto con los titulares de impacto medio y alto de las últimas 48 h y la agenda económica de la semana, y hace su propio análisis, sin niveles ni conclusiones de esta web. Con él determina las zonas de soporte (verde) y resistencia (rojo), las dos más cercanas de cada lado, y el sesgo.",
-      "La flecha continua es lo que considera más probable: primero en las próximas horas y, desde ahí, en 1-2 días. La discontinua es el escenario alternativo de las próximas horas, y la línea corta, el precio que invalidaría el principal. Las líneas discontinuas marcan la liquidez pendiente (máximos y mínimos que el precio aún no ha superado, donde se acumulan stops) y las bandas grises, los huecos sin rellenar; los calcula el script, no el modelo. Las líneas naranjas son los niveles de Fibonacci de los que el modelo saca algún objetivo o invalidación: son niveles calculados, no zonas donde el precio haya reaccionado. Las velas son de 4 h (o diarias con el selector 1D, unos 6 meses, para ver qué niveles se han superado o perdido) y llegan hasta el momento del análisis, como las vio el modelo: no cambian hasta el siguiente, que se hace de lunes a sábado a las {daily} y los domingos a las {sunday} (hora local). La tendencia de fondo (semanas y meses) se analiza aparte, cada lunes a las {weekly} (hora local), con la vela semanal ya cerrada, y los análisis diarios la usan como contexto; si un cierre diario supera uno de sus niveles de revisión, se revisa antes.",
+      "La flecha continua es lo que considera más probable hasta el próximo análisis (48 o 72 h). La discontinua es el escenario alternativo en el mismo plazo, y la línea corta, el precio que invalidaría el principal. Las líneas discontinuas marcan la liquidez pendiente (máximos y mínimos que el precio aún no ha superado, donde se acumulan stops) y las bandas grises, los huecos sin rellenar; los calcula el script, no el modelo. Las líneas naranjas son los niveles de Fibonacci de los que el modelo saca algún objetivo o invalidación: son niveles calculados, no zonas donde el precio haya reaccionado. Las velas son de 4 h (o diarias con el selector 1D, unos 6 meses, para ver qué niveles se han superado o perdido) y llegan hasta el momento del análisis, como las vio el modelo: no cambian hasta el siguiente. Se publica los lunes, miércoles y viernes a las {daily} (hora local) y su escenario cubre hasta el siguiente; si antes el precio toca el objetivo o la invalidación, se adelanta uno. La tendencia de fondo (semanas y meses) se analiza aparte, cada lunes a las {weekly} (hora local), con la vela semanal ya cerrada, y el análisis la usa como contexto; si un cierre diario supera uno de sus niveles de revisión, se revisa antes.",
     ],
     bias: { alcista: "Sesgo alcista", bajista: "Sesgo bajista", neutral: "Sesgo neutral" },
     confidence: ["confianza baja", "confianza media", "confianza alta"],
@@ -349,7 +349,7 @@ export const es = {
     aheadShort: (h: number) => `${h} h`,
     daysShort: "1-2 d",
     invalidation: "Invalidación",
-    mostLikely: (h: number) => `Próximas ${h} h`,
+    mostLikely: (h: number, untilNext = false) => (untilNext ? `Hasta el próximo análisis (${h} h)` : `Próximas ${h} h`),
     days: "1-2 días",
     alternative: (h: number) => `Alternativa (${h} h)`,
     move: (d: "alcista" | "bajista" | "lateral", target: string) =>
@@ -366,17 +366,19 @@ export const es = {
       title: "Histórico de aciertos",
       infoLabel: "Cómo se mide",
       info1:
-        "Cada análisis publicado, con el resultado de sus escenarios medido con las velas de 1 h de Binance. Acierta si el precio toca el objetivo antes que la invalidación; falla si toca antes la invalidación; dudoso si toca los dos en la misma vela de 1 h; sin resolver si no toca ninguno en su plazo (las próximas horas, en sus horas; 1-2 días, en 48 h). Un lateral acierta si no toca la invalidación.",
+        "Cada análisis publicado, con el resultado de sus escenarios medido con las velas de 1 h de Binance. Acierta si el precio toca el objetivo antes que la invalidación; falla si toca antes la invalidación; dudoso si toca los dos en la misma vela de 1 h; sin resolver si no toca ninguno en su plazo (desde el 13/12/2026, hasta el próximo análisis, 48 o 72 h; antes, las próximas horas, en sus horas, y 1-2 días, en 48 h). Un lateral acierta si no toca la invalidación.",
       info2:
         "Semanal: el escenario de 2-4 semanas acierta si el precio toca el objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del otro lado. El alternativo solo se mira por si toca su objetivo.",
       info3:
         "El azar es el acierto que tendría un precio moviéndose al azar con esas distancias: un objetivo cerca y una invalidación lejos aciertan a menudo sin saber nada. El análisis solo aporta si supera al azar. Se muestran todos, también los fallos.",
-      kindAria: "Análisis diario o semanal",
-      kinds: { daily: "Diario", weekly: "Semanal" },
-      hours: "Próximas horas",
-      days: "1-2 días",
+      kindAria: "Análisis de corto plazo o semanal",
+      kinds: { daily: "Corto plazo", weekly: "Semanal" },
+      main: "Hasta el próximo análisis",
+      hours: "Próximas horas (hasta el 13/12/2026)",
+      days: "1-2 días (hasta el 13/12/2026)",
       weeks: "2-4 semanas",
-      cols: { date: "Publicado", price: "Precio", review: "Niveles de revisión", alternative: "Alternativo" },
+      cols: { date: "Publicado", price: "Precio", main: "Escenario principal", days: "1-2 días", review: "Niveles de revisión", alternative: "Alternativo" },
+      window: (h: number) => `(${h} h)`,
       results: { acierta: "Acierta", falla: "Falla", dudoso: "Dudoso", "sin resolver": "Sin resolver", pendiente: "Pendiente" },
       touched: "Tocó",
       notTouched: "No tocó",
@@ -408,6 +410,8 @@ export const es = {
     trendEarly: (above: boolean, level: string) => `un cierre diario ${above ? "por encima" : "por debajo"} de ${level} la adelantó`,
     trendTargetReached: (level: string) => `el precio alcanzó ${level}, el objetivo de la revisión anterior, y la adelantó`,
     nextHours: "Próximas horas:",
+    untilNext: "Hasta el próximo análisis:",
+    early: { target: "Análisis adelantado: el precio tocó el objetivo del anterior.", invalidation: "Análisis adelantado: el precio tocó la invalidación del anterior." },
     nextDays: "1-2 días:",
     points: "Claves",
     // Escenarios hasta una fecha (scenarios.json)

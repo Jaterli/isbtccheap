@@ -1,5 +1,9 @@
 """Genera analysis.json: un análisis breve de la situación de BTC hecho por IA, con sus soportes, resistencias, sesgo, lo
-más probable en las próximas horas y en 1-2 días, y un escenario alternativo.
+más probable hasta el próximo análisis y un escenario alternativo.
+
+Se publica los lunes, miércoles y viernes a las 12:00 de Madrid (SCHEDULE_DAYS): el escenario cubre hasta el siguiente
+(48 o 72 h), así que el que ve el lector sigue vigente hasta que se sustituye. check_analysis.py lo adelanta una vez si
+el precio toca el objetivo o la invalidación antes (--trigger).
 
 El modelo recibe datos de mercado en bruto (velas de 1 h, 4 h y diarias, derivados, Fear & Greed y flujos de los ETF),
 la hora actual y si la bolsa de EE. UU. está abierta (en fin de semana la liquidez es menor) y, como contexto, los
@@ -68,9 +72,33 @@ NEWS_MAX_HOURS = 48
 # Zonas por lado: con 3, las terceras casi nunca se alcanzaban (63 de 79) y aguantaban menos (3 de 13 resueltas, frente
 # al 44 % de S1/R1; eval_analysis, 74 análisis hasta el 27 nov 2026): ruido en el gráfico y en los textos
 MAX_LEVELS = 2
-# Distancia máxima de un objetivo: un 15 % en horas o un 20 % en 1-2 días ya no es un escenario razonable
-MAX_SHORT = 0.15
-MAX_DAYS = 0.20
+# Distancia máxima de un objetivo hasta el próximo análisis (2-3 días): un 20 % ya no es un escenario razonable
+MAX_MOVE = 0.20
+
+# Calendario (hora de Madrid): lunes, miércoles y viernes a las 12:00. Desde el 13 dic 2026; antes, a diario con un
+# escenario de las próximas horas (4-24 h) y otro de 1-2 días (48 h): en 66 análisis, 32 y 34 no tocaron ni el objetivo ni
+# la invalidación en su plazo, y con los mismos objetivos en 72 h el de 1-2 días acertaba más (66 % frente al 61 %, con
+# el azar en el 48 %) y solo 17 quedaban sin resolver. El escenario cubre ahora hasta el próximo análisis programado
+SCHEDULE_DAYS = (0, 2, 4)
+SCHEDULE_HOUR = 12
+MADRID = ZoneInfo("Europe/Madrid")
+# Un análisis adelantado poco antes del siguiente programado cubre al menos esto
+MIN_HORIZON_HOURS = 12
+
+
+def next_analysis(now: datetime | None = None) -> datetime:
+    """El próximo análisis programado después de `now` (en UTC)."""
+    now = (now or datetime.now(timezone.utc)).astimezone(MADRID)
+    day = now.replace(hour=SCHEDULE_HOUR, minute=0, second=0, microsecond=0)
+    # Margen de una hora: el análisis de las 12:00 tarda unos minutos y su escenario va hasta el siguiente
+    while day <= now + timedelta(hours=1) or day.weekday() not in SCHEDULE_DAYS:
+        day = (day + timedelta(days=1)).replace(hour=SCHEDULE_HOUR)
+    return day.astimezone(timezone.utc)
+
+
+def horizon_hours(now: datetime | None = None) -> int:
+    now = now or datetime.now(timezone.utc)
+    return max(MIN_HORIZON_HOURS, round((next_analysis(now) - now).total_seconds() / 3600))
 
 # Ordenado de más a menos importante: primero las reglas que más se saltaban los modelos (zonas, niveles exactos,
 # bases), después el formato y al final cómo leer los datos, que es material de consulta. Repetir las reglas en una lista
@@ -104,9 +132,9 @@ en 1d o 4h), "liquidity_pool" (en 1d o 4h), \
 "imbalance" (en 1w, 1d o 4h), "pivot" (de market_structure, en 1w o 1d, incluido el extremo en curso), "fibonacci" (en \
 1d) o, si no hay un nivel cerca y lo estimas por la volatilidad, "atr" (en cualquier temporalidad).
 
-4. Escenarios realistas: ajusta objetivos e invalidaciones a la volatilidad reciente (ATR). En las próximas horas el \
-precio suele moverse unos pocos ATR de 1 h, y en 1-2 días, del orden de 1-2 ATR diarios: un objetivo mucho más lejano es \
-poco probable en ese plazo. Ten en cuenta la tendencia de fondo (background_trend, la revisión semanal, y las velas \
+4. Escenarios realistas: ajusta objetivos e invalidaciones a la volatilidad reciente (ATR). El escenario cubre hasta el \
+próximo análisis (context.horizon_hours, normalmente 48 o 72 h): en ese plazo el precio suele moverse del orden de 1-3 \
+ATR diarios; un objetivo mucho más lejano es poco probable, y uno a menos de medio ATR diario apenas dice nada. Ten en cuenta la tendencia de fondo (background_trend, la revisión semanal, y las velas \
 semanales y diarias, sus indicadores, market_structure y trend_context): un movimiento de pocas horas no la cambia por \
 sí solo. La liquidez \
 pendiente y los imbalances cercanos son objetivos habituales del precio (suele ir a barrerlos o a rellenarlos antes de \
@@ -131,20 +159,15 @@ Solo un objeto JSON, sin texto antes ni después, con esta forma:
   "bias": "alcista" | "bajista" | "neutral",
   "confidence": 1 a 3,
   "outlook": {"direction": "alcista" | "bajista" | "lateral", "target": número, "target_basis": base, "invalidation": número, \
-"invalidation_basis": base, "horizon_hours": número},
-  "outlook_days": {"direction": "alcista" | "bajista" | "lateral", "target": número, "target_basis": base, "invalidation": número, \
 "invalidation_basis": base},
   "alternative": {"direction": "alcista" | "bajista" | "lateral", "target": número, "target_basis": base},
   "notes": {"drivers": [texto, ...]}
 }
 
 - bias: el sesgo de corto plazo y confidence, tu confianza en él, de 1 (baja) a 3 (alta).
-- outlook: lo más probable en las próximas horas (horizon_hours entre 4 y 24): dirección, precio objetivo y precio que \
-invalidaría ese escenario (al otro lado del precio actual).
-- outlook_days: lo más probable en 1-2 días, con su dirección, objetivo e invalidación (al otro lado del precio actual). \
-Puede coincidir o no con el de las próximas horas.
-- alternative: el escenario alternativo de las próximas horas, menos probable y en una dirección distinta de la de \
-outlook.
+- outlook: lo más probable hasta el próximo análisis (context.next_analysis_utc, dentro de context.horizon_hours horas): \
+dirección, precio objetivo y precio que invalidaría ese escenario (al otro lado del precio actual).
+- alternative: el escenario alternativo en el mismo plazo, menos probable y en una dirección distinta de la de outlook.
 - notes, en español: drivers, de 3 a 6 claves de lo que está moviendo el precio y de por qué esperas cada escenario, \
 una frase cada una con sus cifras. La tendencia de fondo no se reescribe: es la de background_trend.
 
@@ -167,8 +190,7 @@ si es provisional, sin extensiones).
 iguales concentran más. imbalances (semanal, diario y 4 h): huecos que el precio no ha rellenado.
 - background_trend: la tendencia de fondo de la revisión semanal (cada lunes tras el cierre semanal, o antes si un \
 cierre diario superó uno de sus niveles de revisión): su dirección, su texto y los cierres diarios que la harían \
-revisar (review_above y review_below). No la reanalices: tus escenarios de horas y días pueden ir en contra de ella, \
-pero sabiéndolo.
+revisar (review_above y review_below). No la reanalices: tu escenario puede ir en contra de ella, pero sabiéndolo.
 - trend_context (máximo y mínimo de 12 meses) y cycle_context (máximo histórico y ciclos anteriores): para encuadrar la \
 tendencia de fondo, no para predecir por analogía.
 - Derivados, en series de la más antigua a la más reciente: open interest, porcentaje de cuentas en largo y ratio de \
@@ -193,11 +215,11 @@ pánico vendedor.
 - long_term_holders (monedas movidas hace más de 155 días, mismo retraso): pérdida realizada frente a su media de 90 días \
 y su último pico del año (5 veces su media o más). En los mercados alcistas es casi cero; su primer pico tras un periodo \
 así ha marcado el inicio de fases bajistas (2018, 2021, 2025: los compradores del techo venden con pérdidas), no suelos. \
-Contexto de fondo para el sesgo de días y semanas, no para las próximas horas.
+Contexto de fondo para el sesgo de semanas, más que para los próximos días.
 - news_headlines: titulares de impacto medio y alto (hora UTC, medio, impacto de 0 a 10), como contexto.
 - vix: el índice de volatilidad de la bolsa de EE. UU. (Cboe) al último cierre y su cambio en 5 sesiones. Mide el miedo \
 en la bolsa: BTC suele moverse el mismo día que el Nasdaq, y un VIX disparado dice que la venta viene de fuera de cripto. \
-Contexto del entorno de riesgo, no una señal de giro para las próximas horas."""
+Contexto del entorno de riesgo, no una señal de giro por sí solo."""
 
 
 # Las zonas se eligen de zone_candidates por su id: el modelo no copia bordes (los redondeaba o los cambiaba)
@@ -205,10 +227,9 @@ ZONE = {"type": "object", "properties": {"id": {"type": "string"}, "strength": {
         "required": ["id", "strength"], "additionalProperties": False}
 DIRECTION = {"type": "string", "enum": ["alcista", "bajista", "lateral"]}
 TEXT = {"type": "object",
-        "properties": {"headline": {"type": "string"}, "summary": {"type": "string"},
-                       "outlook": {"type": "string"}, "outlook_days": {"type": "string"},
+        "properties": {"headline": {"type": "string"}, "summary": {"type": "string"}, "outlook": {"type": "string"},
                        "points": {"type": "array", "items": {"type": "string"}}},
-        "required": ["headline", "summary", "outlook", "outlook_days", "points"], "additionalProperties": False}
+        "required": ["headline", "summary", "outlook", "points"], "additionalProperties": False}
 # De qué nivel de los datos sale un objetivo o una invalidación (se comprueba en check_basis)
 BASIS_KINDS = ["reaction_zone", "liquidity_pool", "imbalance", "pivot", "fibonacci", "atr"]
 BASIS = {"type": "object", "properties": {"kind": {"type": "string", "enum": BASIS_KINDS},
@@ -226,15 +247,13 @@ SCHEMA = {
         "resistances": {"type": "array", "items": ZONE},
         "bias": {"type": "string", "enum": ["alcista", "bajista", "neutral"]},
         "confidence": {"type": "integer"},
-        "outlook": {**MOVE, "properties": {**MOVE["properties"], "horizon_hours": {"type": "integer"}},
-                    "required": [*MOVE["required"], "horizon_hours"]},
-        "outlook_days": MOVE,
+        "outlook": MOVE,
         "alternative": {"type": "object", "properties": {"direction": DIRECTION, "target": {"type": "number"}, "target_basis": BASIS},
                         "required": ["direction", "target", "target_basis"], "additionalProperties": False},
         "notes": {"type": "object", "properties": {"drivers": {"type": "array", "items": {"type": "string"}}},
                   "required": ["drivers"], "additionalProperties": False},
     },
-    "required": ["price", "supports", "resistances", "bias", "confidence", "outlook", "outlook_days", "alternative", "notes"],
+    "required": ["price", "supports", "resistances", "bias", "confidence", "outlook", "alternative", "notes"],
     "additionalProperties": False,
 }
 
@@ -249,9 +268,7 @@ SHADOW_SCHEMA = {
     **SCHEMA,
     "properties": {
         **SCHEMA["properties"],
-        "outlook": {**MOVE_V2, "properties": {**MOVE_V2["properties"], "horizon_hours": {"type": "integer"}},
-                    "required": [*MOVE_V2["required"], "horizon_hours"]},
-        "outlook_days": MOVE_V2,
+        "outlook": MOVE_V2,
         "notes": {"type": "object", "properties": {"drivers": {"type": "array", "items": {"type": "string"}},
                                                    "direction_change": {"type": "string"}},
                   "required": ["drivers", "direction_change"], "additionalProperties": False},
@@ -316,17 +333,17 @@ las confluencias de cada zona y en data.market_structure.
 
 Responde solo con un objeto JSON, sin texto antes ni después, con esta forma:
 {
-  "es": {"headline": texto, "summary": texto, "outlook": texto, "outlook_days": texto, "points": [texto, ...]},
-  "en": {"headline": texto, "summary": texto, "outlook": texto, "outlook_days": texto, "points": [texto, ...]}
+  "es": {"headline": texto, "summary": texto, "outlook": texto, "points": [texto, ...]},
+  "en": {"headline": texto, "summary": texto, "outlook": texto, "points": [texto, ...]}
 }
 
 - headline: una frase de 12 palabras como máximo.
 - summary: la situación de BTC hoy en 3 o 4 frases (100 palabras como máximo).
 - La tendencia de fondo se publica aparte (background_trend): no la repitas; el summary puede mencionarla en pocas \
 palabras si ayuda a entender la situación, sin contradecirla.
-- outlook: lo más probable en las próximas horas (analysis.outlook), hacia dónde y qué lo invalidaría, en 2 o 3 frases \
-(70 palabras como máximo).
-- outlook_days: lo mismo para 1-2 días (analysis.outlook_days). Si su dirección es la contraria a la de lo más probable \
+- outlook: lo más probable hasta el próximo análisis (analysis.outlook; el plazo, en analysis.outlook.horizon_hours), \
+hacia dónde y qué lo invalidaría, en 2 o 3 frases (70 palabras como máximo). Di "hasta el próximo análisis" o "en los \
+próximos dos o tres días", sin hora ni día de la semana. Si su dirección es la contraria a la de lo más probable \
 en 2-4 semanas (data.background_trend.outlook_2_4_weeks), dilo en una frase para que el lector no lo tome por una \
 contradicción: por ejemplo, "antes del rebote hacia X $ que prevé la tendencia de fondo para las próximas semanas", con \
 su objetivo.
@@ -693,7 +710,7 @@ STRUCTURE_ATR = {"1w": 1.5, "1d": 2.0}
 # Fibonacci en escala logarítmica (BTC se mueve en porcentajes: en tramos grandes la lineal reparte mal los niveles):
 # retrocesos dentro del tramo y extensiones más allá de su final, en el mismo sentido
 FIB_RETRACEMENTS = (0.382, 0.5, 0.618, 0.786)
-# Solo en diario: el análisis mira horas y 1-2 días, y con fib_legs el tramo diario ya llega al origen del semanal cuando
+# Solo en diario: el análisis mira los próximos 2-3 días, y con fib_legs el tramo diario ya llega al origen del semanal cuando
 # el precio pierde su mínimo (en semanal, el modelo se anclaba en objetivos demasiado lejanos y la corrección era la misma)
 FIB_TIMEFRAMES = ("1d",)
 FIB_EXTENSIONS = (1.272, 1.618)
@@ -1434,9 +1451,10 @@ def validate(a: dict, price: float, data: dict | None = None) -> dict:
                 cited.append(cited_fib(inv, out["invalidation_basis"], fibs, BASIS_ATR * atr_1d))
         return out
 
-    short, days, alt = move(a["outlook"], MAX_SHORT), move(a["outlook_days"], MAX_DAYS), move(a["alternative"], MAX_SHORT)
-    short["horizon_hours"] = max(1, min(24, int(a["outlook"].get("horizon_hours") or 12)))
-    for name, m in (("horas", short), ("1-2 días", days), ("alternativo", alt)):
+    # El plazo lo pone el calendario, no el modelo: hasta el próximo análisis programado
+    short, alt = move(a["outlook"], MAX_MOVE), move(a["alternative"], MAX_MOVE)
+    short["horizon_hours"] = horizon_hours()
+    for name, m in (("principal", short), ("alternativo", alt)):
         for field in ("target", "invalidation"):
             b = m.get(f"{field}_basis")
             if b and b.get("found") is False:
@@ -1452,8 +1470,8 @@ def validate(a: dict, price: float, data: dict | None = None) -> dict:
         # Se dibuja solo con su borde: el precio está dentro, no es soporte ni resistencia
         "current_zone": current,
         "outlook": short,
-        "outlook_days": days,
         "alternative": alt,
+        "next_analysis": next_analysis().isoformat(timespec="minutes"),
         # Se dibujan como líneas, no como zonas: son niveles calculados, no sitios donde el precio haya reaccionado
         # Una línea por precio: la corrección semanal y la diaria pueden ser el mismo tramo
         "fibonacci": list({f["price"]: f for f in cited if f}.values()),
@@ -1493,8 +1511,8 @@ def _fix_languages(a: dict) -> None:
 
 
 # Palabras como máximo de cada texto (las del prompt): pasarse solo se avisa en el log
-TEXT_WORDS = {"headline": 12, "summary": 100, "outlook": 70, "outlook_days": 70, "points": 35}
-TEXT_KEYS = ("headline", "summary", "outlook", "outlook_days")
+TEXT_WORDS = {"headline": 12, "summary": 100, "outlook": 70, "points": 35}
+TEXT_KEYS = ("headline", "summary", "outlook")
 POINT_MAX_WORDS = 50
 
 
@@ -1543,11 +1561,10 @@ def dry_run(price: float) -> dict:
     """Sin modelo: zonas a distancias fijas del precio, para probar la salida y la web."""
     z = lambda f, s: {"low": price * f - 300, "high": price * f + 300, "strength": s}  # sin candidatas: con bordes
     text = {"headline": "Análisis de prueba (sin modelo)", "summary": "Generado con --dry-run.", "outlook": "Sin modelo.",
-            "outlook_days": "Sin modelo.", "points": ["Sin modelo"]}
+            "points": ["Sin modelo"]}
     return {"price": price, "supports": [z(0.985, 3), z(0.96, 2)], "resistances": [z(1.015, 2), z(1.04, 3)],
             "bias": "neutral", "confidence": 1,
-            "outlook": {"direction": "bajista", "target": price * 0.985, "invalidation": price * 1.015, "horizon_hours": 12},
-            "outlook_days": {"direction": "alcista", "target": price * 1.04, "invalidation": price * 0.96},
+            "outlook": {"direction": "bajista", "target": price * 0.985, "invalidation": price * 1.015},
             "alternative": {"direction": "alcista", "target": price * 1.015}, "es": text, "en": text}
 
 
@@ -1561,22 +1578,23 @@ def dry_run(price: float) -> dict:
 SHADOW_MODELS = llm.models_from_env("ANALYSIS_SHADOW_MODELS", "glm-5.3-flash")
 # v3 (desde el 5 dic 2026): la v2 con los niveles de valoración de ciclo (valuation_levels) y la regla C, para ver si el
 # diario acierta igual o mejor con ellos antes de dárselos al publicado
-SHADOW_VARIANT = "v3: v2 + niveles de valoración de ciclo"
+# v4 (desde el 13 dic 2026): la v3 con el escenario hasta el próximo análisis, como el publicado
+SHADOW_VARIANT = "v4: v3 con el plazo hasta el próximo análisis"
 SHADOW_RULES = """
 
 REGLAS ADICIONALES
 
-A. Lateral: en cada plazo (outlook y outlook_days), elige "lateral" cuando lo más probable es que el precio no llegue a \
+A. Lateral: en el escenario (outlook), elige "lateral" cuando lo más probable es que el precio no llegue a \
 ningún nivel relevante y se quede entre dos niveles cercanos: sin un catalizador en la agenda o las noticias, con el \
-precio en mitad de un rango o con las velas de 1 h y 4 h sin dirección. Es frecuente: en más de la mitad de los \
-análisis anteriores el precio no tocó ni el objetivo ni la invalidación en el plazo de horas. Con "lateral": range_low \
+precio en mitad de un rango o con las velas de 1 h y 4 h sin dirección. Es frecuente: con el plazo anterior de horas, en más \
+de la mitad de los análisis el precio no tocó ni el objetivo ni la invalidación. Con "lateral": range_low \
 y range_high son los bordes del rango (niveles de los datos, uno por debajo y otro por encima del precio actual, a una \
 distancia acorde con el ATR del plazo), target es el precio actual e invalidation 0 (la invalidación son los bordes: un \
 cierre fuera del rango). Sin "lateral", range_low y range_high son 0. El alternativo de un lateral es la salida del \
 rango más probable, hacia arriba o hacia abajo.
 
 B. previous_analysis, si está, es tu análisis anterior: hace cuántas horas, el precio de entonces y sus escenarios. Si \
-das en un plazo una dirección distinta con el precio a menos de un 1 % del de entonces, di en notes.direction_change qué \
+das una dirección distinta con el precio a menos de un 1 % del de entonces, di en notes.direction_change qué \
 ha cambiado (una ruptura, un dato, una noticia, un cambio en los derivados), con sus cifras. Si no ha cambiado nada \
 relevante, mantén la dirección o elige "lateral": cambiar de opinión sin motivo resta fiabilidad. Sin cambio de \
 dirección, direction_change es "".
@@ -1588,9 +1606,9 @@ Son referencias de semanas y meses, no soportes ni resistencias de horas: perfor
 (después solía caer otro 17-39 %). Úsalos para encuadrar el sesgo y, si alguno está a la distancia del plazo, como \
 objetivo o invalidación; no los conviertas en zonas que «tienen que aguantar».
 """
-SHADOW_PREVIOUS_HOURS = 48  # un análisis anterior más antiguo ya no sirve de referencia
+SHADOW_PREVIOUS_HOURS = 80  # un análisis anterior más antiguo ya no sirve de referencia (el fin de semana son 72 h)
 SHADOW_LOG = "analysis_shadow_log.jsonl"
-LOG_FIELDS = ("generated_at", "model", "price", "levels", "current_zone", "bias", "confidence", "outlook", "outlook_days", "alternative")
+LOG_FIELDS = ("generated_at", "model", "price", "levels", "current_zone", "bias", "confidence", "outlook", "alternative")
 
 
 def model_name(spec: str) -> str:
@@ -1612,8 +1630,7 @@ def previous_shadow() -> dict | None:
     if hours > SHADOW_PREVIOUS_HOURS:
         return None
     keep = lambda m: {k: m[k] for k in ("direction", "target", "invalidation", "range") if k in m}
-    return {"hours_ago": round(hours, 1), "price": last["price"], "outlook": keep(last["outlook"]),
-            "outlook_days": keep(last["outlook_days"])}
+    return {"hours_ago": round(hours, 1), "price": last["price"], "outlook": keep(last["outlook"])}
 
 
 def shadow(data: dict, published: dict) -> None:
@@ -1645,9 +1662,8 @@ def shadow(data: dict, published: dict) -> None:
     with open(STATE_DIR / SHADOW_LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps({**{k: row[k] for k in LOG_FIELDS}, "published_at": published["generated_at"],
                             "variant": SHADOW_VARIANT, "notes": result.get("notes")}) + "\n")
-    log.info("Sombra (%s): %s; horas: %s hacia %s; 1-2 días: %s hacia %s", row["model"], result["bias"],
-             result["outlook"]["direction"], result["outlook"]["target"], result["outlook_days"]["direction"],
-             result["outlook_days"]["target"])
+    log.info("Sombra (%s): %s; %s hacia %s en %s h", row["model"], result["bias"], result["outlook"]["direction"],
+             result["outlook"]["target"], result["outlook"]["horizon_hours"])
 
 
 # ---------- Tendencia de fondo semanal ----------
@@ -1805,7 +1821,7 @@ palabras como máximo).
 - points: de 2 a 4 claves (35 palabras como máximo cada una) de por qué el analista lo lee así, a partir de sus notes, \
 cada una con sus cifras. No repiten lo que ya dicen summary y outlook (ni los escenarios ni los niveles de revisión): \
 aportan el porqué con otros datos. Son de semanas y meses: estructura semanal, ciclo, on-chain, liquidez y tipos, flujos \
-de los ETF; lo de horas y días (velas de 4 h, derivados, la agenda de la semana) es del análisis diario. Si la dirección o el escenario más probable han cambiado respecto a la revisión anterior \
+de los ETF; lo de horas y días (velas de 4 h, derivados, la agenda de la semana) es del análisis de corto plazo. Si la dirección o el escenario más probable han cambiado respecto a la revisión anterior \
 (previous_review en data), la primera clave dice qué ha cambiado y por qué."""
 
 REVIEW = {"type": "object", "properties": {"price": {"type": "number"}, "basis": BASIS}, "required": ["price", "basis"],
@@ -2058,10 +2074,25 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="no llama al modelo: zonas de prueba")
     ap.add_argument("--weekly", action="store_true", help="solo la tendencia de fondo semanal (trend.json)")
+    ap.add_argument("--review-trend", action="store_true",
+                    help="revisa ya la tendencia de fondo si un cierre diario la ha superado (check_analysis.py)")
+    ap.add_argument("--trigger", choices=("target", "invalidation"),
+                    help="análisis adelantado por check_analysis.py: el precio tocó el objetivo o la invalidación")
     args = ap.parse_args()
 
     if args.weekly:
         if not build_trend(market()):
+            raise SystemExit(1)
+        return
+
+    # Revisión anticipada de la tendencia entre análisis (cada día, tras el cierre diario): con el análisis solo los
+    # lunes, miércoles y viernes, un cierre que supere uno de sus niveles tardaría hasta 3 días en notarse
+    if args.review_trend:
+        trigger = review_trigger(load_trend(), get(f"{SPOT}/klines?symbol=BTCUSDT&interval=1d&limit=10"))
+        if not trigger or trigger["reason"] == "missing":
+            return
+        log.info("Tendencia de fondo: revisión anticipada (%s)", trigger)
+        if not build_trend(market(), trigger):
             raise SystemExit(1)
         return
 
@@ -2071,6 +2102,8 @@ def main() -> None:
         result, model, text_model = {**validate(raw, price), **check_texts(raw)}, "dry-run", "dry-run"
     else:
         data = market()
+        # El plazo del escenario: hasta el próximo análisis programado
+        data["context"].update(next_analysis_utc=next_analysis().strftime("%Y-%m-%d %H:%M"), horizon_hours=horizon_hours())
         # La tendencia de fondo semanal, revisada antes si un cierre diario superó uno de sus niveles o si no la hay
         trend = load_trend()
         trigger = review_trigger(trend, get(f"{SPOT}/klines?symbol=BTCUSDT&interval=1d&limit=10"))
@@ -2102,7 +2135,9 @@ def main() -> None:
 
     # notes (las claves del analista para la redacción) no se publica: solo se guarda en el registro
     out = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "model": model, "text_model": text_model,
-           "price": round(price), **{k: v for k, v in result.items() if k != "notes"}}
+           "price": round(price), **{k: v for k, v in result.items() if k != "notes"},
+           # scheduled: el del calendario; target / invalidation: adelantado porque el precio tocó uno de los dos
+           "trigger": args.trigger or "scheduled"}
     # Liquidez pendiente e imbalances del momento del análisis, para dibujarlos en su gráfico (calculados, no del modelo)
     if not args.dry_run:
         out["liquidity"] = {"pools": data.get("liquidity_pools", {}),
@@ -2114,10 +2149,9 @@ def main() -> None:
             # El titular y el resumen publicados, para el histórico de la web (build_history.py)
             text = {lang: {k: out[lang][k] for k in ("headline", "summary") if out.get(lang, {}).get(k)} for lang in ("es", "en")}
             f.write(json.dumps({**{k: out[k] for k in LOG_FIELDS}, "text_model": text_model, "notes": result.get("notes"),
-                                "text": text}) + "\n")
-    log.info("analysis.json: %s; horas: %s hacia %s; 1-2 días: %s hacia %s (%s; textos, %s)", result["bias"],
-             result["outlook"]["direction"], result["outlook"]["target"], result["outlook_days"]["direction"],
-             result["outlook_days"]["target"], model, text_model)
+                                "text": text, "trigger": out["trigger"]}) + "\n")
+    log.info("analysis.json (%s): %s; %s hacia %s en %s h (%s; textos, %s)", out["trigger"], result["bias"],
+             result["outlook"]["direction"], result["outlook"]["target"], result["outlook"]["horizon_hours"], model, text_model)
     if not args.dry_run:  # después de publicar: no retrasa lo publicado
         shadow(data, out)
 

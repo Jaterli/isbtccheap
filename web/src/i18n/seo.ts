@@ -365,7 +365,7 @@ export const SEO_ANALYSIS: Record<"es" | "en", VolSeoText> = {
   es: {
     title: "Análisis de Bitcoin: soportes, resistencias y sesgo",
     intro:
-      "Análisis del precio de Bitcoin con IA que se actualiza cada día: la situación de BTC hoy, sus soportes y resistencias inmediatos, el sesgo del mercado y lo más probable en las próximas horas, dibujado sobre el gráfico de BTC.",
+      "Análisis del precio de Bitcoin con IA que se publica tres veces por semana: la situación de BTC, sus soportes y resistencias inmediatos, el sesgo del mercado y lo más probable hasta el próximo análisis, dibujado sobre el gráfico de BTC.",
     sections: [
       {
         h: "¿Cómo se hace el análisis?",
@@ -373,7 +373,7 @@ export const SEO_ANALYSIS: Record<"es" | "en", VolSeoText> = {
       },
       {
         h: "¿Qué muestra?",
-        p: "Las dos zonas de soporte y las dos de resistencia más cercanas al precio; el sesgo de corto plazo y la confianza en él; el movimiento más probable en las próximas horas, con el precio que lo invalidaría, y un escenario alternativo. Antes de publicarse se comprueba que todo sea coherente con el precio: zonas a cada lado y objetivos razonables.",
+        p: "Las dos zonas de soporte y las dos de resistencia más cercanas al precio; el sesgo de corto plazo y la confianza en él; el movimiento más probable hasta el próximo análisis (de 2 a 3 días), con el precio que lo invalidaría, y un escenario alternativo. Antes de publicarse se comprueba que todo sea coherente con el precio: zonas a cada lado y objetivos razonables.",
       },
       {
         h: "¿Es una predicción?",
@@ -384,7 +384,7 @@ export const SEO_ANALYSIS: Record<"es" | "en", VolSeoText> = {
   en: {
     title: "Bitcoin analysis: support, resistance and bias",
     intro:
-      "AI analysis of the Bitcoin price updated daily: BTC's situation today, its immediate support and resistance, the market bias and what is most likely over the next hours, drawn on the BTC chart.",
+      "AI analysis of the Bitcoin price published three times a week: BTC's situation, its immediate support and resistance, the market bias and what is most likely until the next analysis, drawn on the BTC chart.",
     sections: [
       {
         h: "How is the analysis made?",
@@ -392,7 +392,7 @@ export const SEO_ANALYSIS: Record<"es" | "en", VolSeoText> = {
       },
       {
         h: "What does it show?",
-        p: "The two support and two resistance zones closest to the price; the short-term bias and the confidence in it; the most likely move over the next hours, with the price that would invalidate it, and an alternative scenario. Before publishing, everything is checked for consistency with the price: zones on each side and reasonable targets.",
+        p: "The two support and two resistance zones closest to the price; the short-term bias and the confidence in it; the most likely move until the next analysis (2 to 3 days), with the price that would invalidate it, and an alternative scenario. Before publishing, everything is checked for consistency with the price: zones on each side and reasonable targets.",
       },
       {
         h: "Is it a prediction?",

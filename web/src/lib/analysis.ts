@@ -71,6 +71,10 @@ export interface Analysis {
   outlook: { direction: Direction; target: number; invalidation: number | null; horizon_hours: number };
   /** Ausente en análisis anteriores */
   outlook_days?: { direction: Direction; target: number; invalidation: number | null };
+  /** Desde el 13 dic 2026: el próximo análisis programado (ISO, UTC), hasta el que cubre el escenario, y si este se
+   * publicó en su hora o adelantado porque el precio tocó el objetivo o la invalidación del anterior */
+  next_analysis?: string;
+  trigger?: "scheduled" | "target" | "invalidation";
   alternative: { direction: Direction; target: number };
   es: AnalysisText;
   en: AnalysisText;
