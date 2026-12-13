@@ -15,6 +15,9 @@ Junto a cada uno, su azar: el acierto que tendría un precio que se moviera al a
 invalidación (en un lateral con rango, el empírico de eval_analysis.range_chance). El resumen solo cuenta los resueltos
 (acierta o falla) y da el azar medio de esos mismos.
 
+Solo cuentan los análisis que estuvieron publicados al menos MIN_LIVE_MINUTES: uno sustituido enseguida por otro era
+una prueba o una repetición a mano.
+
 Los textos (titular y resumen) solo están en los registros desde que build_analysis.py los guarda: los análisis
 anteriores salen sin texto. No llama a ningún modelo. Lo lanza el cron del droplet cada hora (README).
 
@@ -32,6 +35,9 @@ log = logging.getLogger("build_history")
 WEEK_DAYS = 28  # plazo del escenario semanal: 2-4 semanas
 DAY = 24 * HOUR
 OUT_FILE = "analysis_history.json"
+# Un análisis sustituido por otro en menos de esto no llegó a estar publicado de verdad (pruebas y repeticiones a mano en
+# noviembre de 2026: 24 diarios y 4 semanales): no se cuenta
+MIN_LIVE_MINUTES = 60
 
 
 def read_log(name: str) -> list[dict]:
@@ -40,6 +46,11 @@ def read_log(name: str) -> list[dict]:
         return []
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     return sorted((r for r in rows if "outlook" in r), key=when)
+
+
+def lived(rows: list[dict]) -> list[dict]:
+    """Los análisis que estuvieron publicados al menos MIN_LIVE_MINUTES (el último, siempre)."""
+    return [r for r, nxt in zip(rows, rows[1:] + [None]) if nxt is None or when(nxt) - when(r) >= MIN_LIVE_MINUTES * 60_000]
 
 
 def iso(ms: int | None) -> str | None:
@@ -115,7 +126,7 @@ def summarize(items: list[dict], key: str) -> dict:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    daily, weekly = read_log("analysis_log.jsonl"), read_log("trend_log.jsonl")
+    daily, weekly = lived(read_log("analysis_log.jsonl")), lived(read_log("trend_log.jsonl"))
     if not daily and not weekly:
         raise SystemExit("No hay análisis en los registros.")
     first = min(when(r) for r in daily + weekly)

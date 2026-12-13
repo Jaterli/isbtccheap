@@ -171,7 +171,8 @@ salió de la cadena al dejar de estar disponible en DigitalOcean, y gpt-oss-120b
 - `build_history.py`: el histórico de los análisis para la web (`/news/analysis_history.json`): cada análisis diario y
   semanal de los registros (`analysis_log.jsonl` y `trend_log.jsonl`) con el resultado de sus escenarios, juzgados como
   en `eval_analysis.py` (el semanal: su objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del
-  otro lado), su azar y un resumen de aciertos. Los análisis guardan su titular y resumen publicados en el registro
+  otro lado), su azar y un resumen de aciertos. No cuenta los sustituidos por otro en menos de una hora (pruebas y
+  repeticiones a mano). Los análisis guardan su titular y resumen publicados en el registro
   desde el 13 dic 2026; los anteriores salen sin texto. No llama a ningún modelo; cada hora.
 - `backtest_zones.py`: backtest de las zonas de soporte y resistencia sin el modelo. Cada día desde 2023 calcula las
   candidatas con las velas hasta entonces y mide si aguantan frente a su azar (la misma zona en otros momentos), en
