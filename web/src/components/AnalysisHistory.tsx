@@ -33,6 +33,8 @@ interface DailyItem {
   at: string;
   price: number;
   bias: Direction | null;
+  /** Adelantado porque el precio tocó el objetivo o la invalidación del anterior (desde el 13 dic 2026) */
+  trigger?: "scheduled" | "target" | "invalidation";
   hours: Move & { hours: number };
   days?: Move & { hours: number };
   alternative: { direction: Direction; target: number; result: Result | null };
@@ -198,6 +200,12 @@ export function AnalysisHistory() {
                     <tr key={it.at}>
                       <td className="num">
                         {when(it.at)}
+                        {it.trigger && it.trigger !== "scheduled" && (
+                          <span className="an-hist-early" title={t.analysis.early[it.trigger]}>
+                            {" "}
+                            {tx.early}
+                          </span>
+                        )}
                         {text?.headline && (
                           <details className="an-hist-text">
                             <summary>{tx.showText}</summary>

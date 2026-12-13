@@ -111,8 +111,9 @@ def texts(r: dict, keys: tuple[str, ...]) -> dict | None:
     return out or None
 
 
-# Desde el 13 dic 2026 el escenario principal cubre hasta el próximo análisis (48-72 h); antes, las próximas horas (4-24 h)
-MAIN_MIN_HOURS = 36
+# Desde el 13 dic 2026 el escenario principal cubre hasta el próximo análisis (48-72 h, o menos si se adelantó); antes, las
+# próximas horas (4-24 h). Se separan por la fecha, no por el plazo: uno adelantado poco antes del siguiente cubre 12-24 h
+MAIN_FROM = "2026-12-13T12:00:00+00:00"
 
 
 def summarize(items: list[dict], key: str) -> dict:
@@ -142,6 +143,9 @@ def main() -> None:
         o, d, alt = r["outlook"], r.get("outlook_days"), r["alternative"]
         hours = o.get("horizon_hours") or 24
         item = {"at": r["generated_at"], "price": r["price"], "bias": r.get("bias"), "confidence": r.get("confidence"),
+                "main": when(r) >= when({"generated_at": MAIN_FROM}),
+                # scheduled, o target / invalidation si se adelantó porque el precio tocó uno de los dos del anterior
+                "trigger": r.get("trigger", "scheduled"),
                 "hours": daily_move(bars, r, o, hours),
                 "alternative": {"direction": alt["direction"], "target": alt["target"],
                                 "result": judge(bars, when(r), hours, r["price"], alt["direction"], alt["target"], None)}}
@@ -170,8 +174,8 @@ def main() -> None:
         w_items.append(item)
 
     out = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bars_until": iso(bars[-1][0] + HOUR),
-           "daily": {"summary": {"main": summarize([i for i in d_items if i["hours"]["hours"] >= MAIN_MIN_HOURS], "hours"),
-                                 "hours": summarize([i for i in d_items if i["hours"]["hours"] < MAIN_MIN_HOURS], "hours"),
+           "daily": {"summary": {"main": summarize([i for i in d_items if i["main"]], "hours"),
+                                 "hours": summarize([i for i in d_items if not i["main"]], "hours"),
                                  "days": summarize(d_items, "days")},
                      "items": d_items[::-1]},
            "weekly": {"summary": {"outlook": summarize(w_items, "outlook")}, "items": w_items[::-1]}}

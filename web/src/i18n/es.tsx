@@ -392,6 +392,7 @@ export const es = {
       inval: "inval.",
       rangeMove: (lo: string, hi: string) => `Lateral entre ${lo} y ${hi}`,
       showText: "Ver texto",
+      early: "adelantado",
       more: (n: number) => `Ver ${n} más`,
       note: (at: string) => `Actualizado el ${at}. Los textos se guardan desde el 13/12/2026; los análisis anteriores salen sin texto.`,
     },
