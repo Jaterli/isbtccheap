@@ -107,6 +107,10 @@ def judge_at(bars, start: int, hours: float, price: float, direction: str, targe
             return "falla", t
     if end > bars[-1][0] + HOUR:
         return "pendiente", None
+    # Un lateral sin invalidación ni rango (la validación la descarta si no queda al otro lado del objetivo, que en un
+    # lateral es el precio) no puede fallar: no se cuenta como acierto
+    if direction == "lateral" and inval is None and not rng:
+        return "sin resolver", None
     return ("acierta" if direction == "lateral" else "sin resolver"), None
 
 
@@ -361,7 +365,8 @@ def main() -> None:
           + (f" ({old} de una versión antigua, sin escenarios, no se cuentan)" if old else "")
           + f"; velas hasta {datetime.fromtimestamp(bars[-1][0] / 1000, timezone.utc):%Y-%m-%d %H:%M} UTC\n")
 
-    total = {"Próximas horas": Counter(), "1-2 días": Counter(), "Alternativo (toca su objetivo)": Counter()}
+    # El principal: las próximas horas hasta el 13 dic 2026 y, desde entonces, hasta el próximo análisis (48-72 h)
+    total = {"Principal": Counter(), "1-2 días": Counter(), "Alternativo (toca su objetivo)": Counter()}
     by_model: dict[str, Counter] = defaultdict(Counter)
     by_week: dict[str, Counter] = defaultdict(Counter)
     by_basis: dict[str, Counter] = defaultdict(Counter)
@@ -370,7 +375,7 @@ def main() -> None:
         t, p, o, d, alt = when(r), r["price"], r["outlook"], r.get("outlook_days"), r["alternative"]
         hours = o.get("horizon_hours") or 24
         res, base = judge_move(bars, r, o, hours)
-        count(total["Próximas horas"], res, base)
+        count(total["Principal"], res, base)
         count(by_model[r["model"]], res, base)
         count(by_week[datetime.fromisoformat(r["generated_at"]).strftime("%G-S%V")], res, base)
         if b := o.get("target_basis"):  # de qué nivel sale el objetivo (desde el 10 nov 2026)
@@ -388,20 +393,20 @@ def main() -> None:
           " el análisis solo aporta si lo supera):")
     for name, c in total.items():
         print(f"  {name:32} {summary(c)}")
-    print("\nPróximas horas, por modelo:")
+    print("\nPrincipal, por modelo:")
     for model, c in sorted(by_model.items(), key=lambda kv: -total_of(kv[1])):
         print(f"  {model:32} {summary(c)}")
-    print("\nPróximas horas, por semana:")
+    print("\nPrincipal, por semana:")
     for week, c in sorted(by_week.items()):
         print(f"  {week:32} {summary(c)}")
 
     if by_basis:
-        print("\nPróximas horas, por la base del objetivo:")
+        print("\nPrincipal, por la base del objetivo:")
         for basis, c in sorted(by_basis.items(), key=lambda kv: -total_of(kv[1])):
             print(f"  {basis:32} {summary(c)}")
 
     if calib["objetivo"]:
-        print("\nCalibración de las próximas horas (mediana, en % del precio, de los plazos ya terminados):")
+        print("\nCalibración del principal (mediana, en % del precio, de los plazos ya terminados):")
         for k, v in calib.items():
             print(f"  {k:44} {statistics.median(v):.2f} %  ({len(v)} análisis)")
         ratio = statistics.median(calib["objetivo"]) / max(statistics.median(calib["movimiento real (mayor de subida o bajada)"]), 1e-9)

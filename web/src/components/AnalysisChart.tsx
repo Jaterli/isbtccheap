@@ -8,7 +8,8 @@ import { BtcIcon } from "./BtcIcon";
 const PAD_L = 4;
 const PAD_T = 10;
 const AXIS_H = 20;
-// Parte derecha del gráfico, sin velas, para las flechas: el primer tramo son las próximas horas; el resto, 1-2 días
+// Parte derecha del gráfico, sin velas, para las flechas: hasta el próximo análisis (en los anteriores al 13 dic 2026, el
+// primer tramo eran las próximas horas y el resto, 1-2 días)
 const AHEAD = 0.3;
 const HOURS_PART = 0.45;
 

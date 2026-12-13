@@ -146,6 +146,13 @@ export function AnalysisApp() {
             {tx.updated(new Date(analysis.generated_at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }), usd(analysis.price))}
             {analysis.trigger && analysis.trigger !== "scheduled" && ` ${tx.early[analysis.trigger]}`}{" "}
             {/* El calendario de news/build_analysis.py: lunes, miércoles y viernes a las 12:00 de Madrid */}
+            {(() => {
+              // Con el calendario nuevo (sin outlook_days), el escenario vence en su plazo: si ya pasó, no salió el siguiente
+              const end = Date.parse(analysis.generated_at) + analysis.outlook.horizon_hours * 3_600_000;
+              return !analysis.outlook_days && Date.now() > end + 3_600_000
+                ? `${tx.expired(new Date(end).toLocaleString(locale, { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))} `
+                : "";
+            })()}
             {tx.nextScheduled(
               new Date(nextMadridSlot([1, 3, 5], 12)).toLocaleString(locale, { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
             )}

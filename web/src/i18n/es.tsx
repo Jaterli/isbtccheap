@@ -413,6 +413,7 @@ export const es = {
     nextHours: "Próximas horas:",
     untilNext: "Hasta el próximo análisis:",
     nextScheduled: (when: string) => `Próximo análisis programado: ${when} (hora local).`,
+    expired: (when: string) => `El plazo de este escenario terminó el ${when}: el análisis de esa hora no se pudo publicar.`,
     early: { target: "Análisis adelantado: el precio tocó el objetivo del anterior.", invalidation: "Análisis adelantado: el precio tocó la invalidación del anterior." },
     nextDays: "1-2 días:",
     points: "Claves",
@@ -430,7 +431,7 @@ export const es = {
     cols: { zone: "Zona", range: "Rango", distance: "Distancia" },
     note: (model: string) =>
       `Análisis, zonas y escenarios generados con IA (${model}) con datos de Binance, Alternative.me y TFTC; puede contener errores. Es una lectura del momento, no una predicción ni una recomendación de inversión.`,
-    chartAria: "Velas de 4 horas de Bitcoin con las zonas de soporte y resistencia y flechas hacia lo más probable en las próximas horas y el escenario alternativo",
+    chartAria: "Velas de 4 horas de Bitcoin con las zonas de soporte y resistencia y flechas hacia lo más probable hasta el próximo análisis y el escenario alternativo",
   },
   liquidity: {
     title: "Liquidez global y Bitcoin",

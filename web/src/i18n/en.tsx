@@ -397,6 +397,7 @@ export const en: Messages = {
     nextHours: "Next hours:",
     untilNext: "Until the next analysis:",
     nextScheduled: (when: string) => `Next scheduled analysis: ${when} (local time).`,
+    expired: (when: string) => `This scenario's window ended on ${when}: the analysis due then could not be published.`,
     early: { target: "Analysis brought forward: price touched the previous one's target.", invalidation: "Analysis brought forward: price touched the previous one's invalidation." },
     nextDays: "1-2 days:",
     points: "Key points",
@@ -413,7 +414,7 @@ export const en: Messages = {
     cols: { zone: "Zone", range: "Range", distance: "Distance" },
     note: (model: string) =>
       `Analysis, zones and scenarios generated with AI (${model}) with data from Binance, Alternative.me and TFTC; it may contain errors. It is a reading of the moment, not a prediction or investment advice.`,
-    chartAria: "Bitcoin 4-hour candles with support and resistance zones and arrows toward the most likely move over the next hours and the alternative scenario",
+    chartAria: "Bitcoin 4-hour candles with support and resistance zones and arrows toward the most likely move until the next analysis and the alternative scenario",
   },
   liquidity: {
     title: "Global liquidity and Bitcoin",

@@ -34,6 +34,20 @@ MIN_LEFT_HOURS = 12
 # La última revisión anticipada de la tendencia que se intentó: una sola vez por cierre (si el modelo falla, no se
 # reintenta cada 15 minutos; la próxima, con el siguiente cierre o el lunes)
 TREND_ATTEMPT = "trend_review_attempt.json"
+# Igual con el análisis adelantado: un intento por análisis publicado (si ningún modelo sirve, el publicado sigue igual y
+# sin esto se reintentaría cada 15 minutos, con sus llamadas)
+EARLY_ATTEMPT = "early_analysis_attempt.json"
+
+
+def attempted(name: str, key: str) -> bool:
+    try:
+        return json.loads((STATE_DIR / name).read_text(encoding="utf-8")).get("key") == key
+    except (FileNotFoundError, ValueError):
+        return False
+
+
+def mark(name: str, key: str) -> None:
+    write_json(STATE_DIR / name, {"key": key, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
 
 
 def check_trend(dry_run: bool) -> None:
@@ -47,16 +61,12 @@ def check_trend(dry_run: bool) -> None:
     if not trigger:
         return
     key = f"{trend['generated_at']} {trigger.get('date')} {trigger['reason']}"
-    path = STATE_DIR / TREND_ATTEMPT
-    try:
-        if json.loads(path.read_text(encoding="utf-8")).get("key") == key:
-            return
-    except (FileNotFoundError, ValueError):
-        pass
+    if attempted(TREND_ATTEMPT, key):
+        return
     log.info("Tendencia de fondo superada (%s): %s", trigger, "se revisaría" if dry_run else "se revisa")
     if dry_run:
         return
-    write_json(path, {"key": key, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    mark(TREND_ATTEMPT, key)
     subprocess.run([str(HERE / "run.sh"), "build_analysis.py", "--review-trend"], check=False)
 
 
@@ -99,6 +109,8 @@ def main() -> None:
     left = (next_analysis(now - timedelta(hours=1)) - now).total_seconds() / 3600  # el siguiente programado, sin margen
     if now - at < timedelta(hours=MIN_AGE_HOURS) or left < MIN_LEFT_HOURS or now > at + timedelta(hours=horizon):
         return
+    if attempted(EARLY_ATTEMPT, a["generated_at"]):
+        return  # ya se intentó adelantar este y no salió: hasta el siguiente programado
     reason = touched(a, candles(int(at.timestamp() * 1000) - HOUR))
     if not reason:
         return
@@ -106,6 +118,7 @@ def main() -> None:
              a["generated_at"], a["outlook"]["direction"], a["outlook"]["target"],
              "se adelantaría" if args.dry_run else "se adelanta el análisis")
     if not args.dry_run:
+        mark(EARLY_ATTEMPT, a["generated_at"])
         # Con run.sh, como el cron: la clave de .env y el mismo cerrojo (si ya hay un análisis en marcha, no se lanza otro)
         subprocess.run([str(HERE / "run.sh"), "build_analysis.py", "--trigger", reason], check=False)
 
