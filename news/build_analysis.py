@@ -337,13 +337,20 @@ Responde solo con un objeto JSON, sin texto antes ni después, con esta forma:
   "en": {"headline": texto, "summary": texto, "outlook": texto, "points": [texto, ...]}
 }
 
-- headline: una frase de 12 palabras como máximo.
-- summary: la situación de BTC hoy en 3 o 4 frases (100 palabras como máximo).
+- headline: una frase de 12 palabras como máximo. Si nombra adónde apunta el escenario, es su objetivo \
+(analysis.outlook.target), no un nivel intermedio del camino.
+- summary: la situación de BTC hoy en 3 o 4 frases (100 palabras como máximo). Si cuentas toques o rechazos de una \
+zona ("rechazado dos veces"), que lo digan las velas: cada uno, una vela cuyo máximo (o mínimo) entró en la zona; una \
+vela que se quedó por debajo no la tocó.
 - La tendencia de fondo se publica aparte (background_trend): no la repitas; el summary puede mencionarla en pocas \
 palabras si ayuda a entender la situación, sin contradecirla.
 - outlook: lo más probable hasta el próximo análisis (analysis.outlook; el plazo, en analysis.outlook.horizon_hours), \
 hacia dónde y qué lo invalidaría, en 2 o 3 frases (70 palabras como máximo). Di "hasta el próximo análisis" o "en los \
-próximos dos o tres días", sin hora ni día de la semana. Si su dirección es la contraria a la de lo más probable \
+próximos dos o tres días", sin hora ni día de la semana. La invalidación se cumple con que el precio la toque, no con un \
+cierre: "si sube hasta X $" o "si toca X $", nunca "un cierre sobre X $" (al contrario que los niveles de revisión de la \
+tendencia de fondo, que sí son cierres diarios). Si el objetivo queda más allá de un nivel que la tendencia de fondo \
+pone como condición de su escenario (data.background_trend.outlook_text, "mientras aguante X") o de uno de sus niveles \
+de revisión, dilo: que alcanzarlo pondría en duda lo que prevé la tendencia de fondo. Si su dirección es la contraria a la de lo más probable \
 en 2-4 semanas (data.background_trend.outlook_2_4_weeks), dilo en una frase para que el lector no lo tome por una \
 contradicción: por ejemplo, "antes del rebote hacia X $ que prevé la tendencia de fondo para las próximas semanas", con \
 su objetivo.
@@ -1272,6 +1279,11 @@ def market() -> dict:
         log.warning("liquidity_scores.json no disponible: %s", e)
     try:
         data["cycle_context"] = cycle_context(get(HISTORY_URL))
+        # El mínimo de 12 meses es de mecha y la caída del ciclo (drawdown_pct), de cierres: el 14 dic 2026 la tendencia
+        # dio el 65,7 % de la caída de cierres como la del mínimo de mecha (40.833 $, un 67,3 %). Las dos, calculadas
+        ath = data["cycle_context"]["all_time_high"]["close"]
+        if low := (data.get("trend_context") or {}).get("low_12m"):
+            low["pct_from_ath_close"] = round((low["price"] / ath - 1) * 100, 1)
     except Exception as e:  # sin el histórico, el análisis sigue sin el contexto de ciclo
         log.warning("history.json no disponible: %s", e)
     try:
@@ -1802,7 +1814,13 @@ rellenar o pata sí valen.
 confianza o las probabilidades. Con capitulation_levels, "en niveles de capitulación" (nunca "plena" ni "masiva"); \
 solo con intense_capitulation, "capitulación intensa".
 8. Precios en dólares redondeados (78.500 $ en español, $78,500 en inglés). Porcentajes con espacio en español \
-(47,8 %) y sin él en inglés (47.8%). Nunca "percentil": "mayor que en el 99 % de los días de los últimos cuatro \
+(47,8 %) y sin él en inglés (47.8%). Los porcentajes, de los datos, sin calcularlos: la caída desde el máximo histórico \
+de un mínimo de mecha es trend_context.low_12m.pct_from_ath_close; la del ciclo (cycle_context, drawdown_pct) es de \
+cierres y va con su cierre mínimo (bottom_close), no con el mínimo de mecha.
+9. Velas semanales: se nombran por su cierre, el domingo ("la semana que cerró el 6 de diciembre"), no por su \
+apertura (el lunes): "el 30 de noviembre cerró la semana" sería falso si esa vela empezó el 30. Los datos dan la hora \
+de apertura. Los niveles de Fibonacci, con su tramo (el de la caída desde X $ o el del rebote desde Y $) cuando se \
+citan dos de tramos distintos. Nunca "percentil": "mayor que en el 99 % de los días de los últimos cuatro \
 años". Los ETF son "al contado" ("spot" en inglés). Las distancias de pct_from_price son las del precio al nivel: \
 +12,8 frente a un mínimo es que el precio está un 12,8 % por encima de él.
 
@@ -2065,8 +2083,9 @@ def background_trend(trend: dict) -> dict:
             # Sus claves, para que el análisis diario no repita las mismas métricas (se publican en la misma página)
             **({"points": trend["es"]["points"]} if trend["es"].get("points") else {}),
             "review_below": trend["review_below"]["price"],
-            # Lo más probable en 2-4 semanas (ausente en las primeras revisiones)
-            **({"outlook_2_4_weeks": {k: trend["outlook"][k] for k in ("direction", "target")}} if trend.get("outlook") else {})}
+            # Lo más probable en 2-4 semanas (ausente en las primeras revisiones) y su texto, con las condiciones que pone
+            **({"outlook_2_4_weeks": {k: trend["outlook"][k] for k in ("direction", "target")}} if trend.get("outlook") else {}),
+            **({"outlook_text": trend["es"]["outlook"]} if trend["es"].get("outlook") else {})}
 
 
 def main() -> None:
