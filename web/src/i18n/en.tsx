@@ -419,6 +419,19 @@ export const en: Messages = {
   liquidity: {
     title: "Global liquidity and Bitcoin",
     rest: "The change in major central bank liquidity, shifted 13 weeks forward, against the BTC price: does liquidity lead the price?",
+    usdt: {
+      card: "BTC against USDT dominance",
+      info: [
+        "**USDT.D** (USDT dominance) is the share of the crypto market held in USDT, the largest stablecoin: it rises when money takes refuge in it and falls when it moves out into BTC and the rest. **BTC / USDT.D** divides the BTC price by that percentage: it adjusts the price rise for the growth of money in stablecoins, and in sell-offs it falls twice over (BTC drops and USDT.D rises).",
+        "The green band is the zone of the ratio's lows at the 2018, 2020 and 2022 cycle bottoms: they sat at the same height even though the price went from about $3,200 to $15,800. Only three cases: a reference, not a signal.",
+        "Until 12/13/2026 USDT.D is our own approximate reconstruction (daily, with a typical margin of a few percent and the odd day further off); from 12/14/2026, CoinGecko's daily figure. The price is BTC's daily close.",
+      ],
+      note: "USDT.D: approximate reconstruction until 12/13/2026; from 12/14/2026, CoinGecko. Log scale: the ratio on the right and the price on the left.",
+      ratio: "BTC / USDT.D",
+      approx: "approximate",
+      floorZone: "Cycle bottom zone",
+      chartAria: "BTC divided by USDT dominance and the BTC price since 2018, with the zone of the cycle lows",
+    },
     card: "BTC price and global liquidity 13 weeks earlier",
     info: [
       "**Global liquidity** = Fed net liquidity (balance sheet − Treasury account − reverse repos) + the ECB and Bank of Japan balance sheets, in dollars. Weekly FRED data up to the latest Fed release; the Bank of Japan's is monthly and its latest value is carried forward. The orange line is its 13-week change.",

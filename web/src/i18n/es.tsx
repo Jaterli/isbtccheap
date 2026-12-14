@@ -436,6 +436,20 @@ export const es = {
   liquidity: {
     title: "Liquidez global y Bitcoin",
     rest: "La variación de la liquidez de los grandes bancos centrales, adelantada 13 semanas, frente al precio de BTC: ¿se anticipa la liquidez al precio?",
+    // BTC frente a la dominancia de USDT (components/UsdtDominanceCard.tsx, news/collect_usdt_dominance.py)
+    usdt: {
+      card: "BTC frente a la dominancia de USDT",
+      info: [
+        "**USDT.D** (dominancia de USDT) es la parte del mercado cripto que está en USDT, la mayor stablecoin: sube cuando el dinero se refugia en ella y baja cuando sale hacia BTC y el resto. **BTC / USDT.D** divide el precio de BTC entre ese porcentaje: corrige la subida del precio por el crecimiento del dinero en stablecoins, y en las caídas baja por partida doble (cae BTC y sube el USDT.D).",
+        "La franja verde es la zona de los mínimos del ratio en los suelos de ciclo de 2018, 2020 y 2022: se quedaron a la misma altura aunque el precio fue de unos 3.200 a 15.800 $. Son solo tres casos: una referencia, no una señal.",
+        "Hasta el 13/12/2026 el USDT.D es una reconstrucción aproximada propia (diaria, con un margen típico de pocos puntos porcentuales y algún día suelto más desviado); desde el 14/12/2026, el dato diario de CoinGecko. El precio es el cierre diario de BTC.",
+      ],
+      note: "USDT.D: reconstrucción aproximada hasta el 13/12/2026; desde el 14/12/2026, CoinGecko. Escala logarítmica: el ratio a la derecha y el precio a la izquierda.",
+      ratio: "BTC / USDT.D",
+      approx: "aproximado",
+      floorZone: "Zona de suelos de ciclo",
+      chartAria: "BTC dividido entre la dominancia de USDT y el precio de BTC desde 2018, con la zona de los mínimos de ciclo",
+    },
     card: "Precio de BTC y liquidez global 13 semanas antes",
     info: [
       "**Liquidez global** = liquidez neta de la Fed (balance − cuenta del Tesoro − repos inversos) + balances del BCE y del Banco de Japón, en dólares. Datos semanales de FRED hasta el último de la Fed; el del Banco de Japón es mensual y se repite su último dato. La línea naranja es su variación en 13 semanas.",

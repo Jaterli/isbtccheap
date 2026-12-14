@@ -5,6 +5,7 @@ import { InfoTip } from "./components/InfoTip";
 import { Rich } from "./components/Rich";
 import { LiquidityChart, rocPct } from "./components/LiquidityChart";
 import { LiquidityScores } from "./components/LiquidityScores";
+import { UsdtDominanceCard } from "./components/UsdtDominanceCard";
 import { LIQUIDITY_RANGES, useRange } from "./components/RangeSelect";
 import { lang, locale, t } from "./i18n";
 import { SEO_LIQUIDITY } from "./i18n/seo";
@@ -73,6 +74,9 @@ export function LiquidityApp() {
         {series && series.liqTime.length > 1 ? <LiquidityChart data={series} /> : <p className="muted chart-placeholder" role="status">{error ? t.charts.error : t.loading}</p>}
         <p className="muted small vol-note">{tx.note}</p>
       </section>
+
+      {/* BTC frente a la dominancia de USDT: el dinero aparcado en la mayor stablecoin */}
+      <UsdtDominanceCard />
 
       <section className="card faq">
         <h2>{seo.sections[0].h}</h2>

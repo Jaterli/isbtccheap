@@ -1185,3 +1185,13 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-hist-more { margin-top: 12px; }
 .an-hist-note { margin: 12px 0 0; font-size: 0.82rem; }
 .an-hist-early { font-size: 0.78rem; color: var(--band-4); }
+
+/* BTC frente a la dominancia de USDT (página de liquidez) */
+.usdt-ratio-line { fill: none; stroke: var(--cycle-2012); stroke-width: 1.6; }
+.usdt-ratio-dot { fill: var(--cycle-2012); }
+.legend.usdt-ratio::before { background: var(--cycle-2012); }
+.usdt-price { opacity: 0.75; }
+.usdt-ratio-axis { fill: var(--cycle-2012); }
+.usdt-price-axis { fill: var(--price); }
+.usdt-floor-band { fill: color-mix(in srgb, var(--band-1) 16%, transparent); }
+.legend.usdt-floor::before { width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--band-1) 45%, transparent); }

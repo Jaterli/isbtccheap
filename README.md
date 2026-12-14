@@ -174,6 +174,11 @@ salió de la cadena al dejar de estar disponible en DigitalOcean, y gpt-oss-120b
   programados, no antes de 6 h desde el publicado ni con menos de 12 h hasta el siguiente. También revisa antes la
   tendencia de fondo semanal si un cierre diario supera uno de sus niveles de revisión o alcanza su objetivo
   (`build_analysis.py --review-trend`, un intento por cierre). No llama a ningún modelo; solo lo hace el análisis, si toca.
+- `collect_usdt_dominance.py`: guarda cada día la dominancia de USDT (USDT.D) y de BTC de CoinGecko (`/global`,
+  gratis; coincide con `CRYPTOCAP:USDT.D` de TradingView) en `news/state/usdt_dominance.csv`: su histórico es de pago,
+  así que se va formando desde el 14 dic 2026. El anterior, diario y aproximado (leído de capturas de TradingView, desde 2017),
+  en `news/data/usdt_dominance_approx.csv`. Publica los dos juntos en `/news/usdt_dominance.json` (la gráfica de BTC
+  frente a la dominancia de USDT de la página de liquidez). No llama a ningún modelo; a las 00:05 UTC.
 - `build_history.py`: el histórico de los análisis para la web (`/news/analysis_history.json`): cada análisis diario y
   semanal de los registros (`analysis_log.jsonl` y `trend_log.jsonl`) con el resultado de sus escenarios, juzgados como
   en `eval_analysis.py` (el semanal: su objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del
@@ -259,6 +264,8 @@ crontab -e
 40 */6 * * *            /root/isbtccheap/news/run.sh collect_derivatives.py >> /var/log/isbtccheap-news.log 2>&1
 # Liquidaciones de futuros (Coinalyze): cada hora, con la vela de 4 h y la diaria en curso
 50 * * * *              /root/isbtccheap/news/run.sh build_liquidations.py >> /var/log/isbtccheap-news.log 2>&1
+# Dominancia de USDT y de BTC (CoinGecko): cada día, recién cerrada la vela diaria
+5 0 * * *               /root/isbtccheap/news/run.sh collect_usdt_dominance.py >> /var/log/isbtccheap-news.log 2>&1
 # Histórico de los análisis con sus resultados: cada hora, a los 25 min (tras el análisis y con la vela de 1 h cerrada)
 25 * * * *              /root/isbtccheap/news/run.sh build_history.py >> /var/log/isbtccheap-news.log 2>&1
 # Dato del día para los buscadores (SSI): cada hora, a los 15 min (el análisis de las 12:00 de Madrid ya ha terminado)
