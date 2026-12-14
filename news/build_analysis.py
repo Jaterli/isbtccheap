@@ -982,6 +982,34 @@ CANDIDATES_PER_SIDE = 4  # las más cercanas al precio: menos opciones, menos ra
 # Lo mínimo (en ATR diario) que puede quedar de una zona recortada al precio si se ha movido desde los datos
 ZONE_MIN_ATR = 0.15
 CONFLUENCE_ATR = 0.1  # margen (en ATR diario) para que un nivel puntual cuente como dentro de una zona
+# Candidatas del mismo lado a menos de MERGE_GAP_ATR (en ATR diario) una de otra, juntas, si la unión no pasa de
+# MERGE_MAX_WIDTH_ATR: el 14 dic 2026 salieron S1 y S2 a un 0,9 % (0,13 ATR), y un pivote diario suelto (49.000 $) junto a
+# una zona de 4 h (48.745-48.980 $) contaba como otra candidata. Con 0 no se juntan
+MERGE_GAP_ATR = 0.25
+MERGE_MAX_WIDTH_ATR = 0.6
+
+
+def _merge_close(raw: list[dict], price: float, atr_1d: float) -> list[dict]:
+    """Junta las candidatas del mismo lado del precio separadas por menos de MERGE_GAP_ATR. La unión lleva los datos de
+    la que más reacciones tiene y, en merged, los bordes de las que la forman."""
+    if MERGE_GAP_ATR <= 0:
+        return raw
+    side = lambda c: "at_price" if c["low"] < price < c["high"] else "above" if c["low"] >= price else "below"
+    reactions = lambda c: max((c.get(tf) or {}).get("reactions", 0) for tf in ("1d", "4h"))
+    out: list[dict] = []
+    for c in sorted(raw, key=lambda c: c["low"]):
+        prev = out[-1] if out else None
+        if (prev and side(prev) == side(c) and side(c) != "at_price" and c["low"] - prev["high"] < MERGE_GAP_ATR * atr_1d
+                and max(prev["high"], c["high"]) - min(prev["low"], c["low"]) <= MERGE_MAX_WIDTH_ATR * atr_1d):
+            parts = prev.get("merged") or [[prev["low"], prev["high"]]]
+            base = prev if reactions(prev) >= reactions(c) else c
+            merged = {**base, "low": min(prev["low"], c["low"]), "high": max(prev["high"], c["high"]),
+                      "merged": parts + [[c["low"], c["high"]]]}
+            if side(merged) != "at_price":  # si la unión llegara al precio, no se juntan
+                out[-1] = merged
+                continue
+        out.append(c)
+    return out
 
 
 def _zone_stats(z: dict) -> dict:
@@ -1015,8 +1043,8 @@ def zone_candidates(data: dict, price: float, atr_1d: float) -> list[dict]:
       - cada zona de reacción diaria o, si caen dentro de ella zonas de 4 h sólidas, esas en su lugar (afinadas, con los
         datos de las dos y daily_range, la diaria entera)
       - las de 4 h que no caen dentro de ninguna diaria
-    con su lado respecto al precio y los niveles que caen dentro (confluences); como mucho CANDIDATES_PER_SIDE de cada
-    lado, las más cercanas. Las que contienen el precio van enteras, con side "at_price": no son soporte ni resistencia
+    con su lado respecto al precio y los niveles que caen dentro (confluences); las del mismo lado casi pegadas, juntas
+    (_merge_close); como mucho CANDIDATES_PER_SIDE de cada lado, las más cercanas. Las que contienen el precio van enteras, con side "at_price": no son soporte ni resistencia
     (partirlas en el precio dejaba un soporte y una resistencia pegados, 25 nov 2026), y la web las marca solo con su
     borde."""
     zones = data.get("reaction_zones", {})
@@ -1032,6 +1060,7 @@ def zone_candidates(data: dict, price: float, atr_1d: float) -> list[dict]:
         else:
             raw.append({"low": d["low"], "high": d["high"], "timeframe": "1d", "1d": _zone_stats(d)})
     raw += [{"low": q["low"], "high": q["high"], "timeframe": "4h", "4h": _zone_stats(q)} for q in h4 if id(q) not in used]
+    raw = _merge_close(raw, price, atr_1d)
 
     side = lambda c: "at_price" if c["low"] < price < c["high"] else "above" if c["low"] >= price else "below"
     tol = CONFLUENCE_ATR * atr_1d

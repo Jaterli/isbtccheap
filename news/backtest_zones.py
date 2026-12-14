@@ -17,6 +17,11 @@ Resultado (27 nov 2026, 1422 días desde enero de 2023): ninguna variante supera
 puntos (la actual, 35 % frente a 37 %; S1/R1, −1,4 y +0,1). Las zonas no anticipan mejor que un nivel cualquiera a la
 misma distancia dónde va a rebotar el precio: sirven de referencia de dónde ha girado, no de predicción.
 
+Juntar las candidatas del mismo lado casi pegadas (14 dic 2026, 1439 días): con 0,25 ATR, todas −0,2 puntos frente a
+−1,9 de la actual, S1 +0,9 (−1,3), R1 +2,5 (+0,6), S2 −3,6 (−6,3); S1 y R1 se alcanzan igual (79-81 %) y S2 y R2 menos
+(41 y 38 %, frente a 49 y 52 %: ahora son otro nivel, más lejos). No predice mejor, pero no empeora y quita zonas
+repetidas: se aplica (build_analysis.MERGE_GAP_ATR). Con 0,5 ATR, parecido (−0,5).
+
 Criterio para cambiar el cálculo: que una variante supere a su azar con claridad (unos 5 puntos o más) en todo el
 periodo y en los dos tipos de mercado, sin empeorar el número de zonas alcanzadas.
 
@@ -75,9 +80,11 @@ def klines(tf: str, since_ms: int) -> list[list]:
 
 # ---------- Zonas de cada variante ----------
 
-def candidates(d1: list[list], h4: list[list], price: float, atr: float, width_atr: float, width_max: float) -> list[dict]:
-    """Las zonas candidatas de build_analysis con el ancho de la variante (por encima y por debajo del precio)."""
-    ba.REACTION_WIDTH_ATR, ba.REACTION_WIDTH_MAX = width_atr, width_max
+def candidates(d1: list[list], h4: list[list], price: float, atr: float, width_atr: float, width_max: float,
+               merge_gap: float = 0.0) -> list[dict]:
+    """Las zonas candidatas de build_analysis con el ancho de la variante (por encima y por debajo del precio) y, con
+    merge_gap, las casi pegadas juntas (build_analysis._merge_close)."""
+    ba.REACTION_WIDTH_ATR, ba.REACTION_WIDTH_MAX, ba.MERGE_GAP_ATR = width_atr, width_max, merge_gap
     data = {"reaction_zones": {"1d": ba.reaction_zones(d1, "1d"), "4h": ba.reaction_zones(h4, "4h")}}
     return [c for c in ba.zone_candidates(data, price, atr) if c["side"] != "at_price"]
 
@@ -113,6 +120,8 @@ def variants() -> dict:
 
     return {
         "actual (0,5 ATR, tope 2,5 %)": now(0.5, 0.025),
+        "actual + juntar a menos de 0,25 ATR": lambda d1, h4, p, a, t: candidates(d1, h4, p, a, 0.5, 0.025, 0.25),
+        "actual + juntar a menos de 0,5 ATR": lambda d1, h4, p, a, t: candidates(d1, h4, p, a, 0.5, 0.025, 0.5),
         "anterior (1 ATR, sin tope)": now(1.0, 9.0),
         "estrecha (0,25 ATR)": now(0.25, 0.025),
         "actual, 3+ reacciones": lambda d1, h4, p, a, t: [c for c in now(0.5, 0.025)(d1, h4, p, a, t) if stats(c).get("reactions", 0) >= 3],
