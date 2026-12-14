@@ -376,6 +376,7 @@ export const en: Messages = {
       inval: "inval.",
       rangeMove: (lo: string, hi: string) => `Sideways between ${lo} and ${hi}`,
       showText: "Show text",
+      hideText: "Hide text",
       early: "brought forward",
       more: (n: number) => `Show ${n} more`,
       note: (at: string) => `Updated ${at}. Texts are stored since 12/13/2026; earlier analyses have no text.`,

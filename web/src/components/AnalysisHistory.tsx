@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { lang, locale, t } from "../i18n";
 import { usd } from "../lib/chart";
 import { keepUnits } from "../lib/text";
@@ -121,6 +121,22 @@ export function AnalysisHistory() {
   const [data, setData] = useState<History | null>(null);
   const [kind, setKind] = useState<"daily" | "weekly">("daily");
   const [shown, setShown] = useState(PAGE);
+  // Los textos desplegados (por fecha del análisis): ocupan una fila entera bajo el suyo
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (at: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(at)) next.delete(at);
+      else next.add(at);
+      return next;
+    });
+  // El botón para desplegar el texto, salvo en el primero: es el análisis publicado, con su texto arriba en la página
+  const textButton = (at: string, i: number, has: boolean) =>
+    has && i > 0 ? (
+      <button type="button" className="an-hist-text-btn" aria-expanded={open.has(at)} onClick={() => toggle(at)}>
+        {open.has(at) ? tx.hideText : tx.showText}
+      </button>
+    ) : null;
   const tx = t.analysis.history;
 
   useEffect(() => {
@@ -194,10 +210,11 @@ export function AnalysisHistory() {
           </thead>
           <tbody>
             {kind === "daily"
-              ? data.daily.items.slice(0, shown).map((it) => {
+              ? data.daily.items.slice(0, shown).map((it, i) => {
                   const text = it.text?.[lang];
                   return (
-                    <tr key={it.at}>
+                    <Fragment key={it.at}>
+                    <tr>
                       <td className="num">
                         {when(it.at)}
                         {it.trigger && it.trigger !== "scheduled" && (
@@ -206,15 +223,7 @@ export function AnalysisHistory() {
                             {tx.early}
                           </span>
                         )}
-                        {text?.headline && (
-                          <details className="an-hist-text">
-                            <summary>{tx.showText}</summary>
-                            <p>
-                              <strong>{keepUnits(text.headline)}</strong>
-                            </p>
-                            {text.summary && <p>{keepUnits(text.summary)}</p>}
-                          </details>
-                        )}
+                        {textButton(it.at, i, !!text?.headline)}
                       </td>
                       <td className="num">{usd(it.price)}</td>
                       <td className="num">
@@ -235,20 +244,27 @@ export function AnalysisHistory() {
                         <AltTag result={it.alternative.result} />
                       </td>
                     </tr>
+                    {open.has(it.at) && text?.headline && (
+                      <tr className="an-hist-text-row">
+                        <td colSpan={5}>
+                          <p>
+                            <strong>{keepUnits(text.headline)}</strong>
+                          </p>
+                          {text.summary && <p>{keepUnits(text.summary)}</p>}
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })
-              : data.weekly.items.slice(0, shown).map((it) => {
+              : data.weekly.items.slice(0, shown).map((it, i) => {
                   const text = it.text?.[lang];
                   return (
-                    <tr key={it.at}>
+                    <Fragment key={it.at}>
+                    <tr>
                       <td className="num">
                         {when(it.at)}
-                        {text?.summary && (
-                          <details className="an-hist-text">
-                            <summary>{tx.showText}</summary>
-                            <p>{keepUnits(text.summary)}</p>
-                          </details>
-                        )}
+                        {textButton(it.at, i, !!text?.summary)}
                       </td>
                       <td className="num">{usd(it.price)}</td>
                       <td className="num">
@@ -260,6 +276,14 @@ export function AnalysisHistory() {
                         <AltTag result={it.alternative.result} />
                       </td>
                     </tr>
+                    {open.has(it.at) && text?.summary && (
+                      <tr className="an-hist-text-row">
+                        <td colSpan={5}>
+                          <p>{keepUnits(text.summary)}</p>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })}
           </tbody>

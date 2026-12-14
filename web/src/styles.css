@@ -1179,9 +1179,11 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-res.miss { color: var(--band-5); }
 .an-res.doubtful { color: var(--band-4); }
 .an-res.unresolved, .an-res.pending { color: var(--muted); border-style: dashed; }
-.an-hist-text { margin-top: 4px; font-size: 0.85rem; max-width: 46ch; white-space: normal; }
-.an-hist-text summary { cursor: pointer; color: var(--muted); }
-.an-hist-text p { margin: 6px 0 0; }
+/* El texto de un análisis, desplegado en una fila entera bajo la suya */
+.an-hist-text-btn { display: block; margin-top: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--muted); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.an-hist-text-btn:hover { color: var(--fg); }
+.an-hist-text-row td { white-space: normal; font-size: 0.88rem; padding-top: 0; border-top: 0; }
+.an-hist-text-row p { margin: 4px 0 8px; max-width: 90ch; }
 .an-hist-more { margin-top: 12px; }
 .an-hist-note { margin: 12px 0 0; font-size: 0.82rem; }
 .an-hist-early { font-size: 0.78rem; color: var(--band-4); }
