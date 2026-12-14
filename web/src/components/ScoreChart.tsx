@@ -283,7 +283,7 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
             {label} <strong>{s === null ? "—" : Math.round(s)}</strong>
           </button>
         ) : (
-          <span className="legend etf-fg num">
+          <span className={mode === "value" ? "legend legend-value num" : "legend etf-fg num"}>
             {label} <strong>{mode === "value" ? (v === null ? "—" : format(v, h)) : s === null ? "—" : Math.round(s)}</strong>
           </span>
         )}
@@ -363,7 +363,8 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
           <path key={k} d={d} className="value-band" />
         ))}
         {mode === "both" && <path d={paths.value} className="sent-line value-line" />}
-        {mode === "value" && <path d={paths.value} className="sent-line" />}
+        {/* El valor, siempre con el mismo color y trazo, tenga o no puntuación la métrica */}
+        {mode === "value" && <path d={paths.value} className="sent-line value-line" />}
         {showScore && <path d={paths.score} className="sent-line" />}
         <path d={paths.price} className="line-price" />
         </g>
@@ -397,7 +398,7 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
             <line x1={x(h)} x2={x(h)} y1={PAD_T} y2={PAD_T + H0} className="crosshair" />
             <circle cx={x(h)} cy={price.y(data.price[h])} r="3.5" className="dot-price" />
             {showScore && s !== null && <circle cx={x(h)} cy={yS(s)} r="3" className="sent-dot" />}
-            {mode === "value" && v !== null && valueScale && <circle cx={x(h)} cy={valueScale.y(v)} r="3" className="sent-dot" />}
+            {mode === "value" && v !== null && valueScale && <circle cx={x(h)} cy={valueScale.y(v)} r="3" className="value-dot" />}
             {mode === "both" && v !== null && valueScale && <circle cx={x(h)} cy={valueScale.y(v)} r="3" className="value-dot" />}
           </>
         )}

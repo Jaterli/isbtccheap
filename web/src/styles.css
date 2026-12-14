@@ -648,10 +648,10 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .price-cursor text { fill: var(--surface); font-size: 11px; font-weight: 700; }
 .dot-price { fill: var(--price); }
 .dot-score { fill: var(--accent); }
-/* En el histórico, el score en un color neutro: el color va en la línea del precio */
-.history-card .line-score { stroke: var(--muted); }
-.history-card .dot-score { fill: var(--muted); }
-.history-card .legend-score::before { background: var(--muted); }
+/* En el histórico, el score en morado, como la puntuación en el resto de gráficas: el color de zona va en la línea del precio */
+.history-card .line-score { stroke: var(--cycle-2012); }
+.history-card .dot-score { fill: var(--cycle-2012); }
+.history-card .legend-score::before { background: var(--cycle-2012); }
 /* El precio por debajo del coste de los tenedores de largo plazo */
 /* Bandas verticales de las zonas de suelo y de techo del histórico, y sus interruptores */
 .zone-band rect { stroke: none; }
