@@ -1,18 +1,18 @@
 {
-  "updated_at": "2026-12-14T02:08:09+00:00",
+  "updated_at": "2026-12-14T15:56:11+00:00",
   "as_of": "2026-12-13",
   "price": 47662.0621,
-  "score_1d": 6.8636,
+  "score_1d": 6.8667,
   "categories": {
     "valoracion": {
       "name": "Valoración on-chain",
-      "score": 7.6546,
+      "score": 7.666,
       "metrics": [
         {
           "id": "mvrv",
           "name": "MVRV",
-          "value": 0.9339,
-          "score": 2.5667
+          "value": 0.9373,
+          "score": 2.601
         },
         {
           "id": "puell",
