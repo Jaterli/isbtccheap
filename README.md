@@ -179,6 +179,17 @@ salió de la cadena al dejar de estar disponible en DigitalOcean, y gpt-oss-120b
   así que se va formando desde el 14 dic 2026. El anterior, diario y aproximado (leído de capturas de TradingView, desde 2017),
   en `news/data/usdt_dominance_approx.csv`. Publica los dos juntos en `/news/usdt_dominance.json` (la gráfica de BTC
   frente a la dominancia de USDT de la página de liquidez). No llama a ningún modelo; a las 00:05 UTC.
+- `collect_hyperliquid.py`: cada hora guarda las posiciones en BTC de las wallets más rentables de Hyperliquid (exchange
+  descentralizado de perpetuos: sus posiciones son públicas por dirección; API gratuita y sin clave), para un backtest
+  futuro de si se adelantan a los grandes movimientos. Una vez al día, la lista de wallets (las 100 con más beneficio en
+  el mes y desde siempre, con 100.000 $ o más de cuenta) de su clasificación pública, guardada día a día para elegirlas
+  sin mirar al futuro. En `news/state/hyperliquid/`: la lista de cada día, las posiciones por hora (comprimidas por día)
+  y un resumen por hora (largos, cortos y neto). Unos 10-15 MB al año; leer la clasificación usa unos 300 MB de memoria
+  una vez al día. No llama a ningún modelo.
+- `backfill_hyperliquid.py`: reconstruye el historial de posiciones en BTC de las wallets de `collect_hyperliquid.py`
+  con sus operaciones pasadas (la API da unas 10.000 recientes por wallet: días para las muy activas, meses o años para
+  las demás; la cobertura de cada una, en `coverage.json`). Cada operación trae la posición de antes, así que se conoce la
+  de después. Para lanzar una vez (en local o en el droplet), en `news/state/hyperliquid/backfill/`; se puede relanzar.
 - `build_history.py`: el histórico de los análisis para la web (`/news/analysis_history.json`): cada análisis diario y
   semanal de los registros (`analysis_log.jsonl` y `trend_log.jsonl`) con el resultado de sus escenarios, juzgados como
   en `eval_analysis.py` (el semanal: su objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del
@@ -266,6 +277,8 @@ crontab -e
 50 * * * *              /root/isbtccheap/news/run.sh build_liquidations.py >> /var/log/isbtccheap-news.log 2>&1
 # Dominancia de USDT y de BTC (CoinGecko): cada día, recién cerrada la vela diaria
 5 0 * * *               /root/isbtccheap/news/run.sh collect_usdt_dominance.py >> /var/log/isbtccheap-news.log 2>&1
+# Posiciones en BTC de las wallets más rentables de Hyperliquid: cada hora
+35 * * * *              /root/isbtccheap/news/run.sh collect_hyperliquid.py >> /var/log/isbtccheap-news.log 2>&1
 # Histórico de los análisis con sus resultados: cada hora, a los 25 min (tras el análisis y con la vela de 1 h cerrada)
 25 * * * *              /root/isbtccheap/news/run.sh build_history.py >> /var/log/isbtccheap-news.log 2>&1
 # Dato del día para los buscadores (SSI): cada hora, a los 15 min (el análisis de las 12:00 de Madrid ya ha terminado)

@@ -1174,16 +1174,24 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-hist-table { margin-top: 12px; }
 .an-hist-table td { vertical-align: top; }
 .an-hist-move { white-space: nowrap; }
-.an-res { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; border: 1px solid currentColor; }
+.an-res { display: inline-block; min-width: 1.3em; padding: 0 3px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; text-align: center; white-space: nowrap; border: 1px solid currentColor; }
+.an-dir { font-size: 0.8em; }
+.an-dir.up { color: var(--band-1); }
+.an-dir.down { color: var(--band-5); }
+.an-dir.side { color: var(--muted); }
+.an-hist-legend { margin: 8px 0 0; font-size: 0.8rem; }
 .an-res.hit, .an-res.touched { color: var(--band-1); }
 .an-res.miss { color: var(--band-5); }
 .an-res.doubtful { color: var(--band-4); }
 .an-res.unresolved, .an-res.pending { color: var(--muted); border-style: dashed; }
 /* El texto de un análisis, desplegado en una fila entera bajo la suya */
-.an-hist-text-btn { display: block; margin-top: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--muted); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.an-hist-text-btn { display: inline-block; width: 1.5em; margin-right: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.85rem; color: var(--muted); cursor: pointer; text-align: center; vertical-align: baseline; }
 .an-hist-text-btn:hover { color: var(--fg); }
-.an-hist-text-row td { white-space: normal; font-size: 0.88rem; padding-top: 0; border-top: 0; }
-.an-hist-text-row p { margin: 4px 0 8px; max-width: 90ch; }
+.an-hist-text-btn.empty { cursor: default; }
+.an-hist-text-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.an-hist-window { font-size: 0.85em; }
+.an-hist-text-row td { white-space: normal; text-align: left; font-size: 0.88rem; padding-top: 0; padding-left: 0; }
+.an-hist-text-row p { margin: 4px 0 8px; }
 .an-hist-more { margin-top: 12px; }
 .an-hist-note { margin: 12px 0 0; font-size: 0.82rem; }
 .an-hist-early { font-size: 0.78rem; color: var(--band-4); }

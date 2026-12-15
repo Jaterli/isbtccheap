@@ -50,6 +50,8 @@ interface WeeklyItem {
   outlook: Move & { days: number };
   alternative: { direction: Direction; target: number; result: Result | null };
   text?: Partial<Record<"es" | "en", { summary?: string }>>;
+  /** weekly: la revisión de los lunes; close_above, close_below, target_reached: adelantada; missing: no había */
+  review?: string | null;
 }
 
 interface History {
@@ -72,14 +74,20 @@ const RESULT_CLASS: Record<Result, string> = {
 };
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(locale, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleString(locale, { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+// Iconos, para que cada fila ocupe una línea: el nombre va en el título (al pasar el cursor) y en la leyenda
+const RESULT_ICON: Record<Result, string> = { acierta: "✓", falla: "✗", dudoso: "≈", "sin resolver": "–", pendiente: "⧗" };
+const DIR_ICON: Record<Direction, string> = { alcista: "▲", bajista: "▼", lateral: "◆" };
+const DIR_CLASS: Record<Direction, string> = { alcista: "up", bajista: "down", lateral: "side" };
 
 function ResultTag({ m }: { m: { result: Result | null; at?: string | null } }) {
   const tx = t.analysis.history;
   if (!m.result) return <span className="muted">—</span>;
+  const name = tx.results[m.result] + (m.at ? ` · ${tx.resolvedAt(when(m.at))}` : "");
   return (
-    <span className={`an-res ${RESULT_CLASS[m.result]}`} title={m.at ? tx.resolvedAt(when(m.at)) : undefined}>
-      {tx.results[m.result]}
+    <span className={`an-res ${RESULT_CLASS[m.result]}`} title={name} aria-label={name}>
+      {RESULT_ICON[m.result]}
     </span>
   );
 }
@@ -87,9 +95,51 @@ function ResultTag({ m }: { m: { result: Result | null; at?: string | null } }) 
 /** El alternativo solo se mira por si toca su objetivo en el plazo */
 function AltTag({ result }: { result: Result | null }) {
   const tx = t.analysis.history;
-  if (result === "acierta") return <span className="an-res touched">{tx.touched}</span>;
-  if (result === "pendiente") return <span className="an-res pending">{tx.results.pendiente}</span>;
-  return <span className="muted">{tx.notTouched}</span>;
+  const [cls, icon, name] =
+    result === "acierta" ? ["touched", "✓", tx.touched] : result === "pendiente" ? ["pending", "⧗", tx.results.pendiente] : ["unresolved", "–", tx.notTouched];
+  return (
+    <span className={`an-res ${cls}`} title={name} aria-label={name}>
+      {icon}
+    </span>
+  );
+}
+
+function Dir({ d }: { d: Direction }) {
+  const name = t.analysis.trendDirection[d];
+  return (
+    <span className={`an-dir ${DIR_CLASS[d]}`} title={name} aria-label={name}>
+      {DIR_ICON[d]}
+    </span>
+  );
+}
+
+/** El rayo de un análisis adelantado, delante de la fecha, con el motivo en el título */
+function Early({ why }: { why: string }) {
+  return (
+    <span className="an-hist-early" title={why} aria-label={why}>
+      ⚡{" "}
+    </span>
+  );
+}
+
+/** Un escenario en una línea: dirección, objetivo / invalidación, resultado y plazo; lo demás, en el título */
+function MoveCell({ m, window, short }: { m: Move; window?: string; short?: string }) {
+  const tx = t.analysis.history;
+  const title = [
+    m.range ? tx.rangeMove(usd(m.range[0]), usd(m.range[1])) : `${t.analysis.trendDirection[m.direction]} → ${usd(m.target)}`,
+    m.invalidation ? `${tx.invalFull} ${usd(m.invalidation)}` : "",
+    window ?? "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <span className="an-hist-move" title={title}>
+      <Dir d={m.direction} />{" "}
+      {m.range ? `${usd(m.range[0])}–${usd(m.range[1])}` : usd(m.target)}
+      {m.invalidation ? ` / ${usd(m.invalidation)}` : null} <ResultTag m={m} />
+      {short && <span className="muted an-hist-window"> {short}</span>}
+    </span>
+  );
 }
 
 function SummaryLine({ name, s }: { name: string; s: Summary }) {
@@ -110,11 +160,6 @@ function SummaryLine({ name, s }: { name: string; s: Summary }) {
 
 const total = (s: Summary) => s.hit + s.miss + s.doubtful + s.unresolved + s.pending;
 
-function moveText(m: Move) {
-  const tx = t.analysis.history;
-  if (m.range) return tx.rangeMove(usd(m.range[0]), usd(m.range[1]));
-  return `${t.analysis.trendDirection[m.direction]} → ${usd(m.target)}${m.invalidation ? ` · ${tx.inval} ${usd(m.invalidation)}` : ""}`;
-}
 
 /** Histórico de los análisis con sus aciertos: diario y semanal, cada uno con su resumen y la lista */
 export function AnalysisHistory() {
@@ -130,13 +175,23 @@ export function AnalysisHistory() {
       else next.add(at);
       return next;
     });
-  // El botón para desplegar el texto, salvo en el primero: es el análisis publicado, con su texto arriba en la página
+  // El botón para desplegar el texto, al principio de la fila, salvo en el primero (es el análisis publicado, con su texto
+  // arriba en la página); sin texto, un hueco del mismo ancho para que las fechas queden alineadas
   const textButton = (at: string, i: number, has: boolean) =>
     has && i > 0 ? (
-      <button type="button" className="an-hist-text-btn" aria-expanded={open.has(at)} onClick={() => toggle(at)}>
-        {open.has(at) ? tx.hideText : tx.showText}
+      <button
+        type="button"
+        className="an-hist-text-btn"
+        aria-expanded={open.has(at)}
+        title={open.has(at) ? tx.hideText : tx.showText}
+        aria-label={open.has(at) ? tx.hideText : tx.showText}
+        onClick={() => toggle(at)}
+      >
+        {open.has(at) ? "▾" : "📄"}
       </button>
-    ) : null;
+    ) : (
+      <span className="an-hist-text-btn empty" aria-hidden="true" />
+    );
   const tx = t.analysis.history;
 
   useEffect(() => {
@@ -147,6 +202,9 @@ export function AnalysisHistory() {
 
   if (!data) return null;
   const items = kind === "daily" ? data.daily.items : data.weekly.items;
+  // La columna de 1-2 días, solo si alguna fila visible la tiene (desde el 13 dic 2026 no hay ese escenario)
+  const hasDays = kind === "daily" && data.daily.items.slice(0, shown).some((it) => it.days);
+  const cols = kind === "daily" ? (hasDays ? 5 : 4) : 5;
 
   return (
     <section className="card an-history" id="historico">
@@ -188,6 +246,8 @@ export function AnalysisHistory() {
         <SummaryLine name={tx.weeks} s={data.weekly.summary.outlook} />
       )}
 
+      <p className="muted an-hist-legend">{tx.legend}</p>
+
       <div className="outlook-table-wrap">
         <table className="outlook-table an-table an-hist-table">
           <thead>
@@ -197,7 +257,7 @@ export function AnalysisHistory() {
               {kind === "daily" ? (
                 <>
                   <th scope="col">{tx.cols.main}</th>
-                  <th scope="col">{tx.cols.days}</th>
+                  {hasDays && <th scope="col">{tx.cols.days}</th>}
                 </>
               ) : (
                 <>
@@ -216,37 +276,25 @@ export function AnalysisHistory() {
                     <Fragment key={it.at}>
                     <tr>
                       <td className="num">
-                        {when(it.at)}
-                        {it.trigger && it.trigger !== "scheduled" && (
-                          <span className="an-hist-early" title={t.analysis.early[it.trigger]}>
-                            {" "}
-                            {tx.early}
-                          </span>
-                        )}
                         {textButton(it.at, i, !!text?.headline)}
+                        {/* Adelantado porque el precio tocó el objetivo o la invalidación del anterior */}
+                        {it.trigger && it.trigger !== "scheduled" && <Early why={t.analysis.early[it.trigger]} />}
+                        {when(it.at)}
                       </td>
                       <td className="num">{usd(it.price)}</td>
                       <td className="num">
-                        <span className="an-hist-move">{moveText(it.hours)}</span> <ResultTag m={it.hours} />
-                        <span className="muted an-hist-window"> {tx.window(it.hours.hours)}</span>
+                        <MoveCell m={it.hours} window={tx.windowFull(it.hours.hours)} short={tx.windowShort(it.hours.hours)} />
                       </td>
+                      {hasDays && <td className="num">{it.days ? <MoveCell m={it.days} window={tx.windowFull(it.days.hours)} short={tx.windowShort(it.days.hours)} /> : "—"}</td>}
                       <td className="num">
-                        {it.days ? (
-                          <>
-                            <span className="an-hist-move">{moveText(it.days)}</span> <ResultTag m={it.days} />
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="num">
-                        <span className="an-hist-move">{`${t.analysis.trendDirection[it.alternative.direction]} → ${usd(it.alternative.target)}`}</span>{" "}
-                        <AltTag result={it.alternative.result} />
+                        <span className="an-hist-move">
+                          <Dir d={it.alternative.direction} /> {usd(it.alternative.target)} <AltTag result={it.alternative.result} />
+                        </span>
                       </td>
                     </tr>
                     {open.has(it.at) && text?.headline && (
                       <tr className="an-hist-text-row">
-                        <td colSpan={5}>
+                        <td colSpan={cols}>
                           <p>
                             <strong>{keepUnits(text.headline)}</strong>
                           </p>
@@ -263,22 +311,25 @@ export function AnalysisHistory() {
                     <Fragment key={it.at}>
                     <tr>
                       <td className="num">
-                        {when(it.at)}
                         {textButton(it.at, i, !!text?.summary)}
+                        {/* Revisión anticipada: un cierre diario superó un nivel de revisión o el precio alcanzó el objetivo */}
+                        {it.review && it.review in tx.earlyWeekly && <Early why={tx.earlyWeekly[it.review as keyof typeof tx.earlyWeekly]} />}
+                        {when(it.at)}
                       </td>
                       <td className="num">{usd(it.price)}</td>
                       <td className="num">
-                        <span className="an-hist-move">{moveText(it.outlook)}</span> <ResultTag m={it.outlook} />
+                        <MoveCell m={it.outlook} window={tx.windowDays(it.outlook.days)} short={tx.windowDaysShort(it.outlook.days)} />
                       </td>
                       <td className="num">{`${usd(it.review_below)} – ${usd(it.review_above)}`}</td>
                       <td className="num">
-                        <span className="an-hist-move">{`${t.analysis.trendDirection[it.alternative.direction]} → ${usd(it.alternative.target)}`}</span>{" "}
-                        <AltTag result={it.alternative.result} />
+                        <span className="an-hist-move">
+                          <Dir d={it.alternative.direction} /> {usd(it.alternative.target)} <AltTag result={it.alternative.result} />
+                        </span>
                       </td>
                     </tr>
                     {open.has(it.at) && text?.summary && (
                       <tr className="an-hist-text-row">
-                        <td colSpan={5}>
+                        <td colSpan={cols}>
                           <p>{keepUnits(text.summary)}</p>
                         </td>
                       </tr>
