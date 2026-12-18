@@ -1012,7 +1012,7 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-candle.down line { stroke: var(--band-5); }
 .an-candle.down rect { fill: var(--band-5); }
 /* Las velas posteriores al análisis, muy transparentes: lo que ha hecho el precio desde entonces, sin tapar los escenarios */
-.an-candle.after { opacity: 0.28; }
+.an-candle.after { opacity: 0.4; }
 .an-arrow { fill: none; stroke-width: 1.6; stroke-dasharray: 5 4; opacity: 0.7; }
 .an-arrow.primary { stroke-width: 2.8; stroke-dasharray: none; opacity: 1; }
 .an-arrow.up { stroke: var(--band-1); }
