@@ -156,10 +156,12 @@ salió de la cadena al dejar de estar disponible en DigitalOcean, y gpt-oss-120b
   0,3 ATR diarios y, si no, lo avisa en el log con el nivel más cercano (solo lo registra, no descarta). Cada análisis se guarda también en
   `news/state/analysis_log.jsonl`, para medir después cuánto acierta. Tras publicar, el mismo análisis se repite en
   sombra con los mismos datos, sin textos ni publicación: solo se guarda en `news/state/analysis_shadow_log.jsonl`
-  para comparar su acierto. Ahora (v2, desde el 27 nov 2026) es el mismo modelo que el publicado
-  (`ANALYSIS_SHADOW_MODELS`, por defecto `glm-5.3-flash`) con dos reglas más: puede elegir un lateral con su rango
-  (acierta si ningún cierre de 1 h sale de él) y recibe su análisis anterior, y si cambia de dirección con el precio
-  casi igual tiene que decir qué ha cambiado. Si falla, no afecta a lo publicado; vacío, no se hace.
+  para comparar su acierto. Desde el 18 dic 2026 lo publicado es la v5 (antes, en sombra): puede elegir un lateral con su
+  rango (acierta si ningún cierre de 1 h sale de él), recibe su análisis anterior (y si cambia de dirección con el
+  precio casi igual dice qué ha cambiado), los niveles de valoración de ciclo y el contexto del plazo (`window_context`:
+  fin de semana y festivos, Fed e IPC, vencimiento mensual de la bolsa), con criterios concretos para el lateral. La
+  sombra es el control: lo publicado hasta entonces, con el mismo modelo (`ANALYSIS_SHADOW_MODELS`, por defecto
+  `glm-5.3-flash`). Si falla, no afecta a lo publicado; vacío, no se hace.
 - `eval_analysis.py`: mide el acierto de los análisis del registro con las velas de 1 h de Binance (objetivo antes que
   invalidación en su plazo), frente al que tendría un precio que se moviera al azar con esos objetivos e invalidaciones,
   por modelo, por semana y por la base del objetivo, si los objetivos guardan proporción con lo que se mueve el precio

@@ -68,7 +68,8 @@ export interface Analysis {
    * análisis anteriores; null si el precio no está dentro de ninguna)
    */
   current_zone?: { low: number; high: number } | null;
-  outlook: { direction: Direction; target: number; invalidation: number | null; horizon_hours: number };
+  /** range: desde el 18 dic 2026, un lateral con su rango (se invalida con un cierre de 1 h fuera de él) */
+  outlook: { direction: Direction; target: number; invalidation: number | null; horizon_hours: number; range?: [number, number] };
   /** Ausente en análisis anteriores */
   outlook_days?: { direction: Direction; target: number; invalidation: number | null };
   /** Desde el 13 dic 2026: el próximo análisis programado (ISO, UTC), hasta el que cubre el escenario, y si este se

@@ -318,7 +318,7 @@ export const en: Messages = {
     card: "Zones and outlook",
     info: [
       "An AI model receives raw market data (weekly, daily, 4h and 1h candles with indicators computed from them plus market structure —highs and lows, breaks, RSI divergences and Fibonacci levels— and unfilled liquidity gaps —RSI, Bollinger, distance to moving averages and volatility—, open interest, long and short positioning, Fear & Greed and ETF flows), along with the medium- and high-impact headlines of the last 48 hours and this week's economic calendar, and makes its own analysis, with no levels or conclusions from this site. With it, it determines the support (green) and resistance (red) zones, the two closest on each side, and the bias.",
-      "The solid arrow is what it considers most likely until the next analysis (48 or 72h). The dashed one is the alternative scenario over the same window, and the short line, the price that would invalidate the main one. The dashed lines mark resting liquidity (highs and lows the price has not yet taken out, where stops build up) and the grey bands, unfilled gaps; the script computes them, not the model. The orange lines are the Fibonacci levels the model takes a target or invalidation from: they are computed levels, not zones where the price has reacted. Candles are 4h (or daily with the 1D selector, about 6 months, to see which levels have been reclaimed or lost) and run up to the time of the analysis, as the model saw them: they do not change until the next one. It is published on Mondays, Wednesdays and Fridays at {daily} (local time) and its scenario runs until the next one; if price touches the target or the invalidation earlier, one is brought forward. The underlying trend (weeks and months) is analysed separately, every Monday at {weekly} (local time), once the weekly candle has closed, and the analysis uses it as context; if a daily close breaks one of its review levels, it is reviewed earlier.",
+      "The solid arrow is what it considers most likely until the next analysis (48 or 72h); if it expects a range (for example, over a weekend or ahead of the Fed), a grey band between its edges. The dashed one is the alternative scenario over the same window, and the short line, the price that would invalidate the main one. The dashed lines mark resting liquidity (highs and lows the price has not yet taken out, where stops build up) and the grey bands, unfilled gaps; the script computes them, not the model. The orange lines are the Fibonacci levels the model takes a target or invalidation from: they are computed levels, not zones where the price has reacted. Candles are 4h (or daily with the 1D selector, about 6 months, to see which levels have been reclaimed or lost) and run up to the time of the analysis, as the model saw them: they do not change until the next one. It is published on Mondays, Wednesdays and Fridays at {daily} (local time) and its scenario runs until the next one; if price touches the target or the invalidation earlier, one is brought forward. The underlying trend (weeks and months) is analysed separately, every Monday at {weekly} (local time), once the weekly candle has closed, and the analysis uses it as context; if a daily close breaks one of its review levels, it is reviewed earlier.",
     ],
     bias: { alcista: "Bullish bias", bajista: "Bearish bias", neutral: "Neutral bias" },
     confidence: ["low confidence", "medium confidence", "high confidence"],
@@ -341,6 +341,8 @@ export const en: Messages = {
     alternative: (h: number) => `Alternative (${h}h)`,
     move: (d: "alcista" | "bajista" | "lateral", target: string) =>
       d === "alcista" ? `A rise toward ${target}.` : d === "bajista" ? `A drop toward ${target}.` : `Sideways around ${target}.`,
+    rangeMove: (lo: string, hi: string) => `Sideways between ${lo} and ${hi}: invalidated by a 1h close outside the range.`,
+    rangeLabel: "Range",
     invalidatedAt: (price: string) => `Invalidated if it reaches ${price}.`,
     trend: "Underlying trend:",
     trendReviewed: (day: string, early: string | null, at: string) =>
@@ -420,8 +422,6 @@ export const en: Messages = {
       note: "Probabilities estimated from historical data and the current context: a reading of risk, not a prediction or investment advice.",
     },
     levelsTitle: "Support and resistance",
-    currentZone: "Current zone",
-    currentZoneInfo: "Price is inside this reaction zone: it is neither support nor resistance until price leaves it.",
     cols: { zone: "Zone", range: "Range", distance: "Distance" },
     note: (model: string) =>
       `Analysis, zones and scenarios generated with AI (${model}) with data from Binance, Alternative.me and TFTC; it may contain errors. It is a reading of the moment, not a prediction or investment advice.`,

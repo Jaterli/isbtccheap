@@ -113,11 +113,13 @@ function Dir({ d }: { d: Direction }) {
   );
 }
 
-/** El rayo de un análisis adelantado, delante de la fecha, con el motivo en el título */
-function Early({ why }: { why: string }) {
+/** El rayo de un análisis adelantado, al principio de la fila, con el motivo en el título; sin él, un hueco del mismo
+ * ancho para que los iconos y las fechas queden alineados */
+function Early({ why }: { why?: string }) {
+  if (!why) return <span className="an-hist-early empty" aria-hidden="true" />;
   return (
     <span className="an-hist-early" title={why} aria-label={why}>
-      ⚡{" "}
+      ⚡
     </span>
   );
 }
@@ -276,9 +278,9 @@ export function AnalysisHistory() {
                     <Fragment key={it.at}>
                     <tr>
                       <td className="num">
-                        {textButton(it.at, i, !!text?.headline)}
                         {/* Adelantado porque el precio tocó el objetivo o la invalidación del anterior */}
-                        {it.trigger && it.trigger !== "scheduled" && <Early why={t.analysis.early[it.trigger]} />}
+                        {it.trigger && it.trigger !== "scheduled" ? <Early why={t.analysis.early[it.trigger]} /> : <Early />}
+                        {textButton(it.at, i, !!text?.headline)}
                         {when(it.at)}
                       </td>
                       <td className="num">{usd(it.price)}</td>
@@ -311,9 +313,9 @@ export function AnalysisHistory() {
                     <Fragment key={it.at}>
                     <tr>
                       <td className="num">
-                        {textButton(it.at, i, !!text?.summary)}
                         {/* Revisión anticipada: un cierre diario superó un nivel de revisión o el precio alcanzó el objetivo */}
-                        {it.review && it.review in tx.earlyWeekly && <Early why={tx.earlyWeekly[it.review as keyof typeof tx.earlyWeekly]} />}
+                        {it.review && it.review in tx.earlyWeekly ? <Early why={tx.earlyWeekly[it.review as keyof typeof tx.earlyWeekly]} /> : <Early />}
+                        {textButton(it.at, i, !!text?.summary)}
                         {when(it.at)}
                       </td>
                       <td className="num">{usd(it.price)}</td>

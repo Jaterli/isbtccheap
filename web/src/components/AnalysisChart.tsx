@@ -39,10 +39,10 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
     const vals = [
       ...shown.flatMap((c) => [c.high, c.low]),
       ...near.flatMap((l) => [l.low, l.high]),
-      ...(a.current_zone ? [a.current_zone.low, a.current_zone.high] : []),
       ...(daily
         ? []
-        : [a.outlook.target, a.alternative.target, ...(days ? [days.target] : []), ...(a.outlook.invalidation ? [a.outlook.invalidation] : [])]),
+        : [a.outlook.target, a.alternative.target, ...(days ? [days.target] : []), ...(a.outlook.invalidation ? [a.outlook.invalidation] : []),
+           ...(a.outlook.range ?? [])]),
     ];
     const pad = (Math.max(...vals) - Math.min(...vals)) * 0.06;
     const lo = Math.min(...vals) - pad;
@@ -128,18 +128,6 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
             );
           })}
 
-        {/* La zona en la que está el precio: solo su borde (no es soporte ni resistencia) */}
-        {a.current_zone && a.current_zone.high >= chart.lo && a.current_zone.low <= chart.hi && (() => {
-          const top = y(Math.min(a.current_zone.high, chart.hi));
-          const bottom = y(Math.max(a.current_zone.low, chart.lo));
-          return (
-            <g className="an-zone current">
-              <rect x={PAD_L} width={plotW} y={top} height={Math.max(2, bottom - top)} />
-              <text x={PAD_L + 6} y={top + 12}>{tx.currentZone}</text>
-            </g>
-          );
-        })()}
-
         {/* Imbalances sin rellenar (bandas) y liquidez pendiente (líneas discontinuas) de esta temporalidad, desde su vela */}
         {gaps.map((g) => {
           const top = y(Math.min(g.high, chart.hi));
@@ -210,7 +198,17 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
           <>
             {arrow(xNow, last.close, xMid, a.alternative.target, a.alternative.direction, false)}
             {days && arrow(xMid, a.outlook.target, xEnd, days.target, days.direction, true)}
-            {arrow(xNow, last.close, xMid, a.outlook.target, a.outlook.direction, true)}
+            {/* Un lateral con rango: una banda entre sus bordes en lugar de la flecha */}
+            {a.outlook.range ? (
+              <g className="an-range">
+                <rect x={xNow + 6} width={xMid - xNow - 6} y={y(a.outlook.range[1])} height={Math.max(1, y(a.outlook.range[0]) - y(a.outlook.range[1]))} />
+                <text x={xMid - 4} y={y(a.outlook.range[1]) - 5} textAnchor="end">
+                  {tx.rangeLabel}
+                </text>
+              </g>
+            ) : (
+              arrow(xNow, last.close, xMid, a.outlook.target, a.outlook.direction, true)
+            )}
             {days && <circle cx={xMid} cy={y(a.outlook.target)} r="3" className={`an-node ${cls(a.outlook.direction)}`} />}
           </>
         )}

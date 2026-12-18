@@ -53,7 +53,6 @@ TX = {
         "bias": "Sesgo {bias}.",
         "supports": "Soportes: {zones}.",
         "resistances": "Resistencias: {zones}.",
-        "current": "El precio está en la zona de {zone}.",
         "home_desc": "Hoy ({date}): Bitcoin puntúa {score}/100 en el índice, {label}, a {price}.",
         "analysis_desc": "Análisis de Bitcoin del {date}: {headline}.",
     },
@@ -66,7 +65,6 @@ TX = {
         "bias": "{bias} bias.",
         "supports": "Support: {zones}.",
         "resistances": "Resistance: {zones}.",
-        "current": "Price is inside the {zone} zone.",
         "home_desc": "Today ({date}): Bitcoin scores {score}/100 on the index, {label}, at {price}.",
         "analysis_desc": "Bitcoin analysis for {date}: {headline}.",
     },
@@ -169,8 +167,6 @@ def analysis_page(analysis: dict | None) -> None:
             parts.append(f" {e(tx['supports'].format(zones=sup))}")
         if (res := zones("resistance")):
             parts.append(f" {e(tx['resistances'].format(zones=res))}")
-        if (cz := analysis.get("current_zone")):
-            parts.append(f" {e(tx['current'].format(zone=f'{usd(cz['low'], lang)}–{usd(cz['high'], lang)}'))}")
         parts.append("</p>")
         if text.get("outlook"):
             parts.append(f"<p>{e(text['outlook'])}</p>")

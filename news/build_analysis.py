@@ -284,8 +284,7 @@ TEXT_SCHEMA = {"type": "object", "properties": {"es": TEXT, "en": TEXT}, "requir
 TEXT_MODELS = llm.models_from_env("ANALYSIS_TEXT_MODELS", "glm-5.3-flash@high,glm-5.3-flash@medium,gemini:gemini-3.5-flash,"
                                   "gemini:gemini-flash-latest")
 TEXT_PROMPT = """Eres un redactor de análisis de mercado de Bitcoin. Recibes en JSON el análisis de un analista ya \
-revisado (analysis: zonas de soporte y resistencia con sus datos, current_zone si el precio está \
-dentro de una zona de reacción, que no es soporte ni resistencia, sesgo, confianza y escenarios con \
+revisado (analysis: zonas de soporte y resistencia con sus datos, sesgo, confianza y escenarios con \
 su objetivo, su invalidación y de qué nivel sale cada uno; notes: sus claves) y los datos de mercado que puedes citar \
 (data, con background_trend: la tendencia de fondo de la revisión semanal, que se publica aparte). Redactas sus textos para la web, en español de España y en inglés, sin cambiar el \
 análisis.
@@ -322,8 +321,8 @@ valen, con su explicación cuando hace falta.
 8. Fechas, no días de la semana: "el mínimo del 15 de noviembre", no "el mínimo del sábado" (los datos llevan fechas sin \
 el día de la semana y es fácil equivocarse). Solo hoy puede nombrarse por su día (context.weekday).
 9. Zonas: nómbralas por su id (S1, S2, R1, R2), que es como aparecen en el gráfico de la web, en vez de dar su rango: \
-"la resistencia R1", "el soporte S2", "si pierde S1" (en inglés, "resistance R1", "support S2"). La zona en la que está \
-el precio (current_zone) es "la zona actual" ("the current zone"). Cuando un objetivo o una invalidación es el borde de \
+"la resistencia R1", "el soporte S2", "si pierde S1" (en inglés, "resistance R1", "support S2"). Cuando un objetivo o \
+una invalidación es el borde de \
 una zona, da ese precio y di de qué zona es: "61.320 $, donde empieza R1". No las califiques de débiles, flojas o \
 fuertes: lo que las respalda son sus datos (reacciones, cruces, confluencias).
 10. Fibonacci: cada vez que lo cites, di qué nivel es (el 38,2 %, el 50 %, el 61,8 %, el 78,6 % o la extensión del \
@@ -345,7 +344,11 @@ vela que se quedó por debajo no la tocó.
 - La tendencia de fondo se publica aparte (background_trend): no la repitas; el summary puede mencionarla en pocas \
 palabras si ayuda a entender la situación, sin contradecirla.
 - outlook: lo más probable hasta el próximo análisis (analysis.outlook; el plazo, en analysis.outlook.horizon_hours), \
-hacia dónde y qué lo invalidaría, en 2 o 3 frases (70 palabras como máximo). Di "hasta el próximo análisis" o "en los \
+hacia dónde y qué lo invalidaría, en 2 o 3 frases (70 palabras como máximo). Si es lateral (analysis.outlook.range), \
+lo más probable es que el precio se mueva entre sus dos bordes, que son niveles de los datos (di qué es cada uno), y se \
+invalida con un cierre de 1 h fuera del rango; di por qué se espera un rango (el fin de semana, la espera de la Fed, el \
+precio entre dos zonas…, según notes y data.window_context) y hacia dónde sería la salida más probable (alternative). \
+Di "hasta el próximo análisis" o "en los \
 próximos dos o tres días", sin hora ni día de la semana. La invalidación se cumple con que el precio la toque, no con un \
 cierre: "si sube hasta X $" o "si toca X $", nunca "un cierre sobre X $" (al contrario que los niveles de revisión de la \
 tendencia de fondo, que sí son cierres diarios). Si el objetivo queda más allá de un nivel que la tendencia de fondo \
@@ -1588,13 +1591,16 @@ def text_input(result: dict, data: dict, price: float) -> str:
     """Lo que recibe la redacción: el análisis validado (cada zona con los datos de su candidata) y los datos citables,
     sin las velas ni las candidatas (lo que se necesita de ellas ya va en las zonas elegidas)."""
     candidates = {c["id"]: c for c in data.get("zone_candidates", [])}
-    analysis = {"price": round(price), **{k: v for k, v in result.items() if k != "notes"}}
+    # Sin la zona en la que está el precio: desde el 18 dic 2026 no se muestra (no aportaba); se sigue guardando en el registro
+    analysis = {"price": round(price), **{k: v for k, v in result.items() if k not in ("notes", "current_zone")}}
     # Sin la fuerza: no distingue las zonas que aguantan (40, 40 y 41 % con fuerza 1, 2 y 3; eval_analysis, 27 nov
     # 2026) y los textos la contaban como si fuera fiabilidad. Se sigue pidiendo y guardando para medirla
     analysis["levels"] = [{**{k: v for k, v in z.items() if k != "strength"},
                            "zone": {k: v for k, v in candidates.get(z.get("candidate"), {}).items() if k not in ("id", "side")}}
                           for z in result["levels"]]
-    facts = {k: v for k, v in model_view(data).items() if not k.startswith("candles_") and k != "zone_candidates"}
+    # Lo mismo que vio el análisis (v5: con los niveles de valoración y el contexto del plazo), sin velas ni candidatas
+    facts = {k: v for k, v in published_view(data).items()
+             if not k.startswith("candles_") and k not in ("zone_candidates", "previous_analysis")}
     return json.dumps({"analysis": analysis, "notes": result.get("notes", {}), "data": facts}, separators=(",", ":"), ensure_ascii=False)
 
 
@@ -1620,7 +1626,16 @@ SHADOW_MODELS = llm.models_from_env("ANALYSIS_SHADOW_MODELS", "glm-5.3-flash")
 # v3 (desde el 5 dic 2026): la v2 con los niveles de valoración de ciclo (valuation_levels) y la regla C, para ver si el
 # diario acierta igual o mejor con ellos antes de dárselos al publicado
 # v4 (desde el 13 dic 2026): la v3 con el escenario hasta el próximo análisis, como el publicado
-SHADOW_VARIANT = "v4: v3 con el plazo hasta el próximo análisis"
+# v5 (desde el 18 dic 2026): la v4 con el contexto del plazo calculado (window_context: fin de semana y festivos, Fed e
+# IPC, vencimiento mensual de la bolsa) y la regla D, cuándo elegir lateral. En v2-v4 (19 análisis) el modelo eligió
+# lateral una sola vez aun con la regla A: le faltaban criterios concretos
+SHADOW_VARIANT = "v5: v4 + contexto del plazo y regla del lateral"
+# Desde el 18 dic 2026 los papeles se intercambian: la v5 se publica (PUBLISHED_RULES) y la sombra es el control, lo que se
+# publicaba hasta entonces (PROMPT y SCHEMA solos, sin el análisis anterior, los niveles de valoración ni el contexto del
+# plazo). El escenario principal acertaba como el azar (53 % frente a 51 % en 34 resueltos) y nunca era lateral: el
+# control dirá si la v5 lo mejora
+CONTROL_VARIANT = "control: lo publicado hasta el 18 dic 2026 (sin lateral con rango ni contexto del plazo)"
+PUBLISHED_VARIANT = SHADOW_VARIANT
 SHADOW_RULES = """
 
 REGLAS ADICIONALES
@@ -1640,6 +1655,15 @@ ha cambiado (una ruptura, un dato, una noticia, un cambio en los derivados), con
 relevante, mantén la dirección o elige "lateral": cambiar de opinión sin motivo resta fiabilidad. Sin cambio de \
 dirección, direction_change es "".
 
+D. window_context (calculado con nuestros datos): el plazo hasta el próximo análisis y lo que cae en él. Elige "lateral", \
+con su rango (regla A), cuando no haya una ruptura en curso (un cierre de 4 h fuera de una zona en las últimas horas) ni \
+un catalizador claro y además: más de la mitad del plazo es de poca liquidez (low_liquidity_share de 0,5 o más: fin de \
+semana o festivo en EE. UU.); o el plazo acaba antes de una decisión de la Fed (macro_events con kind fed_decision, en \
+las últimas horas del plazo o justo después: hasta ella suele haber calma); o el precio está entre dos zonas cercanas \
+(a menos de 1,5 ATR diarios entre sí). En macro_events, after_window: true es un dato justo después del plazo. Con una decisión de la Fed o un IPC dentro del plazo y lejos de su final, el \
+movimiento suele llegar después del dato y sin dirección fiable: un escenario direccional necesita un motivo más allá \
+del dato. Si eliges una dirección en uno de estos casos, di en notes por qué.
+
 C. valuation_levels: los niveles de valoración de ciclo que han marcado las grandes zonas de suelo (coste de los \
 compradores recientes y su banda de −2σ, precio realizado, banda de −1σ del MVRV, coste de los tenedores de largo plazo, \
 media de 200 semanas y suelo de la power law), con su precio, pct_from_price (precio / nivel − 1, en %) y su historia. \
@@ -1647,7 +1671,68 @@ Son referencias de semanas y meses, no soportes ni resistencias de horas: perfor
 (después solía caer otro 17-39 %). Úsalos para encuadrar el sesgo y, si alguno está a la distancia del plazo, como \
 objetivo o invalidación; no los conviertas en zonas que «tienen que aguantar».
 """
+# Festivos de la bolsa de EE. UU. (NYSE) que caen en días laborables: menos liquidez, como un fin de semana. Revisar cada
+# año (nyse.com/markets/hours-calendars)
+US_MARKET_HOLIDAYS = {"2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
+                      "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"}
+FED_HOUR_NY = 14  # la decisión de la Fed, a las 14:00 de Nueva York
+AFTER_HOURS = 24
+
+
+def window_context(data: dict, now: datetime | None = None) -> dict:
+    """El plazo del escenario (hasta el próximo análisis programado) y lo que cae en él, calculado por el script con
+    nuestros backtests: horas de fin de semana y festivo de EE. UU., decisiones de la Fed e IPC (de la agenda de la semana
+    y de Kalshi) y el vencimiento mensual de opciones de la bolsa (tercer viernes)."""
+    now = now or datetime.now(timezone.utc)
+    end = next_analysis(now)
+    # Los datos de hasta AFTER_HOURS después del plazo también cuentan (marcados): hasta ellos suele haber calma
+    until = end + timedelta(hours=AFTER_HOURS)
+    hours = [now + timedelta(hours=k) for k in range(int((end - now).total_seconds() // 3600))]
+    weekend = sum(h.weekday() >= 5 for h in hours)
+    holiday = sum(h.weekday() < 5 and h.astimezone(ZoneInfo("America/New_York")).date().isoformat() in US_MARKET_HOLIDAYS for h in hours)
+    events = []
+    for e in data.get("economic_calendar_week", []):
+        if e.get("country") != "USD":
+            continue
+        kind = "fed_decision" if e["event"] == "Federal Funds Rate" else "cpi" if re.search(r"\bCPI\b", e["event"]) else None
+        if not kind:
+            continue
+        t = datetime.strptime(e["time_utc"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+        if now <= t <= until and not any(x["kind"] == kind and x["time_utc"] == e["time_utc"] for x in events):
+            events.append({"kind": kind, "event": e["event"], "time_utc": e["time_utc"], "hours_from_now": round((t - now).total_seconds() / 3600),
+                           "after_window": t > end})
+    for m in data.get("fed_decision_odds", []) or []:  # la Fed, aunque la reunión caiga fuera de la agenda de esta semana
+        d = date.fromisoformat(m["decision_date_utc"])
+        t = datetime(d.year, d.month, d.day, FED_HOUR_NY, tzinfo=ZoneInfo("America/New_York")).astimezone(timezone.utc)
+        if now <= t <= until and not any(x["kind"] == "fed_decision" for x in events):
+            events.append({"kind": "fed_decision", "event": "Federal Funds Rate", "time_utc": t.strftime("%Y-%m-%d %H:%M"),
+                           "hours_from_now": round((t - now).total_seconds() / 3600), "after_window": t > end})
+    expiry = []
+    for k in range((end.date() - now.date()).days + 1):
+        d = now.date() + timedelta(days=k)
+        if d.weekday() == 4 and 15 <= d.day <= 21:
+            expiry.append({"date": d.isoformat(), "quarterly": d.month % 3 == 0})
+    return {
+        "horizon_hours": len(hours), "until_utc": end.strftime("%Y-%m-%d %H:%M"),
+        "weekend_hours": weekend, "us_market_holiday_hours": holiday,
+        "low_liquidity_share": round((weekend + holiday) / max(1, len(hours)), 2),
+        "macro_events": sorted(events, key=lambda x: x["time_utc"]),
+        "equity_monthly_options_expiry": expiry,
+        "history": {
+            "weekend": "Desde 2023, el rango del sábado es la mitad que el de un día laborable (2,0 % frente a 4,1 %) y el del "
+                       "domingo, un 2,8 %.",
+            "fed_decision": "Desde diciembre de 2022 (34 decisiones): en las 4 h previas BTC se mueve un 23 % menos de lo "
+                            "normal; en la hora de la decisión y las dos siguientes, unas 2,4 veces más; sin dirección fiable.",
+            "cpi": "50 publicaciones: antes, movimiento normal; en la hora del dato y unas 6 h después, 1,6 veces lo normal; a "
+                   "24 h, como cualquier día; sin dirección fiable.",
+            "equity_monthly_options_expiry": "La semana del tercer viernes se mueve algo más y la siguiente, menos; el "
+                                             "cuádruple vencimiento no trae más volumen en BTC.",
+        },
+    }
+
+
 SHADOW_PREVIOUS_HOURS = 80  # un análisis anterior más antiguo ya no sirve de referencia (el fin de semana son 72 h)
+PUBLISHED_RULES = SHADOW_RULES  # las reglas A-D, ahora en lo publicado
 SHADOW_LOG = "analysis_shadow_log.jsonl"
 LOG_FIELDS = ("generated_at", "model", "price", "levels", "current_zone", "bias", "confidence", "outlook", "alternative")
 
@@ -1674,18 +1759,45 @@ def previous_shadow() -> dict | None:
     return {"hours_ago": round(hours, 1), "price": last["price"], "outlook": keep(last["outlook"])}
 
 
+def previous_published() -> dict | None:
+    """El último análisis publicado, como referencia para el siguiente (previous_analysis, regla B)."""
+    try:
+        lines = (STATE_DIR / "analysis_log.jsonl").read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return None
+    rows = [r for r in map(json.loads, filter(str.strip, lines)) if "outlook" in r]
+    if not rows:
+        return None
+    last = rows[-1]
+    hours = (datetime.now(timezone.utc) - datetime.fromisoformat(last["generated_at"])).total_seconds() / 3600
+    if hours > SHADOW_PREVIOUS_HOURS:
+        return None
+    keep = lambda m: {k: m[k] for k in ("direction", "target", "invalidation", "range") if k in m}
+    return {"hours_ago": round(hours, 1), "price": last["price"], "outlook": keep(last["outlook"])}
+
+
+def published_view(data: dict) -> dict:
+    """Lo que ve el análisis publicado (v5): los datos de siempre, los niveles de valoración, su análisis anterior y el
+    contexto del plazo."""
+    view = model_view(data)
+    if data.get("valuation_levels"):
+        view["valuation_levels"] = data["valuation_levels"]
+    if prev := previous_published():
+        view["previous_analysis"] = prev
+    try:
+        view["window_context"] = window_context(data)
+    except Exception as e:  # sin él, el análisis sigue sin el contexto del plazo
+        log.warning("window_context no disponible: %s", e)
+    return view
+
+
 def shadow(data: dict, published: dict) -> None:
     """El análisis en sombra con los mismos datos que el publicado (y su análisis anterior). Si falla, solo se avisa: no
     afecta a lo publicado."""
     if not SHADOW_MODELS:
         return
-    view = model_view(data)
-    # v3: con los niveles de valoración, que el publicado no ve
-    if data.get("valuation_levels"):
-        view["valuation_levels"] = data["valuation_levels"]
-    if prev := previous_shadow():
-        view["previous_analysis"] = prev
-    user = json.dumps(view, separators=(",", ":"))
+    # El control: lo que se publicaba hasta el 18 dic 2026, con los mismos datos
+    user = json.dumps(model_view(data), separators=(",", ":"))
     prices: list[float] = []
 
     def check(raw: dict) -> dict:
@@ -1693,16 +1805,15 @@ def shadow(data: dict, published: dict) -> None:
         return validate(raw, prices[-1], data)
 
     try:
-        result, spec = llm.complete(PROMPT + SHADOW_RULES, user, SHADOW_SCHEMA, "analisis-sombra", SHADOW_MODELS, check,
-                                    max_tokens=32000)
+        result, spec = llm.complete(PROMPT, user, SCHEMA, "analisis-sombra", SHADOW_MODELS, check, max_tokens=32000)
     except RuntimeError as e:
         log.warning("Análisis en sombra no disponible: %s", e)
         return
     row = {**result, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "model": model_name(spec),
-           "price": round(prices[-1]), "variant": SHADOW_VARIANT}
+           "price": round(prices[-1]), "variant": CONTROL_VARIANT}
     with open(STATE_DIR / SHADOW_LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps({**{k: row[k] for k in LOG_FIELDS}, "published_at": published["generated_at"],
-                            "variant": SHADOW_VARIANT, "notes": result.get("notes")}) + "\n")
+                            "variant": CONTROL_VARIANT, "notes": result.get("notes")}) + "\n")
     log.info("Sombra (%s): %s; %s hacia %s en %s h", row["model"], result["bias"], result["outlook"]["direction"],
              result["outlook"]["target"], result["outlook"]["horizon_hours"])
 
@@ -2160,7 +2271,7 @@ def main() -> None:
             trend = build_trend(data, trigger) or trend
         if trend:
             data["background_trend"] = background_trend(trend)
-        user = json.dumps(model_view(data), separators=(",", ":"))
+        user = json.dumps(published_view(data), separators=(",", ":"))
         prices: list[float] = []
 
         def check(raw: dict) -> dict:
@@ -2170,7 +2281,7 @@ def main() -> None:
         try:
             # Si la respuesta no se sostiene (zonas al lado equivocado, precio que no cuadra…), se prueba el siguiente
             # GLM sin límite de esfuerzo razona hasta 20.000-26.000 tokens: con el límite general (16.000) fallaba a menudo
-            result, spec = llm.complete(PROMPT, user, SCHEMA, "analisis", MODELS, check, max_tokens=32000)
+            result, spec = llm.complete(PROMPT + PUBLISHED_RULES, user, SHADOW_SCHEMA, "analisis", MODELS, check, max_tokens=32000)
         except RuntimeError:
             raise SystemExit("ningún modelo dio un análisis válido: se mantiene el anterior")
         price, model = prices[-1], model_name(spec)
@@ -2197,9 +2308,10 @@ def main() -> None:
             # El titular y el resumen publicados, para el histórico de la web (build_history.py)
             text = {lang: {k: out[lang][k] for k in ("headline", "summary") if out.get(lang, {}).get(k)} for lang in ("es", "en")}
             f.write(json.dumps({**{k: out[k] for k in LOG_FIELDS}, "text_model": text_model, "notes": result.get("notes"),
-                                "text": text, "trigger": out["trigger"]}) + "\n")
-    log.info("analysis.json (%s): %s; %s hacia %s en %s h (%s; textos, %s)", out["trigger"], result["bias"],
-             result["outlook"]["direction"], result["outlook"]["target"], result["outlook"]["horizon_hours"], model, text_model)
+                                "text": text, "trigger": out["trigger"], "variant": PUBLISHED_VARIANT}) + "\n")
+    o = result["outlook"]
+    log.info("analysis.json (%s): %s; %s %s en %s h (%s; textos, %s)", out["trigger"], result["bias"], o["direction"],
+             f"entre {o['range'][0]} y {o['range'][1]}" if o.get("range") else f"hacia {o['target']}", o["horizon_hours"], model, text_model)
     if not args.dry_run:  # después de publicar: no retrasa lo publicado
         shadow(data, out)
 

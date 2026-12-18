@@ -190,7 +190,9 @@ export function AnalysisApp() {
             <li className={`an-scenario ${analysis.outlook_days ? "" : "primary "}${analysis.outlook.direction}`}>
               <strong>{tx.mostLikely(analysis.outlook.horizon_hours, !analysis.outlook_days)}</strong>
               <span>
-                {tx.move(analysis.outlook.direction, usd(analysis.outlook.target))}
+                {analysis.outlook.range
+                  ? tx.rangeMove(usd(analysis.outlook.range[0]), usd(analysis.outlook.range[1]))
+                  : tx.move(analysis.outlook.direction, usd(analysis.outlook.target))}
                 {analysis.outlook.invalidation !== null && ` ${tx.invalidatedAt(usd(analysis.outlook.invalidation))}`}
               </span>
             </li>
@@ -246,21 +248,9 @@ export function AnalysisApp() {
                 </tr>
               </thead>
               <tbody>
-                {[...analysis.levels, ...(analysis.current_zone ? [{ ...analysis.current_zone, id: "current", kind: "current" as const, mid: (analysis.current_zone.low + analysis.current_zone.high) / 2 }] : [])]
+                {[...analysis.levels]
                   .sort((p, q) => q.mid - p.mid)
-                  .map((l) =>
-                    l.kind === "current" ? (
-                      // La zona en la que está el precio: sin distancia ni fuerza
-                      <tr key={l.id}>
-                        <th scope="row">
-                          <span className="an-id current" title={tx.currentZoneInfo}>{tx.currentZone}</span>
-                        </th>
-                        <td className="num">
-                          {usd(l.low)} – {usd(l.high)}
-                        </td>
-                        <td className="muted">—</td>
-                      </tr>
-                    ) : (
+                  .map((l) => (
                     <tr key={l.id}>
                       <th scope="row">
                         <span className={`an-id ${l.kind}`}>{l.id}</span>
@@ -270,8 +260,7 @@ export function AnalysisApp() {
                       </td>
                       <td className="num">{price ? signedPct((l.mid / price - 1) * 100) : "—"}</td>
                     </tr>
-                    ),
-                  )}
+                  ))}
               </tbody>
             </table>
           </div>

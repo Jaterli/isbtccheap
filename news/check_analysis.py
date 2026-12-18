@@ -7,7 +7,7 @@ lanza build_analysis.py --trigger target|invalidation.
 
 Como mucho uno adelantado entre dos programados (si el publicado ya lo es, no hace nada), no antes de MIN_AGE_HOURS desde
 el publicado (que el escenario tenga algo de recorrido) ni con menos de MIN_LEFT_HOURS hasta el siguiente programado
-(entonces se espera a ese). Un escenario lateral solo se adelanta por su invalidación. No llama a ningún modelo: solo lo
+(entonces se espera a ese). Un lateral con rango se adelanta si un cierre de 1 h sale del rango (como invalidación). No llama a ningún modelo: solo lo
 hace build_analysis.py, si toca. Lo lanza el cron del droplet cada 15 minutos (README).
 
 También revisa antes la tendencia de fondo semanal si un cierre diario supera uno de sus niveles de revisión o alcanza
@@ -75,8 +75,13 @@ def touched(analysis: dict, bars) -> str | None:
     o, p = analysis["outlook"], analysis["price"]
     start = int(datetime.fromisoformat(analysis["generated_at"]).timestamp() * 1000)
     inval = o.get("invalidation")
+    now_ms = datetime.now(timezone.utc).timestamp() * 1000
     for t, high, low, _close in bars:
         if t + HOUR <= start:
+            continue
+        if o.get("range"):  # lateral con rango: se rompe con un cierre de 1 h fuera de él (solo velas cerradas, como al evaluarlo)
+            if t + HOUR <= now_ms and not o["range"][0] <= _close <= o["range"][1]:
+                return "invalidation"
             continue
         if o["direction"] == "lateral":
             if inval and ((inval < p and low <= inval) or (inval > p and high >= inval)):
