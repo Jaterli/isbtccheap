@@ -17,8 +17,10 @@ const AHEAD = 0.18;
  * Velas semanales (unos 2 años; 1 en móvil) hasta la revisión de la tendencia de fondo, con sus dos niveles de revisión
  * (los cierres diarios que la harían revisar), como referencia el máximo histórico y el máximo y el mínimo de 12 meses y,
  * desde el último precio, una flecha continua hacia lo más probable en 2-4 semanas y otra discontinua hacia la alternativa.
+ * `now`, el precio de ahora: una línea punteada en la zona de los escenarios, para ver dónde está frente a ellos (sin
+ * velas posteriores: la semana siguiente a la revisión ya es la de la próxima).
  */
-export function TrendChart({ trend, candles }: { trend: Trend; candles: Candle[] }) {
+export function TrendChart({ trend, candles, now }: { trend: Trend; candles: Candle[]; now?: number }) {
   const { ref, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const tx = t.analysis;
@@ -50,6 +52,7 @@ export function TrendChart({ trend, candles }: { trend: Trend; candles: Candle[]
       ...shown.flatMap((c) => [c.high, c.low]),
       ...lines.map((l) => l.price),
       ...[trend.outlook, trend.alternative].flatMap((s) => (s ? [s.target] : [])),
+      ...(now ? [now] : []),
     ];
     const pad = (Math.max(...vals) - Math.min(...vals)) * 0.06;
     const lo = Math.min(...vals) - pad;
@@ -57,7 +60,7 @@ export function TrendChart({ trend, candles }: { trend: Trend; candles: Candle[]
     const y = (v: number) => PAD_T + plotH - ((v - lo) / (hi - lo)) * plotH;
     return { y, ticks: niceTicks(lo, hi, 5) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown[0]?.time, last.close, lines, plotH, trend]);
+  }, [shown[0]?.time, last.close, lines, plotH, trend, now]);
 
   const { y } = chart;
   const plotW = width - PAD_L - axisPad(chart.ticks.map(shortUsd));
@@ -144,6 +147,13 @@ export function TrendChart({ trend, candles }: { trend: Trend; candles: Candle[]
           </>
         )}
         <circle cx={xNow} cy={y(last.close)} r="4" className="dot-price" />
+        {/* El precio de ahora, en la zona de los escenarios (sin ella, en el último tramo de las velas) */}
+        {now !== undefined && (
+          <g className="an-now">
+            <line x1={ahead ? PAD_L + candlesW : xNow - plotW * 0.15} x2={PAD_L + plotW} y1={y(now)} y2={y(now)} />
+            <text x={PAD_L + plotW - 4} y={y(now) + (now >= last.close ? -5 : 12)} textAnchor="end">{tx.trendNow(usd(now))}</text>
+          </g>
+        )}
 
         {[0, Math.floor(n / 2), n - 1].map((i, k) => (
           <text key={i} x={x(i)} y={H - 4} className="axis" textAnchor={k === 0 ? "start" : k === 2 ? "end" : "middle"}>

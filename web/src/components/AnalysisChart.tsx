@@ -17,9 +17,10 @@ const HOURS_PART = 0.45;
  * Velas de 4 h con las zonas del análisis (soportes en verde, resistencias en rojo, más intensas las fuertes) y, desde
  * el último precio, una flecha continua hacia el objetivo más probable de las próximas horas que sigue hasta el de 1-2
  * días, y otra discontinua hacia el alternativo. La línea corta discontinua marca el precio que invalidaría el escenario
- * de las próximas horas.
+ * de las próximas horas. Las velas posteriores al análisis (`after`), muy transparentes, muestran lo que ha hecho el
+ * precio desde entonces: en 4 h, en la zona de los escenarios (las que quepan); en diario, a continuación.
  */
-export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis; candles: Candle[]; tf: ChartTf }) {
+export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: Analysis; candles: Candle[]; after?: Candle[]; tf: ChartTf }) {
   const { ref, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const tx = t.analysis;
@@ -32,12 +33,19 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
   const plotH = H - PAD_T - AXIS_H;
   const days = a.outlook_days;
   const last = shown.at(-1)!;
+  // La de la vela del análisis, completa, va en su hueco, debajo de la congelada; las siguientes, a continuación (en 4 h,
+  // las que caben en la zona de los escenarios, que deja libre AHEAD, con el mismo paso que las demás)
+  const same = after?.find((c) => c.time === last.time);
+  const post = (after ?? []).filter((c) => c.time > last.time).slice(0, daily ? 60 : Math.max(0, Math.floor((n * AHEAD) / (1 - AHEAD)) - 1));
+  const m = post.length;
+  const all = m ? [...shown, ...post] : shown;
 
   const chart = useMemo(() => {
     // Escala: las velas, las dos zonas más cercanas de cada lado y los precios de los escenarios
     const near = a.levels.filter((l) => /[12]$/.test(l.id));
     const vals = [
-      ...shown.flatMap((c) => [c.high, c.low]),
+      ...all.flatMap((c) => [c.high, c.low]),
+      ...(same ? [same.high, same.low] : []),
       ...near.flatMap((l) => [l.low, l.high]),
       ...(daily
         ? []
@@ -50,11 +58,12 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
     const y = (v: number) => PAD_T + plotH - ((v - lo) / (hi - lo)) * plotH;
     return { y, lo, hi, ticks: niceTicks(lo, hi, 5) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a, shown[0]?.time, last.close, plotH, daily]);
+  }, [a, shown[0]?.time, last.close, plotH, daily, m, all.at(-1)?.close, same?.high, same?.low]);
 
   const { y } = chart;
   const plotW = width - PAD_L - axisPad(chart.ticks.map(shortUsd));
-  const candlesW = plotW * (daily ? 1 : 1 - AHEAD);
+  // En diario, las posteriores a continuación: las del análisis se estrechan para dejarles sitio
+  const candlesW = plotW * (daily ? n / (n + m) : 1 - AHEAD);
   const step = candlesW / n;
   const x = (i: number) => PAD_L + (i + 0.5) * step;
   const xNow = x(n - 1);
@@ -62,9 +71,8 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
   // Sin valoración a 1-2 días (análisis anteriores), las flechas de las próximas horas llegan al final
   const xMid = days ? xNow + (xEnd - xNow) * HOURS_PART : xEnd;
   const bodyW = Math.max(1, step * 0.62);
-  // Liquidez pendiente e imbalances de la temporalidad del gráfico, solo los que caen dentro de la escala
+  // Liquidez pendiente de la temporalidad del gráfico, solo la que cae dentro de la escala (los imbalances no se dibujan)
   const pools = (a.liquidity?.pools[tf] ?? []).filter((p) => p.price >= chart.lo && p.price <= chart.hi);
-  const gaps = (a.liquidity?.imbalances[tf] ?? []).filter((g) => g.high >= chart.lo && g.low <= chart.hi);
   // Niveles de Fibonacci de los que sale algún objetivo o invalidación: líneas, no zonas
   const fibs = (a.fibonacci ?? []).filter((f) => f.price >= chart.lo && f.price <= chart.hi);
   // x de la vela de un día (AAAA-MM-DD); si es anterior a las mostradas, el borde izquierdo
@@ -73,12 +81,13 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
     return k <= 0 ? PAD_L : x(k);
   };
   const h = hover ?? n - 1;
+  const hc = all[h];
   const cls = (d: Direction) => (d === "alcista" ? "up" : d === "bajista" ? "down" : "flat");
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const i = Math.floor((e.clientX - r.left - PAD_L) / step);
-    setHover(i >= 0 && i < n ? i : null);
+    setHover(i >= 0 && i < n + m ? i : null);
   };
 
   // Curva suave de un precio a otro
@@ -92,12 +101,13 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
   return (
     <div className="an-chart" ref={ref}>
       <p className="chart-readout">
-        <span className="muted num">{fmtTime(shown[h].time, tf, true)}</span>
+        <span className="muted num">{fmtTime(hc.time, tf, true)}</span>
         <span className="legend legend-price num">
-          <BtcIcon size={14} label={tx.close} /> <strong>{usd(shown[h].close)}</strong>
+          <BtcIcon size={14} label={tx.close} /> <strong>{usd(hc.close)}</strong>
         </span>
+        {h >= n && <span className="muted small">{tx.afterTag}</span>}
         {!daily && <span className="muted small">{tx.legendStyle}</span>}
-        {(pools.length > 0 || gaps.length > 0) && <span className="muted small">{tx.legendLiquidity}</span>}
+        {pools.length > 0 && <span className="muted small">{tx.legendLiquidity}</span>}
       </p>
       <svg width={width} height={H} role="img" aria-label={tx.chartAria} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
         <defs>
@@ -128,12 +138,7 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
             );
           })}
 
-        {/* Imbalances sin rellenar (bandas) y liquidez pendiente (líneas discontinuas) de esta temporalidad, desde su vela */}
-        {gaps.map((g) => {
-          const top = y(Math.min(g.high, chart.hi));
-          const x0 = xAt(g.date);
-          return <rect key={`${g.date}-${g.low}`} x={x0} width={PAD_L + candlesW - x0} y={top} height={Math.max(2, y(Math.max(g.low, chart.lo)) - top)} className="an-gap" />;
-        })}
+        {/* Liquidez pendiente (líneas discontinuas) de esta temporalidad, desde su vela */}
         {pools.map((p) => {
           const x0 = xAt(p.dates[0]);
           const right = PAD_L + candlesW - 4;
@@ -176,10 +181,12 @@ export function AnalysisChart({ analysis: a, candles, tf }: { analysis: Analysis
           </>
         )}
 
-        {shown.map((c, i) => {
+        {daily && m > 0 && <line x1={PAD_L + candlesW} x2={PAD_L + candlesW} y1={PAD_T} y2={PAD_T + plotH} className="an-after-start" />}
+        {/* La de la vela del análisis, completa, primero: queda debajo de la congelada */}
+        {[...(same ? [{ c: same, i: n - 1, faded: true }] : []), ...all.map((c, i) => ({ c, i, faded: i >= n }))].map(({ c, i, faded }) => {
           const up = c.close >= c.open;
           return (
-            <g key={c.time} className={up ? "an-candle up" : "an-candle down"}>
+            <g key={`${c.time}-${faded}`} className={`an-candle ${up ? "up" : "down"}${faded ? " after" : ""}`}>
               <line x1={x(i)} x2={x(i)} y1={y(c.high)} y2={y(c.low)} />
               <rect x={x(i) - bodyW / 2} width={bodyW} y={y(Math.max(c.open, c.close))} height={Math.max(1, Math.abs(y(c.open) - y(c.close)))} />
             </g>

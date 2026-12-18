@@ -59,6 +59,17 @@ async function dailyAt(at: number, h4: Candle[]): Promise<Candle[]> {
 
 const WEEK = 7 * DAY;
 
+/** Las velas desde el análisis, hasta ahora: la de su momento, ya completa (o en curso), y las siguientes. Lo que ha hecho
+ * el precio desde entonces. Hasta 60 velas de 4 h (10 días) y 30 diarias */
+async function candlesAfter(frozen: Record<ChartTf, Candle[]>): Promise<Record<ChartTf, Candle[]>> {
+  const after = async (tf: ChartTf, limit: number) => {
+    const last = frozen[tf].at(-1)?.time ?? Infinity;
+    return (await fetchCandles(tf, limit)).filter((c) => c.time >= last);
+  };
+  const [h4, d1] = await Promise.all([after("4h", 60), after("1d", 30)]);
+  return { "4h": h4, "1d": d1 };
+}
+
 /** Velas semanales hasta la revisión de la tendencia (unos 2 años): la de esa semana, a medias entonces, rehecha con las
  * de 1 h hasta ese momento */
 async function weeklyAt(at: number): Promise<Candle[]> {
@@ -89,13 +100,19 @@ export function AnalysisApp() {
   // La tendencia de fondo, aparte: se revisa cada lunes (sin ella, la del análisis, en los anteriores)
   const [trend, setTrend] = useState<Trend | null>(null);
   const [weekly, setWeekly] = useState<Candle[] | null>(null);
+  // El precio de ahora, para marcarlo en la tendencia de fondo (sus velas semanales no se amplían: la siguiente semana ya
+  // es la de la próxima revisión)
+  const [priceNow, setPriceNow] = useState<number | null>(null);
   const [missing, setMissing] = useState(false);
   const [candles, setCandles] = useState<Record<ChartTf, Candle[]> | null>(null);
+  // Las de después del análisis, aparte: se dibujan transparentes (sin ellas, si no llegan, el gráfico queda como antes)
+  const [after, setAfter] = useState<Record<ChartTf, Candle[]> | null>(null);
   // 4 h: las próximas horas y días, con los escenarios · 1D: unos 6 meses, para ver qué niveles se han superado o perdido
   const [chartTf, setChartTf] = useState<ChartTf>("4h");
   const [candleError, setCandleError] = useState(false);
 
-  // El análisis se lee al cargar (cambia una vez al día) y las velas, las de su momento: no se refrescan
+  // El análisis se lee al cargar (cambia una vez al día) y las velas, las de su momento: no se refrescan. Las posteriores,
+  // al cargar la página
   useEffect(() => {
     fetch(ANALYSIS_URL, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -104,13 +121,17 @@ export function AnalysisApp() {
         const at = Date.parse(a.generated_at);
         candlesAt(at)
           .then(async (h4) => ({ "4h": h4, "1d": await dailyAt(at, h4) }))
-          .then(setCandles, () => setCandleError(true));
+          .then((frozen) => {
+            setCandles(frozen);
+            candlesAfter(frozen).then(setAfter, () => {});
+          }, () => setCandleError(true));
       }, () => setMissing(true));
     fetch(TREND_URL, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((tr: Trend) => {
         setTrend(tr);
         weeklyAt(Date.parse(tr.generated_at)).then(setWeekly, () => {});
+        fetchCandles("1m", 1).then((c) => setPriceNow(c.at(-1)?.close ?? null), () => {});
       }, () => {});
   }, []);
 
@@ -168,7 +189,7 @@ export function AnalysisApp() {
                 </button>
               ))}
             </div>
-            <AnalysisChart analysis={analysis} candles={candles[chartTf]} tf={chartTf} />
+            <AnalysisChart analysis={analysis} candles={candles[chartTf]} after={after?.[chartTf]} tf={chartTf} />
           </>
         ) : (
           <p className="muted chart-placeholder" role="status">{missing ? tx.unavailable : candleError ? t.charts.error : t.loading}</p>
@@ -294,7 +315,7 @@ export function AnalysisApp() {
               localAt(8),
             )}
           </p>
-          {weekly && weekly.length > 1 && <TrendChart trend={trend} candles={weekly} />}
+          {weekly && weekly.length > 1 && <TrendChart trend={trend} candles={weekly} now={priceNow ?? undefined} />}
           {trend.outlook && trend.alternative && (
             <ul className="an-scenarios">
               <li className={`an-scenario primary ${trend.outlook.direction}`}>
