@@ -68,8 +68,10 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
   const x = (i: number) => PAD_L + (i + 0.5) * step;
   const xNow = x(n - 1);
   const xEnd = PAD_L + plotW - 8;
-  // Sin valoración a 1-2 días (análisis anteriores), las flechas de las próximas horas llegan al final
-  const xMid = days ? xNow + (xEnd - xNow) * HOURS_PART : xEnd;
+  // Con valoración a 1-2 días (análisis anteriores al 13 dic 2026), el primer tramo es una parte fija. Sin ella, el
+  // escenario llega hasta el próximo análisis: el tramo mide lo que medirán sus velas de 4 h (horizon_hours / 4 velas,
+  // con el mismo paso), así la flecha, el rango y la invalidación acaban donde acabará la última vela del plazo
+  const xMid = days ? xNow + (xEnd - xNow) * HOURS_PART : Math.min(xEnd, xNow + (a.outlook.horizon_hours / 4) * step);
   const bodyW = Math.max(1, step * 0.62);
   // Liquidez pendiente de la temporalidad del gráfico, solo la que cae dentro de la escala (los imbalances no se dibujan)
   const pools = (a.liquidity?.pools[tf] ?? []).filter((p) => p.price >= chart.lo && p.price <= chart.hi);
@@ -219,7 +221,8 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
             {days && <circle cx={xMid} cy={y(a.outlook.target)} r="3" className={`an-node ${cls(a.outlook.direction)}`} />}
           </>
         )}
-        <circle cx={xNow} cy={y(last.close)} r="4" className="dot-price" />
+        {/* El precio al publicarse, de donde salen las flechas: solo sin velas posteriores (con ellas ya se ve el recorrido) */}
+        {m === 0 && !same && <circle cx={xNow} cy={y(last.close)} r="4" className="dot-price" />}
 
         {[0, Math.floor(n / 2), n - 1].map((i, k) => (
           <text key={i} x={x(i)} y={H - 4} className="axis" textAnchor={k === 0 ? "start" : k === 2 ? "end" : "middle"}>

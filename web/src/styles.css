@@ -1212,7 +1212,8 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .legend.usdt-floor::before { width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--band-1) 45%, transparent); }
 
 /* Lateral con rango en el gráfico del análisis: una banda en lugar de la flecha */
-.an-range rect { fill: color-mix(in srgb, var(--muted) 18%, transparent); stroke: var(--muted); stroke-dasharray: 4 3; }
+/* Muy transparente: las velas posteriores al análisis se ven a través */
+.an-range rect { fill: color-mix(in srgb, var(--muted) 7%, transparent); stroke: color-mix(in srgb, var(--muted) 70%, transparent); stroke-dasharray: 4 3; }
 .an-range text { fill: var(--muted); font-size: 11px; }
 
 /* Riesgo alto de cascada de liquidaciones de largos, en la gráfica de liquidaciones */
