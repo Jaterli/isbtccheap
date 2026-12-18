@@ -562,6 +562,9 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
   .price-card .price-zoom-header { display: none; }
   /* Velas o línea: solo un icono, con el relleno justo (el general de los botones pequeños es de 10 px a cada lado) */
   .segmented.small .price-candles-btn { padding-inline: 5px; }
+  /* Los de todas las gráficas, del tamaño de los del precio: .chart-zoom button sola pierde frente a .segmented.small button */
+  .segmented.small.chart-zoom { gap: 2px; padding: 4px; }
+  .segmented.small.chart-zoom button { padding: 2px 10px; font-size: 0.85rem; line-height: 1.2; }
 }
 /* Mientras llegan las velas: el gráfico (el anterior, o un hueco de su alto) atenuado y "Cargando…" centrado encima */
 .price-chart { position: relative; }

@@ -1,11 +1,12 @@
 import { useMemo, useState, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
-import { dateTickIndexes, fmtTime, linePath, logPriceScale, shortUsd, usd, useWidth } from "../lib/chart";
+import { axisGutter, dateTickIndexes, fmtTime, linePath, logPriceScale, shortUsd, usd, useWidth } from "../lib/chart";
 import type { DrawdownSeries } from "../lib/drawdown";
 import { BtcIcon } from "./BtcIcon";
 
-// 2 px a cada lado: las cifras del eje van dentro del gráfico, pegadas al borde derecho y sobre las líneas (con un
-// contorno del color de la tarjeta, .axis-in), como en las gráficas de métricas
+// 2 px a cada lado: las cifras del eje van pegadas al borde derecho; en gráficas anchas, en su margen (axisGutter), y en
+// estrechas, dentro del gráfico y sobre las líneas (con un contorno del color de la tarjeta, .axis-in), como en las
+// gráficas de métricas
 const PAD_L = 2;
 const INSET = 4;
 const PAD_T = 10;
@@ -24,7 +25,7 @@ export function DrawdownChart({ data }: { data: DrawdownSeries }) {
   const priceH = small ? 190 : 250;
   const ddH = small ? 130 : 170;
   const scale = useMemo(() => logPriceScale([...data.price, ...data.ath], PAD_T, priceH), [data, priceH]);
-  const plotW = width - 2 * PAD_L;
+  const plotW = width - 2 * PAD_L - axisGutter(width, [...scale.ticks.map(shortUsd), ...DD_REFS.map((f) => ddPct(f))]);
   const ddTop = PAD_T + priceH + GAP;
   const H = ddTop + ddH + AXIS_H;
   const N = data.time.length;
@@ -86,10 +87,10 @@ export function DrawdownChart({ data }: { data: DrawdownSeries }) {
         <path d={chart.ddLine} className="dd-line" />
         <g className="axis-in">
           {chart.ticks.map((p) => (
-            <text key={p} x={PAD_L + plotW - INSET} y={chart.y(p) + 4} className="axis" textAnchor="end">{shortUsd(p)}</text>
+            <text key={p} x={width - PAD_L - INSET} y={chart.y(p) + 4} className="axis" textAnchor="end">{shortUsd(p)}</text>
           ))}
           {DD_REFS.map((f) => (
-            <text key={f} x={PAD_L + plotW - INSET} y={yDd(f) + 4} className="axis" textAnchor="end">{ddPct(f)}</text>
+            <text key={f} x={width - PAD_L - INSET} y={yDd(f) + 4} className="axis" textAnchor="end">{ddPct(f)}</text>
           ))}
         </g>
 

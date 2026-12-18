@@ -1,11 +1,11 @@
 import { useMemo, useState, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
-import { fmtTime, logPriceScale, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
+import { axisGutter, fmtTime, logPriceScale, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
 import type { LiquiditySeries } from "../lib/liquidity";
 import { BtcIcon } from "./BtcIcon";
 
 const PAD_T = 10;
-const EDGE = 2; // margen a cada lado (las cifras de los ejes van dentro)
+const EDGE = 2; // margen a cada lado, sin contar el de las cifras de los ejes (axisGutter)
 const INSET = 4; // de las cifras de los ejes al borde
 const AXIS_H = 22;
 const DAY = 86_400_000;
@@ -61,10 +61,12 @@ export function LiquidityChart({ data }: { data: LiquiditySeries }) {
     const { y: yPrice, ticks: priceTicks } = logPriceScale(prices.length ? prices : [1, 2], PAD_T, plotH);
     return { yRoc, rocTicks: niceTicks(lo, hi, 4), yPrice, priceTicks };
   }, [data, plotH]);
-  // Las cifras de los ejes van dentro del gráfico, pegadas a cada borde y sobre las líneas (con un contorno del color de
-  // la tarjeta, .axis-in): el gráfico ocupa todo el ancho, como las gráficas de métricas (ScoreChart)
-  const PAD_L = EDGE;
-  const plotW = width - 2 * EDGE;
+  // Las cifras de los ejes van pegadas a cada borde: en gráficas anchas, en su margen, fuera del gráfico; en estrechas,
+  // dentro y sobre las líneas (con un contorno del color de la tarjeta, .axis-in), como en ScoreChart
+  const padL = axisGutter(width, scale.rocTicks.map((v) => rocPct(v, 0)));
+  const padR = axisGutter(width, scale.priceTicks.map(shortUsd));
+  const PAD_L = EDGE + padL;
+  const plotW = width - 2 * EDGE - padL - padR;
   const H = PAD_T + plotH + AXIS_H;
   const t0 = Math.min(data.liqTime[0] ?? data.end, data.btcTime[0] ?? data.end);
   const t1 = data.end;
@@ -144,12 +146,12 @@ export function LiquidityChart({ data }: { data: LiquiditySeries }) {
         )}
         <g className="axis-in">
           {chart.rocTicks.map((v) => (
-            <text key={v} x={PAD_L + INSET} y={chart.yRoc(v) + 4} className="axis">
+            <text key={v} x={EDGE + INSET} y={chart.yRoc(v) + 4} className="axis">
               {rocPct(v, 0)}
             </text>
           ))}
           {chart.priceTicks.map((p) => (
-            <text key={p} x={PAD_L + plotW - INSET} y={chart.yPrice(p) + 4} className="axis" textAnchor="end">
+            <text key={p} x={width - EDGE - INSET} y={chart.yPrice(p) + 4} className="axis" textAnchor="end">
               {shortUsd(p)}
             </text>
           ))}

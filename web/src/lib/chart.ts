@@ -22,6 +22,27 @@ export function axisTextWidth(s: string, bold = false) {
 export const axisPad = (labels: string[], bold: string[] = []) =>
   Math.ceil(6 + Math.max(0, ...labels.map((s) => axisTextWidth(s)), ...bold.map((s) => axisTextWidth(s, true))) + 4);
 
+/** Ancho de gráfica desde el que las cifras de los ejes van fuera del gráfico, cada eje en su margen */
+export const AXIS_OUT_MIN = 600;
+
+/**
+ * Margen de un eje lateral: en gráficas anchas, a la medida de su cifra más ancha (las cifras, pegadas al borde de la
+ * tarjeta, quedan fuera del gráfico y no se solapan con las líneas); en estrechas, 0 (van dentro, sobre las líneas).
+ */
+export const axisGutter = (width: number, labels: string[]) => (width >= AXIS_OUT_MIN && labels.length ? axisPad(labels) : 0);
+
+/**
+ * Las cifras más anchas que puede llegar a mostrar el eje del precio (shortUsd) con estos precios, para un margen que no
+ * cambie al desplazar o ampliar la gráfica: las marcas de toda la serie y el máximo con medio millar ($108.5k, como las
+ * marcas de un tramo estrecho).
+ */
+export function priceAxisLabels(prices: (number | null)[]) {
+  const xs = prices.filter((p): p is number => p !== null && p > 0);
+  if (!xs.length) return [];
+  const hi = Math.max(...xs);
+  return [...logPriceScale(xs, 0, 300).ticks.map(shortUsd), shortUsd(hi), shortUsd(hi >= 1000 ? Math.floor(hi / 1000) * 1000 + 500 : hi)];
+}
+
 /** Cifras grandes abreviadas para las marcas de los ejes: 50.000 → 50k, 1.200.000 → 1,2M (con su signo si `signed`) */
 export function compactNum(v: number, signed = false) {
   const a = Math.abs(v);

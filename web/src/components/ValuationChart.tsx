@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { t } from "../i18n";
-import { dateTickIndexes, fmtTime, linePath, logPriceScale, shortUsd, usd, useWidth } from "../lib/chart";
+import { axisGutter, dateTickIndexes, fmtTime, linePath, logPriceScale, priceAxisLabels, shortUsd, usd, useWidth } from "../lib/chart";
 import { usePanZoom } from "../lib/panZoom";
 import type { ValuationSeries } from "../lib/valuation";
 import { ToEndButton } from "./ToEndButton";
 
-// 2 px a cada lado: las cifras del eje van dentro del gráfico, pegadas al borde derecho y sobre las líneas (con un
-// contorno del color de la tarjeta, .axis-in), como en las gráficas de métricas
+// 2 px a cada lado: las cifras del eje van pegadas al borde derecho; en gráficas anchas, en su margen (axisGutter), y en
+// estrechas, dentro del gráfico y sobre las líneas (con un contorno del color de la tarjeta, .axis-in), como en las
+// gráficas de métricas
 const PAD_L = 2;
 const INSET = 4;
 const PAD_T = 10;
@@ -42,7 +43,9 @@ export function ValuationChart({
 
   const N = data.time.length;
   const plotH = width < 600 ? 280 : 380;
-  const plotW = width - 2 * PAD_L;
+  // El margen del eje, a la medida de las cifras de toda la serie: no cambia al desplazarla ni con el zoom
+  const axisLabels = useMemo(() => priceAxisLabels([...data.price, ...data.wma200, ...data.trend]), [data]);
+  const plotW = width - 2 * PAD_L - axisGutter(width, axisLabels);
   const H = PAD_T + plotH + AXIS_H;
   // El periodo elegido, en puntos (días) desde el final
   const initialSpan = useMemo(() => {
@@ -192,7 +195,7 @@ export function ValuationChart({
           </g>
           <g className="axis-in">
             {chart.ticks.map((p) => (
-              <text key={p} x={PAD_L + plotW - INSET} y={chart.y(p) + 4} className="axis" textAnchor="end">{shortUsd(p)}</text>
+              <text key={p} x={width - PAD_L - INSET} y={chart.y(p) + 4} className="axis" textAnchor="end">{shortUsd(p)}</text>
             ))}
           </g>
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
+import { axisGutter } from "../lib/chart";
 import { getJson } from "../lib/data";
 import { load4h } from "../lib/history4h";
 import type { BandsJson } from "../lib/valuation";
@@ -230,7 +231,17 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
 
   const auto: Heights = { price: width < 520 ? 140 : width < 900 ? 170 : 220, score: width < 520 ? 80 : 100 };
   const heights = custom ?? auto;
-  const plotW = Math.max(50, width - 2 * PAD_L);
+  // En gráficas anchas, las cifras del eje van en su margen, fuera del gráfico; en estrechas, dentro (axisGutter). A la
+  // medida de las más anchas de toda la serie (el máximo, el mínimo y las de un decimal entre 1.000 y 10.000 $), para
+  // que no cambie al desplazarla ni con el zoom
+  const axisLabels = useMemo(() => {
+    const ps = history.price.filter((p) => p > 0);
+    if (!ps.length) return [];
+    const lo = Math.min(...ps);
+    const hi = Math.max(...ps);
+    return [shortUsd(hi), shortUsd(lo), ...(lo < 10_000 && hi >= 1000 ? [shortUsd(9500)] : []), "80"];
+  }, [history.price]);
+  const plotW = Math.max(50, width - 2 * PAD_L - axisGutter(width, axisLabels));
   const scoreTop = heights.price + GAP;
   const scoreBottom = scoreTop + heights.score;
   const H = scoreBottom + AXIS_H + HANDLE_H;
@@ -651,10 +662,10 @@ export function HistoryChart({ history: daily, latest }: { history: History; lat
           <path d={chart.scorePath} className="line-score" clipPath={`url(#${uid}s)`} />
           <g className="axis-in">
             {chart.priceTicks.map((p, k) => (
-              <text key={k} x={PAD_L + plotW - INSET} y={chart.yPrice(p) + 4} className="axis" textAnchor="end">{shortUsd(p)}</text>
+              <text key={k} x={width - PAD_L - INSET} y={chart.yPrice(p) + 4} className="axis" textAnchor="end">{shortUsd(p)}</text>
             ))}
             {[20, 40, 60, 80].map((t) => (
-              <text key={t} x={PAD_L + plotW - INSET} y={yScore(t) + 4} className="axis" textAnchor="end">{t}</text>
+              <text key={t} x={width - PAD_L - INSET} y={yScore(t) + 4} className="axis" textAnchor="end">{t}</text>
             ))}
           </g>
 

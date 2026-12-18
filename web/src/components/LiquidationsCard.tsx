@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { locale, t } from "../i18n";
-import { dateTickIndexes, fmtTime, logPriceScale, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
+import { axisGutter, dateTickIndexes, fmtTime, logPriceScale, niceTicks, priceAxisLabels, shortUsd, usd, useWidth } from "../lib/chart";
 import { useHashScroll } from "../lib/hashScroll";
 import { usePanZoom } from "../lib/panZoom";
 import { cascadeBands } from "../lib/cascade";
@@ -43,7 +43,7 @@ const RANGES: Record<Tf, { id: string; days: number }[]> = {
 // La lectura marca lo que pasa de este múltiplo de su media de 90 días
 const RATIO_SHOWN = 2;
 const PAD_T = 10;
-const EDGE = 2; // margen a cada lado (las cifras de los ejes van dentro)
+const EDGE = 2; // margen a cada lado, sin contar el de las cifras de los ejes (axisGutter)
 const INSET = 4; // de las cifras de los ejes al borde
 const AXIS_H = 22;
 const DAY = 86_400_000;
@@ -175,8 +175,17 @@ function LiqChart({ v, tf, initialBars, resetKey }: { v: View; tf: Tf; initialBa
   const plotH = width < 600 ? 240 : 320;
   const H = PAD_T + plotH + AXIS_H;
   const N = v.time.length;
-  const PAD_L = EDGE;
-  const plotW = width - 2 * EDGE;
+  // Las cifras de los ejes van pegadas a cada borde: en gráficas anchas, en su margen, fuera del gráfico (a la medida
+  // de las de toda la serie, para que no cambie al desplazarla); en estrechas, dentro y sobre las líneas (.axis-in)
+  const gutterLabels = useMemo(() => {
+    const hiS = Math.max(1, ...v.short);
+    const hiL = Math.max(1, ...v.long);
+    return { left: niceTicks(-hiL, hiS, 5).map((x) => m(Math.abs(x), 0)), right: priceAxisLabels(v.close) };
+  }, [v]);
+  const padL = axisGutter(width, gutterLabels.left);
+  const padR = axisGutter(width, gutterLabels.right);
+  const PAD_L = EDGE + padL;
+  const plotW = width - 2 * EDGE - padL - padR;
   const pz = usePanZoom(N, PAD_L, plotW, MIN_SPAN, resetKey, Math.min(N - 1, initialBars));
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setZoomSlot(document.getElementById("lqd-zoom")), []);
@@ -198,8 +207,6 @@ function LiqChart({ v, tf, initialBars, resetKey }: { v: View; tf: Tf; initialBa
     const { y: yPrice, ticks: priceTicks } = logPriceScale(prices.length ? prices : [1, 2], PAD_T, plotH);
     return { y: (x: number) => y0 - x * k, y0, ticks, yPrice, priceTicks };
   }, [v, plotH, v0, v1]);
-  // Las cifras de los ejes van dentro del gráfico, pegadas a cada borde y sobre las líneas (con un contorno del color de
-  // la tarjeta, .axis-in): el gráfico ocupa todo el ancho, como las gráficas de métricas (ScoreChart)
   const slot = plotW / (span + 1);
   const x = (i: number) => PAD_L + (i - view.start + 0.5) * slot;
 
@@ -283,7 +290,7 @@ function LiqChart({ v, tf, initialBars, resetKey }: { v: View; tf: Tf; initialBa
       </p>
       <div style={{ position: "relative" }}>
       {zoomSlot && createPortal(zoomButtons("sc-zoom-header"), zoomSlot)}
-      {zoomButtons(zoomSlot ? "sc-zoom-overlay" : "sc-zoom-overlay always", { left: PAD_L + 40 })}
+      {zoomButtons(zoomSlot ? "sc-zoom-overlay" : "sc-zoom-overlay always", { left: PAD_L + (padL ? INSET : 40) })}
       <svg
         ref={pz.svgRef}
         width={width}
@@ -318,12 +325,12 @@ function LiqChart({ v, tf, initialBars, resetKey }: { v: View; tf: Tf; initialBa
         </g>
         <g className="axis-in">
           {scale.ticks.map((tv) => (
-            <text key={tv} x={PAD_L + INSET} y={scale.y(tv) + 4} className="axis">
+            <text key={tv} x={EDGE + INSET} y={scale.y(tv) + 4} className="axis">
               {m(Math.abs(tv), 0)}
             </text>
           ))}
           {scale.priceTicks.map((p) => (
-            <text key={p} x={PAD_L + plotW - INSET} y={scale.yPrice(p) + 4} className="axis" textAnchor="end">
+            <text key={p} x={width - EDGE - INSET} y={scale.yPrice(p) + 4} className="axis" textAnchor="end">
               {shortUsd(p)}
             </text>
           ))}

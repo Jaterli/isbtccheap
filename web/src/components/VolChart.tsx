@@ -1,11 +1,11 @@
 import { useMemo, useState, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
-import { dateTickIndexes, fmtTime, linePath, logPriceScale, niceTicks, shortUsd, useWidth } from "../lib/chart";
+import { axisGutter, dateTickIndexes, fmtTime, linePath, logPriceScale, niceTicks, shortUsd, useWidth } from "../lib/chart";
 import type { CandleTf } from "../lib/series";
 import type { VolSeries } from "../lib/volatility";
 import { BtcIcon } from "./BtcIcon";
 
-const EDGE = 2; // margen a cada lado (las cifras de los ejes van dentro)
+const EDGE = 2; // margen a cada lado, sin contar el de las cifras de los ejes (axisGutter)
 const INSET = 4; // de las cifras de los ejes al borde
 
 const PAD_T = 10;
@@ -25,10 +25,12 @@ export function VolChart({ data, tf }: { data: VolSeries; tf: CandleTf }) {
     const { y: yPrice, ticks: priceTicks } = logPriceScale(data.price, PAD_T, plotH);
     return { vMax, yVol: (v: number) => PAD_T + plotH - (v / vMax) * plotH, volTicks: niceTicks(0, vMax, 4), yPrice, priceTicks };
   }, [data, plotH]);
-  // Las cifras de los ejes van dentro del gráfico, pegadas a cada borde y sobre las líneas (con un contorno del color de
-  // la tarjeta, .axis-in): el gráfico ocupa todo el ancho, como las gráficas de métricas (ScoreChart)
-  const PAD_L = EDGE;
-  const plotW = width - 2 * EDGE;
+  // Las cifras de los ejes van pegadas a cada borde: en gráficas anchas, en su margen, fuera del gráfico; en estrechas,
+  // dentro y sobre las líneas (con un contorno del color de la tarjeta, .axis-in), como en ScoreChart
+  const padL = axisGutter(width, scale.volTicks.map((tv) => pct(tv)));
+  const padR = axisGutter(width, scale.priceTicks.map(shortUsd));
+  const PAD_L = EDGE + padL;
+  const plotW = width - 2 * EDGE - padL - padR;
   const N = data.time.length;
   const x = (i: number) => PAD_L + (N > 1 ? (i / (N - 1)) * plotW : 0);
 
@@ -76,10 +78,10 @@ export function VolChart({ data, tf }: { data: VolSeries; tf: CandleTf }) {
         <path d={chart.priceLine} className="line-price" />
         <g className="axis-in">
           {chart.volTicks.map((tv) => (
-            <text key={tv} x={PAD_L + INSET} y={chart.yVol(tv) + 4} className="axis">{pct(tv)}</text>
+            <text key={tv} x={EDGE + INSET} y={chart.yVol(tv) + 4} className="axis">{pct(tv)}</text>
           ))}
           {chart.priceTicks.map((p) => (
-            <text key={p} x={PAD_L + plotW - INSET} y={chart.yPrice(p) + 4} className="axis" textAnchor="end">{shortUsd(p)}</text>
+            <text key={p} x={width - EDGE - INSET} y={chart.yPrice(p) + 4} className="axis" textAnchor="end">{shortUsd(p)}</text>
           ))}
         </g>
         {dateTicks.map((i, k) => (

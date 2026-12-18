@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
-import { dateTickIndexes, fmtTime, linePath, logPriceScale, shortUsd, usd, useWidth } from "../lib/chart";
+import { axisGutter, dateTickIndexes, fmtTime, linePath, logPriceScale, priceAxisLabels, shortUsd, usd, useWidth } from "../lib/chart";
 import { getJson } from "../lib/data";
 import { usePanZoom } from "../lib/panZoom";
 import type { BandsJson } from "../lib/valuation";
@@ -92,15 +92,26 @@ function Chart({ data }: { data: Series }) {
   const [hover, setHover] = useState<number | null>(null);
   const N = data.time.length;
   const plotH = width < 600 ? 260 : 340;
-  const plotW = width - 2 * PAD_L;
+  // En gráficas anchas, las cifras de cada eje van en su margen, fuera del gráfico; en estrechas, dentro (axisGutter). A la
+  // medida de las de toda la serie, para que no cambie al desplazarla ni con el zoom
+  const axisLabels = useMemo(() => {
+    const int = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 0 });
+    const ratios = data.ratio.filter((v) => v > 0);
+    const ratio = ratios.length ? [...logPriceScale(ratios, 0, 300).ticks, Math.max(...ratios)].map(int) : [];
+    return { left: priceAxisLabels(data.price), right: ratio };
+  }, [data]);
+  const padL = axisGutter(width, axisLabels.left);
+  const padR = axisGutter(width, axisLabels.right);
+  const plotW = width - 2 * PAD_L - padL - padR;
+  const X0 = PAD_L + padL;
   const H = PAD_T + plotH + AXIS_H;
-  const pz = usePanZoom(N, PAD_L, plotW, MIN_SPAN, String(data.time[0]));
+  const pz = usePanZoom(N, X0, plotW, MIN_SPAN, String(data.time[0]));
   const { view, span } = pz;
   const v0 = Math.ceil(view.start);
   const v1 = Math.floor(view.end);
   const from = Math.max(0, v0 - 1);
   const to = Math.min(N - 1, v1 + 1);
-  const x = (i: number) => PAD_L + (span > 0 ? ((i - view.start) / span) * plotW : 0);
+  const x = (i: number) => X0 + (span > 0 ? ((i - view.start) / span) * plotW : 0);
   const tx = t.liquidity.usdt;
 
   // Zona de suelos de ciclo: del más bajo al más alto de los mínimos del ratio junto a los suelos de 2018, 2020 y 2022
@@ -154,7 +165,7 @@ function Chart({ data }: { data: Series }) {
         {floor && <span className="legend usdt-floor">{tx.floorZone}</span>}
       </p>
       <div style={{ position: "relative" }}>
-        <div className="segmented small chart-zoom sc-zoom-overlay always" role="group" aria-label="Zoom" style={{ left: PAD_L + INSET }}>
+        <div className="segmented small chart-zoom sc-zoom-overlay always" role="group" aria-label="Zoom" style={{ left: X0 + INSET }}>
           <button type="button" onClick={pz.zoomOut} aria-label={t.history.zoomOut} title={t.history.zoomOut} disabled={!pz.zoomed}>
             −
           </button>
@@ -178,15 +189,15 @@ function Chart({ data }: { data: Series }) {
         >
           <defs>
             <clipPath id="usdt-plot">
-              <rect x={PAD_L} y={PAD_T} width={plotW} height={plotH} />
+              <rect x={X0} y={PAD_T} width={plotW} height={plotH} />
             </clipPath>
           </defs>
           {chart.r.ticks.map((v) => (
-            <line key={v} x1={PAD_L} x2={PAD_L + plotW} y1={chart.r.y(v)} y2={chart.r.y(v)} className="grid" />
+            <line key={v} x1={X0} x2={X0 + plotW} y1={chart.r.y(v)} y2={chart.r.y(v)} className="grid" />
           ))}
           <g clipPath="url(#usdt-plot)">
             {floor && (
-              <rect x={PAD_L} width={plotW} y={chart.r.y(floor.hi)} height={Math.max(1, chart.r.y(floor.lo) - chart.r.y(floor.hi))} className="usdt-floor-band" />
+              <rect x={X0} width={plotW} y={chart.r.y(floor.hi)} height={Math.max(1, chart.r.y(floor.lo) - chart.r.y(floor.hi))} className="usdt-floor-band" />
             )}
             <path d={chart.price} className="line-price usdt-price" />
             <path d={chart.ratio} className="usdt-ratio-line" />
@@ -194,7 +205,7 @@ function Chart({ data }: { data: Series }) {
           {/* El ratio a la derecha y el precio a la izquierda, cada uno con su escala */}
           <g className="axis-in">
             {chart.r.ticks.map((v) => (
-              <text key={v} x={PAD_L + plotW - INSET} y={chart.r.y(v) + 4} className="axis usdt-ratio-axis" textAnchor="end">
+              <text key={v} x={width - PAD_L - INSET} y={chart.r.y(v) + 4} className="axis usdt-ratio-axis" textAnchor="end">
                 {num(v)}
               </text>
             ))}

@@ -1,6 +1,6 @@
 import { useMemo, useState, type PointerEvent } from "react";
 import { locale, t } from "../i18n";
-import { linePath, useWidth } from "../lib/chart";
+import { axisGutter, linePath, useWidth } from "../lib/chart";
 import { CYCLE_DAYS, multAt, type Cycle } from "../lib/cycles";
 
 // 2 px a cada lado: las cifras del eje van dentro del gráfico, pegadas al borde derecho y sobre las líneas (con un
@@ -35,7 +35,8 @@ export function CyclesChart({ cycles, today }: { cycles: Cycle[]; today: number 
     return { y, ticks };
   }, [cycles, plotH]);
 
-  const plotW = width - 2 * PAD_L;
+  // En gráficas anchas, las cifras del eje van en su margen, fuera del gráfico; en estrechas, dentro (axisGutter)
+  const plotW = width - 2 * PAD_L - axisGutter(width, scale.ticks.map(fmtMult));
   const x = (d: number) => PAD_L + (d / CYCLE_DAYS) * plotW;
   const chart = useMemo(
     () => ({ ...scale, lines: cycles.map((c) => linePath(c.mult, (i) => x(c.day[i]), scale.y)) }),
@@ -102,7 +103,7 @@ export function CyclesChart({ cycles, today }: { cycles: Cycle[]; today: number 
 
         <g className="axis-in">
           {chart.ticks.map((v) => (
-            <text key={v} x={PAD_L + plotW - INSET} y={chart.y(v) + 4} className="axis" textAnchor="end">{fmtMult(v)}</text>
+            <text key={v} x={width - PAD_L - INSET} y={chart.y(v) + 4} className="axis" textAnchor="end">{fmtMult(v)}</text>
           ))}
         </g>
         {hover !== null && (

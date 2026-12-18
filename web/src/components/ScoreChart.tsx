@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { t } from "../i18n";
-import { axisPad, dateTickIndexes, fmtTime, linePath, logPriceScale, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
+import { axisGutter, axisPad, dateTickIndexes, fmtTime, linePath, logPriceScale, niceTicks, priceAxisLabels, shortUsd, usd, useWidth } from "../lib/chart";
 import { usePanZoom } from "../lib/panZoom";
 import { ToEndButton } from "./ToEndButton";
 import type { CandleTf, PriceSeries } from "../lib/series";
@@ -20,7 +20,7 @@ const MIN_SPAN = 20; // puntos visibles como mínimo
 // unos START puntos por píxel (en 700 px, unos 1.400 días); con «−» se ve entera
 const DENSE = 3;
 const START = 2;
-const EDGE = 2; // margen a cada lado del gráfico (las cifras de los ejes van dentro)
+const EDGE = 2; // margen a cada lado del gráfico, sin contar el de las cifras de los ejes (axisGutter)
 const INSET = 4; // de las cifras de los ejes al borde
 
 // Las franjas (los días de capitulación en el SOPR y la pérdida realizada): visibles o no, una sola elección para todas
@@ -176,12 +176,16 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
     return niceTicks(lo, hi, 4).map((v) => format(v, -1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fullValues, valueOnLeft, refLines.join()]);
-  // Las cifras de los ejes van dentro del gráfico, pegadas a cada borde y sobre las líneas (con un contorno del color de
-  // la tarjeta para que se lean): el gráfico ocupa todo el ancho, sin columnas reservadas para ellas. LABEL_W, el ancho de
-  // las de la izquierda: lo que se aparta lo que va junto a ellas (el zoom en móvil, las cifras de los umbrales)
-  const PAD_L = EDGE;
-  const plotW = width - 2 * EDGE;
-  const LABEL_W = axisPad(leftAll);
+  // Las cifras de los ejes van pegadas a cada borde. En gráficas anchas, en su margen, fuera del gráfico (el del precio, a
+  // la medida de las de toda la serie, para que no cambie con el zoom). En estrechas, dentro y sobre las líneas (con un
+  // contorno del color de la tarjeta para que se lean), y LABEL_W, el ancho de las de la izquierda, es lo que se aparta lo
+  // que va junto a ellas (el zoom, las cifras de los umbrales)
+  const fullPriceLabels = useMemo(() => priceAxisLabels(data.price), [data.price]);
+  const padL = axisGutter(width, leftAll);
+  const padR = axisGutter(width, fullPriceLabels);
+  const PAD_L = EDGE + padL;
+  const plotW = width - 2 * EDGE - padL - padR;
+  const LABEL_W = padL ? 0 : axisPad(leftAll);
   // Se vuelve a ver entera al cambiar de temporalidad, de métrica o de periodo (otro primer punto), no con cada vela nueva
   const initialSpan = zoomable && plotW > 0 && N / plotW > DENSE ? Math.round(plotW * START) : Infinity;
   const pz = usePanZoom(N, PAD_L, plotW, MIN_SPAN, `${tf}|${label}|${data.time[0]}|${resetKey}`, initialSpan);
@@ -371,18 +375,18 @@ export function ScoreChart({ data, scores, values, format = (v) => String(v), mo
         {/* Cifras de los ejes, encima de las líneas: el precio a la derecha y la puntuación o el valor a la izquierda */}
         <g className="axis-in">
           {price.ticks.map((p) => (
-            <text key={p} x={PAD_L + plotW - INSET} y={price.y(p) + 4} className="axis" textAnchor="end">
+            <text key={p} x={width - EDGE - INSET} y={price.y(p) + 4} className="axis" textAnchor="end">
               {shortUsd(p)}
             </text>
           ))}
           {valueAxis
             ? valueScale.ticks.map((tv) => (
-                <text key={tv} x={PAD_L + INSET} y={valueScale.y(tv) + 4} className="axis">
+                <text key={tv} x={EDGE + INSET} y={valueScale.y(tv) + 4} className="axis">
                   {format(tv, -1)}
                 </text>
               ))
             : SCORE_TICKS.map((st) => (
-                <text key={st} x={PAD_L + INSET} y={yS(st) + 4} className="axis">
+                <text key={st} x={EDGE + INSET} y={yS(st) + 4} className="axis">
                   {st}
                 </text>
               ))}
