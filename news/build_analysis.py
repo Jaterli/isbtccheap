@@ -112,8 +112,8 @@ REGLAS PRINCIPALES
 
 1. Zonas (supports y resistances): elige de zone_candidates 1 o 2 de cada lado del precio actual, solo las \
 realmente relevantes, y da su id con strength de 1 (débil) a 3 (fuerte): los soportes, entre las de side "below"; las \
-resistencias, entre las de side "above". Las de side "at_price" contienen el precio: no son soporte ni resistencia (se \
-muestran aparte, como la zona en la que está el precio), pero sus bordes sí valen para objetivos e invalidaciones. Las \
+resistencias, entre las de side "above". Las de side "at_price" contienen el precio: no son soporte ni resistencia, pero sus \
+bordes sí valen para objetivos e invalidaciones. Las \
 candidatas ya están calculadas desde las zonas donde el precio ha girado de verdad (afinadas con las de 4 h sólidas): no \
 construyas zonas propias. Si no \
 hay ninguna candidata de un lado (el precio en mínimos o máximos de años), deja ese lado vacío y saca los objetivos de \
@@ -177,6 +177,10 @@ CÓMO LEER LOS DATOS
 última en curso: su cierre es el precio actual) e indicadores de cada temporalidad, calculados con un histórico más \
 largo: RSI 14 (y en el máximo y el mínimo de 50 velas), %B de Bollinger, distancia a las medias de 50 y 200 velas, \
 máximos y mínimos de 20 y 50 velas, y ATR 14.
+- Distancias en %: pct_to_level (zonas y liquidez) es cuánto tiene que moverse el precio para llegar al nivel (nivel / \
+precio − 1: +11,7 es un nivel un 11,7 % por encima); pct_from_price (valuation_levels y trend_context) y pct_vs_sma50 o \
+pct_vs_sma200 (indicadores), cuánto se aleja el precio del nivel (precio / nivel − 1: −33,4 es el precio un 33,4 % por \
+debajo).
 - zone_candidates: las zonas donde el precio ha girado de verdad, de la más alta a la más baja (ver la regla 1), con las \
 reacciones de cada temporalidad (cuántas, como techo o como suelo, la última y los cruces sin girar), daily_range si es \
 una de 4 h dentro de una diaria, side "at_price" si contiene el precio, y confluences, los niveles \
@@ -201,8 +205,10 @@ de las próximas reuniones de la Fed según Kalshi, ahora, hace 24 h y hace 7 d�
 reinterpretado el mercado los datos recientes).
 - short_term_holders (holders de corto plazo, monedas movidas hace menos de 155 días; datos diarios con un día de \
 retraso): pérdida no realizada y realizada frente a su media de 90 días y en qué % de los días de los últimos 4 años fue \
-menor (above_pct_of_days_4y: 97 = mayor que en el 97 % de los días), y SOPR (por debajo de \
-1, venden con pérdidas). Una pérdida no realizada alta es estrés y riesgo de más ventas; capitulación es cuando venden de \
+menor (ratio_above_pct_of_days_4y: 97 = mayor que en el 97 % de los días), y SOPR (por debajo de \
+1, venden con pérdidas). Esos datos son del día completo anterior (date); capitulation es otra ventana, las últimas 24 h \
+hasta su as_of, recalculada cada hora, con su propia pérdida realizada (realized_loss_ratio_24h) y su SOPR: pueden \
+no coincidir con los del día anterior, y el nivel de capitulación es el suyo. Una pérdida no realizada alta es estrés y riesgo de más ventas; capitulación es cuando venden de \
 verdad (pérdida realizada disparada y SOPR claramente por debajo de 1, a menudo con pico de volumen, caída del open \
 interest y miedo extremo), y suele quedar cerca de un suelo. Contexto para el sesgo, no una señal de giro por sí solo. \
 capitulation.level ya lo clasifica con las últimas 24 h, cada hora: none, capitulation_levels (pérdida realizada de 5 \
@@ -213,7 +219,8 @@ monedas que se mueven, no ventas: con capitulation_levels, SOPR de 0,97 o menos 
 pérdidas son fuertes pero no se notan en el contado (pueden ser monedas movidas entre carteras); no lo presentes como \
 pánico vendedor.
 - long_term_holders (monedas movidas hace más de 155 días, mismo retraso): pérdida realizada frente a su media de 90 días \
-y su último pico del año (5 veces su media o más). En los mercados alcistas es casi cero; su primer pico tras un periodo \
+y su último pico del año (5 veces su media o más; days_ago 0 es que el pico es el propio día, con las cifras de \
+realized_loss_24h). En los mercados alcistas es casi cero; su primer pico tras un periodo \
 así ha marcado el inicio de fases bajistas (2018, 2021, 2025: los compradores del techo venden con pérdidas), no suelos. \
 Contexto de fondo para el sesgo de semanas, más que para los próximos días.
 - news_headlines: titulares de impacto medio y alto (hora UTC, medio, impacto de 0 a 10), como contexto.
@@ -636,8 +643,10 @@ def lth_context() -> dict:
         mean = sum(loss[i - STH_LOSS_MEAN + 1:i + 1]) / STH_LOSS_MEAN
         if mean and loss[i] >= LTH_SPIKE * mean:
             spike = (i, loss[i] / mean)
-    out["last_spike_365d"] = None if spike is None else {
-        "date": (last - timedelta(days=len(loss) - 1 - spike[0])).isoformat(), "days_ago": len(loss) - 1 - spike[0],
+    days_ago = None if spike is None else len(loss) - 1 - spike[0]
+    # Si el pico es el último día, sus cifras son las de realized_loss_24h: solo se dice que es hoy
+    out["last_spike_365d"] = None if spike is None else {"days_ago": 0} if days_ago == 0 else {
+        "date": (last - timedelta(days=days_ago)).isoformat(), "days_ago": days_ago,
         "ratio_to_90d_mean": round(spike[1], 1), "usd_bn": round(loss[spike[0]] / 1e9, 2)}
     return out
 
@@ -865,8 +874,11 @@ def liquidity_pools(raw: list[list], tf: str) -> list[dict]:
         if abs(p["price"] / price - 1) > LIQUIDITY_RANGE[tf]:
             continue
         out.append({"side": "above" if p["kind"] == "high" else "below", "price": round(p["price"]), "dates": p["dates"],
-                    "equal_levels": len(p["dates"]) > 1, "pct_from_price": round((p["price"] / price - 1) * 100, 2)})
-    near = lambda side: sorted((p for p in out if p["side"] == side), key=lambda p: abs(p["pct_from_price"]))[: LIQUIDITY_MAX[tf]]
+                    "equal_levels": len(p["dates"]) > 1,
+                    # Cuánto tiene que moverse el precio para llegar al nivel (nivel / precio − 1): al revés que el
+                    # pct_from_price de valuation_levels y trend_context (precio / nivel − 1); con el mismo nombre se leían igual
+                    "pct_to_level": round((p["price"] / price - 1) * 100, 2)})
+    near = lambda side: sorted((p for p in out if p["side"] == side), key=lambda p: abs(p["pct_to_level"]))[: LIQUIDITY_MAX[tf]]
     return near("above") + near("below")
 
 
@@ -922,8 +934,8 @@ def reaction_zones(raw: list[list], tf: str) -> list[dict]:
                     "reactions": len(z["touches"]), "as_high": sum(k == "high" for _, k in z["touches"]),
                     "as_low": sum(k == "low" for _, k in z["touches"]), "last": _day(raw[last]),
                     "crossings": len(crossed), "crossings_since_last": sum(i > last for i in crossed),
-                    "pct_from_price": round((mid / price - 1) * 100, 2)})
-    near = lambda side: sorted((z for z in out if z["side"] == side), key=lambda z: abs(z["pct_from_price"]))[:REACTION_MAX]
+                    "pct_to_level": round((mid / price - 1) * 100, 2)})
+    near = lambda side: sorted((z for z in out if z["side"] == side), key=lambda z: abs(z["pct_to_level"]))[:REACTION_MAX]
     return near("above") + near("at_price") + near("below")
 
 
@@ -1072,10 +1084,10 @@ def zone_candidates(data: dict, price: float, atr_1d: float) -> list[dict]:
     for i, c in enumerate(out):
         mid = (c["low"] + c["high"]) / 2
         c.update({"id": f"Z{i + 1}", "side": side(c),
-                  "pct_from_price": round((mid / price - 1) * 100, 2),
+                  "pct_to_level": round((mid / price - 1) * 100, 2),
                   "confluences": _confluences(c["low"], c["high"], data, tol)})
     # El id, los bordes y el lado primero: es lo que el modelo usa para elegir
-    first = ("id", "low", "high", "side", "pct_from_price", "timeframe")
+    first = ("id", "low", "high", "side", "pct_to_level", "timeframe")
     return [{**{k: c[k] for k in first}, **{k: v for k, v in c.items() if k not in first}} for c in out]
 
 
@@ -1085,7 +1097,13 @@ MODEL_HIDDEN = ("reaction_zones", "macro_liquidity", "stock_panic_vix", "valuati
 
 
 def model_view(data: dict) -> dict:
-    return {k: v for k, v in data.items() if k not in MODEL_HIDDEN}
+    view = {k: v for k, v in data.items() if k not in MODEL_HIDDEN}
+    # La liquidez de 4 h sin los máximos y mínimos que ya están en la diaria (mismo precio): se repetían (el gráfico de la
+    # web sigue con todos, de data)
+    if pools := data.get("liquidity_pools"):
+        daily = {p["price"] for p in pools.get("1d", [])}
+        view["liquidity_pools"] = {tf: [p for p in v if tf != "4h" or p["price"] not in daily] for tf, v in pools.items()}
+    return view
 
 
 def _rma(values: list[float], period: int) -> list[float]:
@@ -1635,6 +1653,10 @@ SHADOW_VARIANT = "v5: v4 + contexto del plazo y regla del lateral"
 # plazo). El escenario principal acertaba como el azar (53 % frente a 51 % en 34 resueltos) y nunca era lateral: el
 # control dirá si la v5 lo mejora
 CONTROL_VARIANT = "control: lo publicado hasta el 18 dic 2026 (sin lateral con rango ni contexto del plazo)"
+# 18 dic 2026, tarde: correcciones de coherencia en los datos y el prompt de las dos variantes (pct_to_level en zonas y
+# liquidez, las dos ventanas de los holders de corto plazo, la regla 1 y la A sin frases desfasadas, la liquidez de 4 h sin
+# las de la diaria, el plazo solo en context). No es una variante nueva: los análisis de la v5 de esa mañana tenían los datos
+# anteriores
 PUBLISHED_VARIANT = SHADOW_VARIANT
 SHADOW_RULES = """
 
@@ -1642,11 +1664,10 @@ REGLAS ADICIONALES
 
 A. Lateral: en el escenario (outlook), elige "lateral" cuando lo más probable es que el precio no llegue a \
 ningún nivel relevante y se quede entre dos niveles cercanos: sin un catalizador en la agenda o las noticias, con el \
-precio en mitad de un rango o con las velas de 1 h y 4 h sin dirección. Es frecuente: con el plazo anterior de horas, en más \
-de la mitad de los análisis el precio no tocó ni el objetivo ni la invalidación. Con "lateral": range_low \
+precio en mitad de un rango o con las velas de 1 h y 4 h sin dirección. Con "lateral": range_low \
 y range_high son los bordes del rango (niveles de los datos, uno por debajo y otro por encima del precio actual, a una \
 distancia acorde con el ATR del plazo), target es el precio actual e invalidation 0 (la invalidación son los bordes: un \
-cierre fuera del rango). Sin "lateral", range_low y range_high son 0. El alternativo de un lateral es la salida del \
+cierre de 1 h fuera del rango). Sin "lateral", range_low y range_high son 0. El alternativo de un lateral es la salida del \
 rango más probable, hacia arriba o hacia abajo.
 
 B. previous_analysis, si está, es tu análisis anterior: hace cuántas horas, el precio de entonces y sus escenarios. Si \
@@ -1655,7 +1676,15 @@ ha cambiado (una ruptura, un dato, una noticia, un cambio en los derivados), con
 relevante, mantén la dirección o elige "lateral": cambiar de opinión sin motivo resta fiabilidad. Sin cambio de \
 dirección, direction_change es "".
 
-D. window_context (calculado con nuestros datos): el plazo hasta el próximo análisis y lo que cae en él. Elige "lateral", \
+C. valuation_levels: los niveles de valoración de ciclo que han marcado las grandes zonas de suelo (coste de los \
+compradores recientes y su banda de −2σ, precio realizado, banda de −1σ del MVRV, coste de los tenedores de largo plazo, \
+media de 200 semanas y suelo de la power law), con su precio, pct_from_price (precio / nivel − 1, en %) y su historia. \
+Son referencias de semanas y meses, no soportes ni resistencias de horas: perforarlos no ha marcado el día del suelo \
+(después solía caer otro 17-39 %). Úsalos para encuadrar el sesgo y, si alguno está a la distancia del plazo, como \
+objetivo o invalidación; no los conviertas en zonas que «tienen que aguantar».
+
+D. window_context (calculado con nuestros datos): lo que cae en el plazo hasta el próximo análisis \
+(context.horizon_hours). Elige "lateral", \
 con su rango (regla A), cuando no haya una ruptura en curso (un cierre de 4 h fuera de una zona en las últimas horas) ni \
 un catalizador claro y además: más de la mitad del plazo es de poca liquidez (low_liquidity_share de 0,5 o más: fin de \
 semana o festivo en EE. UU.); o el plazo acaba antes de una decisión de la Fed (macro_events con kind fed_decision, en \
@@ -1664,12 +1693,6 @@ las últimas horas del plazo o justo después: hasta ella suele haber calma); o 
 movimiento suele llegar después del dato y sin dirección fiable: un escenario direccional necesita un motivo más allá \
 del dato. Si eliges una dirección en uno de estos casos, di en notes por qué.
 
-C. valuation_levels: los niveles de valoración de ciclo que han marcado las grandes zonas de suelo (coste de los \
-compradores recientes y su banda de −2σ, precio realizado, banda de −1σ del MVRV, coste de los tenedores de largo plazo, \
-media de 200 semanas y suelo de la power law), con su precio, pct_from_price (precio / nivel − 1, en %) y su historia. \
-Son referencias de semanas y meses, no soportes ni resistencias de horas: perforarlos no ha marcado el día del suelo \
-(después solía caer otro 17-39 %). Úsalos para encuadrar el sesgo y, si alguno está a la distancia del plazo, como \
-objetivo o invalidación; no los conviertas en zonas que «tienen que aguantar».
 """
 # Festivos de la bolsa de EE. UU. (NYSE) que caen en días laborables: menos liquidez, como un fin de semana. Revisar cada
 # año (nyse.com/markets/hours-calendars)
@@ -1712,8 +1735,8 @@ def window_context(data: dict, now: datetime | None = None) -> dict:
         d = now.date() + timedelta(days=k)
         if d.weekday() == 4 and 15 <= d.day <= 21:
             expiry.append({"date": d.isoformat(), "quarterly": d.month % 3 == 0})
+    # El plazo (horizon_hours, next_analysis_utc) ya va en context: aquí, solo lo que cae en él
     return {
-        "horizon_hours": len(hours), "until_utc": end.strftime("%Y-%m-%d %H:%M"),
         "weekend_hours": weekend, "us_market_holiday_hours": holiday,
         "low_liquidity_share": round((weekend + holiday) / max(1, len(hours)), 2),
         "macro_events": sorted(events, key=lambda x: x["time_utc"]),
@@ -1904,7 +1927,9 @@ logarítmica (main y correction).
 no para predecir por analogía. pct_from_price es cuánto se aleja el precio del nivel (precio / nivel − 1): +12,8 \
 frente al mínimo es que el precio está un 12,8 % por encima de él, no que el mínimo esté un 12,8 % por debajo (lo \
 está un 11,4 %).
-- imbalances y liquidity_pools: huecos sin rellenar y máximos y mínimos que el precio no ha vuelto a superar.
+- imbalances y liquidity_pools: huecos sin rellenar y máximos y mínimos que el precio no ha vuelto a superar. Su \
+pct_to_level es al revés que pct_from_price: cuánto tiene que moverse el precio para llegar al nivel (nivel / precio − \
+1: +11,7 es un nivel un 11,7 % por encima).
 - valuation_levels (diarios, del último cierre): los niveles de valoración de ciclo que han marcado las grandes zonas \
 de suelo (coste de los compradores recientes y su banda de −2σ, precio realizado, banda de −1σ del MVRV, coste de los \
 tenedores de largo plazo, media de 200 semanas y suelo de la power law), con su precio, pct_from_price y su historia. \
@@ -2067,6 +2092,8 @@ def trend_view(data: dict, previous: dict | None = None, trigger: dict | None = 
     """Los datos que ve el análisis semanal: solo los de semanas y meses, y la revisión anterior con el estado de su
     escenario más probable (para mantenerlo o cambiarlo, y no cambiar sin motivo)."""
     view = {k: v for k, v in data.items() if k in TREND_KEYS}
+    # Sin el plazo del análisis de corto plazo (lo añade el diario antes de una revisión anticipada): no es el de la tendencia
+    view["context"] = {k: v for k, v in data.get("context", {}).items() if k not in ("next_analysis_utc", "horizon_hours")}
     if previous:
         view["previous_review"] = {k: previous.get(k) for k in ("generated_at", "price", "direction", "confidence", "alternative")}
         if previous.get("outlook"):
