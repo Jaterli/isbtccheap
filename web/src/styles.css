@@ -1173,6 +1173,8 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-hist-table { margin-top: 12px; }
 .an-hist-table td { vertical-align: top; }
 .an-hist-move { white-space: nowrap; }
+/* Escenario semanal mantenido en revisiones posteriores (↻) o sustituido antes de resolverse (⇄) */
+.an-hist-flag { color: var(--muted); font-size: 0.85em; white-space: nowrap; cursor: help; }
 .an-res { display: inline-block; min-width: 1.3em; padding: 0 3px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; text-align: center; white-space: nowrap; border: 1px solid currentColor; }
 .an-dir { font-size: 0.8em; }
 .an-dir.up { color: var(--band-1); }

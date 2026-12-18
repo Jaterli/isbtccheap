@@ -381,7 +381,7 @@ export const es = {
       info1:
         "Cada análisis publicado, con el resultado de sus escenarios medido con las velas de 1 h de Binance. Acierta si el precio toca el objetivo antes que la invalidación; falla si toca antes la invalidación; dudoso si toca los dos en la misma vela de 1 h; sin resolver si no toca ninguno en su plazo (desde el 13/12/2026, hasta el próximo análisis, 48 o 72 h; antes, las próximas horas, en sus horas, y 1-2 días, en 48 h). Un lateral acierta si no toca la invalidación.",
       info2:
-        "Semanal: el escenario de 2-4 semanas acierta si el precio toca el objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del otro lado. El alternativo solo se mira por si toca su objetivo.",
+        "Semanal: el escenario de 2-4 semanas acierta si el precio toca el objetivo en 28 días antes de un cierre diario más allá del nivel de revisión del otro lado. Cada lunes la revisión lo mantiene (sigue con su plazo y cuenta una sola vez) o lo cambia por uno nuevo; el sustituido se sigue evaluando sus 28 días. El alternativo solo se mira por si toca su objetivo.",
       info3:
         "El azar es el acierto que tendría un precio moviéndose al azar con esas distancias: un objetivo cerca y una invalidación lejos aciertan a menudo sin saber nada. El análisis solo aporta si supera al azar. Se muestran todos, también los fallos.",
       kindAria: "Análisis de corto plazo o semanal",
@@ -408,13 +408,15 @@ export const es = {
       windowDays: (d: number) => `plazo ${d} días`,
       windowShort: (h: number) => `${h} h`,
       windowDaysShort: (d: number) => `${d} d`,
-      legend: "▲ alcista · ▼ bajista · ◆ lateral · ✓ acierta (el alternativo, toca su objetivo) · ✗ falla · ≈ dudoso · – sin resolver · ⧗ pendiente · ⚡ análisis adelantado · 📄 ver su texto",
+      legend: "▲ alcista · ▼ bajista · ◆ lateral · ✓ acierta (el alternativo, toca su objetivo) · ✗ falla · ≈ dudoso · – sin resolver · ⧗ pendiente · ⚡ análisis adelantado · ↻ escenario mantenido en revisiones posteriores · ⇄ sustituido antes de resolverse · 📄 ver su texto",
       earlyWeekly: {
         close_above: "Revisión anticipada: un cierre diario por encima de su nivel de revisión superior",
         close_below: "Revisión anticipada: un cierre diario por debajo de su nivel de revisión inferior",
         target_reached: "Revisión anticipada: el precio alcanzó el objetivo de su escenario",
       },
       rangeMove: (lo: string, hi: string) => `Lateral entre ${lo} y ${hi}`,
+      kept: (n: number, dates: string) => `Mantenido en ${n === 1 ? "1 revisión posterior" : `${n} revisiones posteriores`} (${dates})`,
+      replaced: (d: string) => `Sustituido el ${d} por otro escenario antes de resolverse; se sigue evaluando sus 28 días`,
       showText: "Ver texto",
       hideText: "Ocultar texto",
       more: (n: number) => `Ver ${n} más`,
@@ -426,6 +428,7 @@ export const es = {
     trendAhead: "2-4 sem",
     trendAheadWeek: "Hasta la revisión",
     trendMostLikely: "Próximas 2-4 semanas",
+    trendEnds: (ends: string, keptSince: string | null) => (keptSince ? `se mantiene desde el ${keptSince} · vence el ${ends}` : `vence el ${ends}`),
     trendAlternative: "Alternativa (2-4 semanas)",
     trendLegend: "– – niveles de revisión (cierre diario)",
     trendChartAria: "Velas semanales de Bitcoin con los niveles que harían revisar la tendencia de fondo y el máximo histórico",

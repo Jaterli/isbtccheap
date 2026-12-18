@@ -310,6 +310,17 @@ export function AnalysisApp() {
               <li className={`an-scenario primary ${trend.outlook.direction}`}>
                 <strong>{tx.trendMostLikely}</strong>
                 <span>{tx.move(trend.outlook.direction, usd(trend.outlook.target))}</span>
+                {/* Hasta cuándo vale y, si la revisión lo mantuvo, desde cuándo */}
+                {trend.outlook.ends && (
+                  <span className="muted small">
+                    {tx.trendEnds(
+                      new Date(trend.outlook.ends).toLocaleDateString(locale, { day: "2-digit", month: "2-digit" }),
+                      trend.outlook_kept && trend.outlook.since
+                        ? new Date(trend.outlook.since).toLocaleDateString(locale, { day: "2-digit", month: "2-digit" })
+                        : null,
+                    )}
+                  </span>
+                )}
               </li>
               <li className={`an-scenario ${trend.alternative.direction}`}>
                 <strong>{tx.trendAlternative}</strong>

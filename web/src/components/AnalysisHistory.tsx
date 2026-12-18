@@ -52,6 +52,10 @@ interface WeeklyItem {
   text?: Partial<Record<"es" | "en", { summary?: string }>>;
   /** weekly: la revisión de los lunes; close_above, close_below, target_reached: adelantada; missing: no había */
   review?: string | null;
+  /** Desde el 18 dic 2026: las revisiones posteriores que mantuvieron el escenario y cuándo lo sustituyó otro antes de
+   * resolverse (se sigue evaluando sus 28 días) */
+  kept?: string[];
+  replaced?: string;
 }
 
 interface History {
@@ -321,6 +325,16 @@ export function AnalysisHistory() {
                       <td className="num">{usd(it.price)}</td>
                       <td className="num">
                         <MoveCell m={it.outlook} window={tx.windowDays(it.outlook.days)} short={tx.windowDaysShort(it.outlook.days)} />
+                        {it.kept && it.kept.length > 0 && (
+                          <span className="an-hist-flag" title={tx.kept(it.kept.length, it.kept.map((d) => when(d)).join(", "))}>
+                            {" "}↻{it.kept.length > 1 ? it.kept.length : ""}
+                          </span>
+                        )}
+                        {it.replaced && (
+                          <span className="an-hist-flag" title={tx.replaced(when(it.replaced))}>
+                            {" "}⇄
+                          </span>
+                        )}
                       </td>
                       <td className="num">{`${usd(it.review_below)} – ${usd(it.review_above)}`}</td>
                       <td className="num">

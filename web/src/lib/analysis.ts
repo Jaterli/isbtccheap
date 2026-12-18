@@ -103,7 +103,10 @@ export interface Trend {
   review_above: { price: number };
   review_below: { price: number };
   /** Lo más probable en 2-4 semanas y la alternativa (ausentes en las primeras revisiones) */
-  outlook?: { direction: Direction; target: number };
+  /** since / ends: desde el 18 dic 2026, cuándo se propuso el escenario y cuándo vence (28 días); cada revisión lo
+   * mantiene (outlook_kept, con su inicio y su plazo) o lo cambia por uno nuevo */
+  outlook?: { direction: Direction; target: number; since?: string; ends?: string };
+  outlook_kept?: boolean;
   alternative?: { direction: Direction; target: number };
   es: TrendText;
   en: TrendText;

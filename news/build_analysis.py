@@ -1837,6 +1837,11 @@ TREND_KEYS = ("context", "candles_1w", "candles_1d", "indicators_1w", "indicator
 # que no sirvan
 REVIEW_MIN_ATR = 1.0
 REVIEW_MAX = 0.35
+# Plazo del escenario más probable de la tendencia (2-4 semanas). Cada revisión semanal lo mantiene o lo cambia: si lo
+# mantiene, sigue con su fecha de inicio y su plazo; si lo cambia, empieza uno nuevo (el anterior se sigue evaluando sus
+# 28 días en el histórico, build_history.py). Así cada escenario cuenta una sola vez (antes, cada lunes uno nuevo a 28
+# días: hasta 4 a la vez sobre el mismo movimiento)
+TREND_DAYS = 28
 
 TREND_PROMPT = """Eres un analista de mercado de Bitcoin. Recibes en JSON datos de mercado en bruto de BTC/USDT y haces \
 tu propio análisis de la tendencia de fondo de BTC: semanas y meses, no horas ni días. Se publica una vez por semana \
@@ -1860,7 +1865,15 @@ niveles de revisión y su precio exacto) y queda entre los dos niveles de revisi
 de esta tendencia, sino de su revisión. El más probable puede ir contra la tendencia (un rebote dentro de una bajista, \
 por ejemplo) si los datos lo apoyan. Ajusta los objetivos a la volatilidad semanal (ATR de 1w): en 2-4 semanas el \
 precio suele moverse del orden de 1-3 ATR semanales.
-4. notes, en español: trend, la tendencia de fondo y en qué punto está el precio dentro de ella, en 3 o 4 frases con \
+4. Mantener o cambiar el escenario más probable (keep_outlook). Cada escenario tiene un plazo de 28 días desde que se \
+propuso y se evalúa una sola vez. Si previous_review.outlook_status.status es active (no ha llegado a su objetivo, no \
+ha fallado y le quedan días_left), decide: true para mantenerlo, con la misma dirección y el mismo objetivo (en outlook \
+repites los suyos y sigue con su plazo), si los datos lo siguen apoyando; false para cambiarlo por uno nuevo, con sus \
+28 días, solo si los datos han cambiado de forma clara. Mantener un escenario no es repetirlo: cambiar solo un poco su \
+objetivo también es cambiarlo. Con cualquier otro estado (reached, failed, expired) o sin revisión anterior, \
+keep_outlook es false y propones uno nuevo. Elige los niveles de revisión de modo que el objetivo de outlook quede \
+entre ellos.
+5. notes, en español: trend, la tendencia de fondo y en qué punto está el precio dentro de ella, en 3 o 4 frases con \
 sus precios y fechas exactos de los datos; drivers, de 2 a 4 claves de por qué la lees así, una frase cada una con sus \
 cifras. Lenguaje llano, sin abreviaturas ni nombres de campos del JSON (HH, LL, current_extreme…): el redactor tiende \
 a copiar tus palabras. Cita los extremos con la fecha y el tipo de dato tal como vienen (un mínimo de mecha no es un \
@@ -1874,6 +1887,7 @@ Solo un objeto JSON, sin texto antes ni después:
   "review_above": {"price": número, "basis": base},
   "review_below": {"price": número, "basis": base},
   "outlook": {"direction": "alcista" | "bajista" | "lateral", "target": número, "target_basis": base},
+  "keep_outlook": true | false,
   "alternative": {"direction": "alcista" | "bajista" | "lateral", "target": número, "target_basis": base},
   "notes": {"trend": texto, "drivers": [texto, ...]}
 }
@@ -1915,8 +1929,11 @@ en los casos parecidos desde 2011 (a 90 y 180 días desde el primer cierre por e
 antes). Un pánico así ha marcado a menudo zona de suelo de medio plazo, no el día (marzo de 2020: BTC cayó un 44 % más \
 antes de girar), sobre todo como pico y sin subidas descontadas; el pánico sostenido con la Fed subiendo tipos (marzo de \
 2022) fue seguido de más caídas. Son pocos casos: pésalos como contexto, no como certeza.
-- previous_review: la revisión anterior (su fecha y precio, dirección, confianza, escenarios y niveles de revisión). \
-La tendencia tiene que aguantar la semana: mantén su dirección y su escenario más probable salvo que los datos hayan \
+- previous_review: la revisión anterior (su fecha y precio, dirección, confianza, escenarios y niveles de revisión) y \
+outlook_status, el estado de su escenario más probable calculado con las velas diarias: since (cuándo se propuso), \
+ends (cuándo vence), days_left y status (active: sigue abierto; reached: el precio tocó su objetivo; failed: un cierre \
+diario superó el nivel de revisión contrario que tenía al proponerse; expired: pasaron sus 28 días). La tendencia tiene \
+que aguantar la semana: mantén su dirección y, si sigue activo, su escenario más probable salvo que los datos hayan \
 cambiado de forma clara desde entonces (un nivel roto por un cierre, un cambio de estructura, un dato on-chain o macro \
 que gira…). Si cambias la dirección o el escenario más probable, la primera de tus drivers dice qué ha cambiado y por \
 qué; si no hay revisión anterior, analiza sin ella. Si trae early_review_because, se revisa antes de tiempo por eso: \
@@ -1975,7 +1992,8 @@ on-chain, liquidez y tipos…), en 3 o 4 frases (90 palabras como máximo). Solo
 (como mucho tres o cuatro): el resto de datos va en las claves.
 - outlook: lo más probable en las próximas 2-4 semanas (outlook, con su objetivo), en pocas palabras la alternativa, y \
 qué supondría un cierre diario más allá de cada nivel de revisión, diciendo qué nivel es cada uno; en 2 o 3 frases (70 \
-palabras como máximo).
+palabras como máximo). Si outlook_kept es true, es el mismo escenario de la revisión anterior: dilo ("se mantiene el \
+escenario de…") con la fecha en que vence (outlook.ends), sin presentarlo como nuevo.
 - points: de 2 a 4 claves (35 palabras como máximo cada una) de por qué el analista lo lee así, a partir de sus notes, \
 cada una con sus cifras. No repiten lo que ya dicen summary y outlook (ni los escenarios ni los niveles de revisión): \
 aportan el porqué con otros datos. Son de semanas y meses: estructura semanal, ciclo, on-chain, liquidez y tipos, flujos \
@@ -1989,11 +2007,13 @@ SCENARIO = {"type": "object", "properties": {"direction": DIRECTION, "target": {
 TREND_SCHEMA = {
     "type": "object",
     "properties": {"price": {"type": "number"}, "direction": DIRECTION, "confidence": {"type": "integer"},
-                   "review_above": REVIEW, "review_below": REVIEW, "outlook": SCENARIO, "alternative": SCENARIO,
+                   "review_above": REVIEW, "review_below": REVIEW, "outlook": SCENARIO, "keep_outlook": {"type": "boolean"},
+                   "alternative": SCENARIO,
                    "notes": {"type": "object", "properties": {"trend": {"type": "string"},
                                                               "drivers": {"type": "array", "items": {"type": "string"}}},
                              "required": ["trend", "drivers"], "additionalProperties": False}},
-    "required": ["price", "direction", "confidence", "review_above", "review_below", "outlook", "alternative", "notes"],
+    "required": ["price", "direction", "confidence", "review_above", "review_below", "outlook", "keep_outlook", "alternative",
+                 "notes"],
     "additionalProperties": False,
 }
 TREND_TEXT = {"type": "object", "properties": {"summary": {"type": "string"}, "outlook": {"type": "string"},
@@ -2003,13 +2023,57 @@ TREND_TEXT_SCHEMA = {"type": "object", "properties": {"es": TREND_TEXT, "en": TR
                      "additionalProperties": False}
 
 
-def trend_view(data: dict, previous: dict | None = None, trigger: dict | None = None) -> dict:
-    """Los datos que ve el análisis semanal: solo los de semanas y meses, y la revisión anterior (para no cambiar de
-    escenario sin motivo)."""
+def scenario_start(trend: dict) -> dict:
+    """Cuándo empezó el escenario más probable de una tendencia y con qué precio y niveles de revisión (los que lo
+    juzgan). En las revisiones anteriores al 18 dic 2026 (sin since), los de esa misma revisión."""
+    o = trend.get("outlook") or {}
+    since = o.get("since") or trend["generated_at"]
+    ends = o.get("ends") or (datetime.fromisoformat(since) + timedelta(days=TREND_DAYS)).isoformat(timespec="seconds")
+    return {"since": since, "ends": ends, "start_price": o.get("start_price", trend["price"]),
+            "start_above": o.get("start_above", trend["review_above"]["price"]),
+            "start_below": o.get("start_below", trend["review_below"]["price"])}
+
+
+def outlook_status(trend: dict | None, raw_1d: list[list]) -> dict | None:
+    """El estado del escenario más probable de la tendencia publicada, con las velas diarias cerradas desde que empezó:
+    reached (tocó su objetivo, con mecha), failed (un cierre diario más allá del nivel de revisión contrario que tenía al
+    empezar; un lateral, fuera de cualquiera de los dos), expired (pasaron sus TREND_DAYS días) o active. Como lo juzga
+    build_history.py, pero con velas diarias. None sin tendencia o sin escenario."""
+    if not trend or not trend.get("outlook"):
+        return None
+    o, st = trend["outlook"], scenario_start(trend)
+    since = datetime.fromisoformat(st["since"]).timestamp() * 1000
+    ends = datetime.fromisoformat(st["ends"])
+    now = datetime.now(timezone.utc)
+    out = {"since": st["since"][:10], "ends": st["ends"][:10], "days_left": max(0, (ends - now).days)}
+    above, below, target, d = st["start_above"], st["start_below"], o["target"], o["direction"]
+    for r in raw_1d:
+        close_time = r[6]
+        if close_time <= since or close_time > now.timestamp() * 1000 or close_time > ends.timestamp() * 1000:
+            continue
+        high, low, close = float(r[2]), float(r[3]), float(r[4])
+        if d == "lateral":
+            if not below <= close <= above:
+                return {**out, "status": "failed", "date": _day(r)}
+            continue
+        if high >= target if d == "alcista" else low <= target:
+            return {**out, "status": "reached", "date": _day(r)}
+        if close <= below if d == "alcista" else close >= above:
+            return {**out, "status": "failed", "date": _day(r)}
+    return {**out, "status": "expired" if now >= ends else "active"}
+
+
+def trend_view(data: dict, previous: dict | None = None, trigger: dict | None = None, status: dict | None = None) -> dict:
+    """Los datos que ve el análisis semanal: solo los de semanas y meses, y la revisión anterior con el estado de su
+    escenario más probable (para mantenerlo o cambiarlo, y no cambiar sin motivo)."""
     view = {k: v for k, v in data.items() if k in TREND_KEYS}
     if previous:
-        view["previous_review"] = {k: previous.get(k) for k in ("generated_at", "price", "direction", "confidence", "outlook",
-                                                                "alternative")}
+        view["previous_review"] = {k: previous.get(k) for k in ("generated_at", "price", "direction", "confidence", "alternative")}
+        if previous.get("outlook"):
+            view["previous_review"]["outlook"] = {k: previous["outlook"][k] for k in ("direction", "target", "target_basis")
+                                                  if k in previous["outlook"]}
+        if status:
+            view["previous_review"]["outlook_status"] = status
         view["previous_review"].update(review_above=previous["review_above"]["price"], review_below=previous["review_below"]["price"])
         # Por qué se revisa antes del lunes (un cierre más allá de un nivel o el objetivo alcanzado)
         if trigger and trigger.get("reason") != "missing":
@@ -2019,8 +2083,11 @@ def trend_view(data: dict, previous: dict | None = None, trigger: dict | None = 
     return view
 
 
-def validate_trend(a: dict, price: float, data: dict) -> dict:
-    """Niveles de revisión a cada lado del precio y a una distancia razonable; la base de cada uno solo se registra."""
+def validate_trend(a: dict, price: float, data: dict, previous: dict | None = None, status: dict | None = None) -> dict:
+    """Niveles de revisión a cada lado del precio y a una distancia razonable; la base de cada uno solo se registra. El
+    escenario más probable, mantenido (con su inicio y su plazo) o nuevo (TREND_DAYS días desde ahora): solo se puede
+    mantener si sigue activo, y uno nuevo con la misma dirección y el mismo objetivo que el activo cuenta como mantenido
+    (para que no empiece otros 28 días)."""
     said = float(a.get("price") or 0)
     if not said or abs(said / price - 1) > 0.03:
         raise ValueError(f"el modelo da un precio de {said} y en Binance está a {price:.0f}")
@@ -2050,11 +2117,33 @@ def validate_trend(a: dict, price: float, data: dict) -> dict:
             raise ValueError(f"{name}: objetivo {target:.0f} fuera de los niveles de revisión ({below:.0f}-{above:.0f})")
         return {"direction": d, "target": round(target), "target_basis": check_basis(target, sc["target_basis"], levels, tol)}
 
-    outlook, alternative = scenario(a["outlook"], "outlook"), scenario(a["alternative"], "alternative")
+    active = bool(status and status.get("status") == "active" and previous and previous.get("outlook"))
+    prev = previous["outlook"] if active else None
+    same = prev is not None and a["outlook"].get("direction") == prev["direction"] and \
+        abs(float(a["outlook"].get("target") or 0) - prev["target"]) <= 0.25 * atr
+    keep = bool(a.get("keep_outlook")) or same
+    if keep and not active:
+        raise ValueError(f"keep_outlook con un escenario que no sigue activo ({(status or {}).get('status')})")
+    if keep:
+        # El mismo: su dirección, su objetivo y su base, que tiene que quedar entre los niveles nuevos y por alcanzar
+        d, target = prev["direction"], prev["target"]
+        if not below - tol <= target <= above + tol:
+            raise ValueError(f"outlook mantenido: objetivo {target:.0f} fuera de los niveles de revisión ({below:.0f}-{above:.0f})")
+        if (d == "alcista" and target <= price) or (d == "bajista" and target >= price):
+            raise ValueError(f"outlook mantenido: objetivo {target:.0f} ya superado (precio {price:.0f})")
+        outlook = {k: prev[k] for k in ("direction", "target", "target_basis") if k in prev}
+        outlook.update(scenario_start(previous))
+    else:
+        outlook = scenario(a["outlook"], "outlook")
+        now = datetime.now(timezone.utc)
+        outlook.update(since=now.isoformat(timespec="seconds"),
+                       ends=(now + timedelta(days=TREND_DAYS)).isoformat(timespec="seconds"),
+                       start_price=round(price), start_above=round(above), start_below=round(below))
+    alternative = scenario(a["alternative"], "alternative")
     if outlook["direction"] == alternative["direction"]:
         raise ValueError("el escenario alternativo va en la misma dirección que el más probable")
     return {"direction": a["direction"], "confidence": a["confidence"], "review_above": review(a["review_above"]),
-            "review_below": review(a["review_below"]), "outlook": outlook, "alternative": alternative,
+            "review_below": review(a["review_below"]), "outlook": outlook, "outlook_kept": keep, "alternative": alternative,
             "notes": {"trend": str(notes["trend"]).strip(), "drivers": [str(x).strip() for x in notes.get("drivers", []) if str(x).strip()]}}
 
 
@@ -2122,12 +2211,14 @@ def build_trend(data: dict, trigger: dict | None = None) -> dict | None:
     """Analiza y publica la tendencia de fondo (trend.json). Devuelve la publicada o None si ningún modelo sirvió (se
     mantiene la anterior)."""
     previous = load_trend()
-    user = json.dumps(trend_view(data, previous, trigger), separators=(",", ":"))
+    # El estado de su escenario más probable, con las velas diarias desde que empezó (hasta 28 días y algo de margen)
+    status = outlook_status(previous, get(f"{SPOT}/klines?symbol=BTCUSDT&interval=1d&limit={TREND_DAYS + 7}"))
+    user = json.dumps(trend_view(data, previous, trigger, status), separators=(",", ":"))
     prices: list[float] = []
 
     def check(raw: dict) -> dict:
         prices.append(float(get(PRICE_URL)["price"]))
-        return validate_trend(raw, prices[-1], data)
+        return validate_trend(raw, prices[-1], data, previous, status)
 
     try:
         result, spec = llm.complete(TREND_PROMPT, user, TREND_SCHEMA, "tendencia", MODELS, check, max_tokens=32000)
@@ -2135,8 +2226,11 @@ def build_trend(data: dict, trigger: dict | None = None) -> dict | None:
         log.error("ningún modelo dio una tendencia válida: se mantiene la anterior")
         return None
     price, model = prices[-1], model_name(spec)
-    facts = {k: v for k, v in trend_view(data, previous, trigger).items() if not k.startswith("candles_")}
-    text_user = json.dumps({"analysis": {"price": round(price), **{k: v for k, v in result.items() if k != "notes"}},
+    facts = {k: v for k, v in trend_view(data, previous, trigger, status).items() if not k.startswith("candles_")}
+    # Para el redactor, el escenario sin los datos de su inicio (solo su vencimiento)
+    shown = {**{k: v for k, v in result.items() if k != "notes"},
+             "outlook": {k: v for k, v in result["outlook"].items() if k not in ("start_price", "start_above", "start_below")}}
+    text_user = json.dumps({"analysis": {"price": round(price), **shown},
                             "notes": result["notes"], "data": facts}, separators=(",", ":"), ensure_ascii=False)
     try:
         texts, spec = llm.complete(TREND_TEXT_PROMPT, text_user, TREND_TEXT_SCHEMA, "tendencia-textos", TEXT_MODELS,
@@ -2155,13 +2249,15 @@ def build_trend(data: dict, trigger: dict | None = None) -> dict | None:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     with open(STATE_DIR / TREND_LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps({**{k: out[k] for k in ("generated_at", "model", "price", "review", "direction", "confidence",
-                                                   "review_above", "review_below", "outlook", "alternative")}, "notes": result["notes"],
+                                                   "review_above", "review_below", "outlook", "outlook_kept", "alternative")},
+                            "notes": result["notes"],
                             # El resumen publicado, para el histórico de la web (build_history.py)
                             "text": {lang: {"summary": out[lang]["summary"]} for lang in ("es", "en") if out.get(lang, {}).get("summary")}})
                 + "\n")
-    log.info("trend.json: %s (confianza %s), revisar con un cierre por encima de %s o por debajo de %s (%s; textos, %s)",
-             out["direction"], out["confidence"], out["review_above"]["price"], out["review_below"]["price"], model,
-             out["text_model"])
+    log.info("trend.json: %s (confianza %s), revisar con un cierre por encima de %s o por debajo de %s (%s; textos, %s); "
+             "escenario %s hacia %s, %s (desde %s, vence %s)", out["direction"], out["confidence"], out["review_above"]["price"],
+             out["review_below"]["price"], model, out["text_model"], out["outlook"]["direction"], out["outlook"]["target"],
+             "mantenido" if out["outlook_kept"] else "nuevo", out["outlook"]["since"][:10], out["outlook"]["ends"][:10])
     return out
 
 
@@ -2224,7 +2320,8 @@ def background_trend(trend: dict) -> dict:
             **({"points": trend["es"]["points"]} if trend["es"].get("points") else {}),
             "review_below": trend["review_below"]["price"],
             # Lo más probable en 2-4 semanas (ausente en las primeras revisiones) y su texto, con las condiciones que pone
-            **({"outlook_2_4_weeks": {k: trend["outlook"][k] for k in ("direction", "target")}} if trend.get("outlook") else {}),
+            **({"outlook_2_4_weeks": {k: trend["outlook"][k] for k in ("direction", "target", "ends") if k in trend["outlook"]}}
+               if trend.get("outlook") else {}),
             **({"outlook_text": trend["es"]["outlook"]} if trend["es"].get("outlook") else {})}
 
 

@@ -8,9 +8,12 @@ juzga cada escenario con las velas de 1 h de Binance, con las mismas reglas que 
   objetivo antes que la invalidación, falla si toca antes la invalidación, dudoso si toca los dos en la misma vela de
   1 h, sin resolver si no toca ninguno en el plazo (un lateral sin tocar la invalidación acierta) y pendiente si el plazo
   no ha terminado. El alternativo, solo si toca su objetivo en el plazo de las próximas horas.
-- Semanal, escenario de las próximas 2-4 semanas (en WEEK_DAYS días): acierta si el precio toca el objetivo antes de un
-  cierre diario más allá del nivel de revisión del otro lado (el que invalidaría la lectura); falla si llega antes ese
-  cierre. Un lateral acierta si ningún cierre diario sale de los dos niveles de revisión en el plazo.
+- Semanal, escenario de las próximas 2-4 semanas (en WEEK_DAYS días desde que se propuso): acierta si el precio toca el
+  objetivo antes de un cierre diario más allá del nivel de revisión del otro lado (el que tenía al proponerse); falla si
+  llega antes ese cierre. Un lateral acierta si ningún cierre diario sale de los dos niveles de revisión en el plazo. Cada
+  escenario cuenta una vez: las revisiones que lo mantienen (desde el 18 dic 2026, outlook.since; antes, la misma
+  dirección y el mismo objetivo dentro de su plazo) se agrupan con él. Uno sustituido por otro antes de resolverse se
+  sigue evaluando sus WEEK_DAYS días (replaced: cuándo se sustituyó).
 
 Junto a cada uno, su azar: el acierto que tendría un precio que se moviera al azar con esas distancias al objetivo y a la
 invalidación (en un lateral con rango, el empírico de eval_analysis.range_chance). El resumen solo cuenta los resueltos
@@ -96,6 +99,27 @@ def judge_week(bars, start: int, price: float, direction: str, target: float, ab
     return ("acierta" if direction == "lateral" else "sin resolver"), None
 
 
+def scenarios(rows: list[dict]) -> list[list[dict]]:
+    """Las revisiones semanales agrupadas por escenario más probable: las que lo mantienen van con la que lo propuso.
+    Con outlook.since (desde el 18 dic 2026), por esa fecha; antes, la misma dirección y el mismo objetivo que el
+    escenario anterior, dentro de su plazo."""
+    groups: list[list[dict]] = []
+    for r in rows:
+        o, prev = r["outlook"], groups[-1] if groups else None
+        if prev:
+            p0 = prev[0]["outlook"]
+            if o.get("since"):
+                same = o["since"] == (p0.get("since") or prev[0]["generated_at"])
+            else:
+                same = (o["direction"] == p0["direction"] and o["target"] == p0["target"]
+                        and when(r) < when(prev[0]) + WEEK_DAYS * DAY)
+            if same:
+                prev.append(r)
+                continue
+        groups.append([r])
+    return groups
+
+
 def week_chance(price: float, direction: str, target: float, above: float, below: float) -> float | None:
     if direction == "lateral":
         return None
@@ -156,11 +180,17 @@ def main() -> None:
         d_items.append(item)
 
     w_items = []
-    for r in weekly:
+    groups = scenarios(weekly)
+    for k, g in enumerate(groups):
+        # El escenario, con el precio, los niveles y el alternativo de la revisión que lo propuso
+        r = g[0]
         o, alt = r["outlook"], r["alternative"]
         above, below, t, p = r["review_above"]["price"], r["review_below"]["price"], when(r), r["price"]
         res, at = judge_week(bars, t, p, o["direction"], o["target"], above, below)
         base = week_chance(p, o["direction"], o["target"], above, below)
+        # Sustituido: el siguiente escenario empezó dentro de su plazo y antes de que se resolviera
+        nxt = when(groups[k + 1][0]) if k + 1 < len(groups) else None
+        replaced = nxt if nxt is not None and nxt < t + WEEK_DAYS * DAY and (at is None or nxt < at) else None
         # El alternativo, solo si toca su objetivo en el plazo (sin invalidación)
         alt_res = None if alt["direction"] == "lateral" else judge_week(bars, t, p, alt["direction"], alt["target"],
                                                                         float("inf"), float("-inf"))[0]
@@ -169,6 +199,11 @@ def main() -> None:
                 "outlook": {"direction": o["direction"], "target": o["target"], "days": WEEK_DAYS, "result": res,
                             "at": iso(at), "chance": None if base is None else round(base, 3)},
                 "alternative": {"direction": alt["direction"], "target": alt["target"], "result": alt_res}}
+        # Revisiones que lo mantuvieron después (sin contar la que lo propuso) y cuándo se sustituyó
+        if len(g) > 1:
+            item["kept"] = [x["generated_at"] for x in g[1:]]
+        if replaced is not None:
+            item["replaced"] = iso(replaced)
         if tx := texts(r, ("summary",)):
             item["text"] = tx
         w_items.append(item)
@@ -181,8 +216,8 @@ def main() -> None:
            "weekly": {"summary": {"outlook": summarize(w_items, "outlook")}, "items": w_items[::-1]}}
     write_json(OUT_DIR / OUT_FILE, out)
     s = out["daily"]["summary"]["main"]
-    log.info("%s: %d análisis (principal: %d aciertos, %d fallos), %d semanales", OUT_FILE, len(d_items), s["hit"],
-             s["miss"], len(w_items))
+    log.info("%s: %d análisis (principal: %d aciertos, %d fallos), %d escenarios semanales (%d revisiones)", OUT_FILE,
+             len(d_items), s["hit"], s["miss"], len(w_items), len(weekly))
 
 
 if __name__ == "__main__":

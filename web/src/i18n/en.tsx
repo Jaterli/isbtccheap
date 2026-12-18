@@ -365,7 +365,7 @@ export const en: Messages = {
       info1:
         "Every published analysis, with the outcome of its scenarios measured on Binance 1h candles. A hit if price touches the target before the invalidation; a miss if it touches the invalidation first; doubtful if it touches both in the same 1h candle; unresolved if it touches neither within its window (since 12/13/2026, until the next analysis, 48 or 72h; before, next hours, in its hours, and 1-2 days, in 48h). A sideways call is a hit if it does not touch the invalidation.",
       info2:
-        "Weekly: the 2-4 week scenario is a hit if price touches the target within 28 days before a daily close beyond the review level on the other side. The alternative only counts whether it touches its target.",
+        "Weekly: the 2-4 week scenario is a hit if price touches the target within 28 days before a daily close beyond the review level on the other side. Each Monday the review keeps it (it runs on with its window and counts once) or replaces it with a new one; the replaced one is still judged over its 28 days. The alternative only counts whether it touches its target.",
       info3:
         "Chance is the hit rate a randomly moving price would get with those distances: a near target and a far invalidation hit often without knowing anything. The analysis only adds value if it beats chance. All of them are shown, misses included.",
       kindAria: "Short-term or weekly analysis",
@@ -392,13 +392,15 @@ export const en: Messages = {
       windowDays: (d: number) => `${d}-day window`,
       windowShort: (h: number) => `${h}h`,
       windowDaysShort: (d: number) => `${d}d`,
-      legend: "▲ bullish · ▼ bearish · ◆ sideways · ✓ hit (the alternative: touched its target) · ✗ miss · ≈ doubtful · – unresolved · ⧗ pending · ⚡ analysis brought forward (weekly: early review) · 📄 show its text",
+      legend: "▲ bullish · ▼ bearish · ◆ sideways · ✓ hit (the alternative: touched its target) · ✗ miss · ≈ doubtful · – unresolved · ⧗ pending · ⚡ analysis brought forward (weekly: early review) · ↻ scenario kept in later reviews · ⇄ replaced before it resolved · 📄 show its text",
       earlyWeekly: {
         close_above: "Early review: a daily close above its upper review level",
         close_below: "Early review: a daily close below its lower review level",
         target_reached: "Early review: price reached its scenario target",
       },
       rangeMove: (lo: string, hi: string) => `Sideways between ${lo} and ${hi}`,
+      kept: (n: number, dates: string) => `Kept in ${n === 1 ? "1 later review" : `${n} later reviews`} (${dates})`,
+      replaced: (d: string) => `Replaced on ${d} by another scenario before it resolved; still judged over its 28 days`,
       showText: "Show text",
       hideText: "Hide text",
       more: (n: number) => `Show ${n} more`,
@@ -410,6 +412,7 @@ export const en: Messages = {
     trendAhead: "2-4 wk",
     trendAheadWeek: "Until review",
     trendMostLikely: "Next 2-4 weeks",
+    trendEnds: (ends: string, keptSince: string | null) => (keptSince ? `kept since ${keptSince} · ends ${ends}` : `ends ${ends}`),
     trendAlternative: "Alternative (2-4 weeks)",
     trendLegend: "– – review levels (daily close)",
     trendChartAria: "Weekly Bitcoin candles with the levels that would trigger a review of the underlying trend and the all-time high",
