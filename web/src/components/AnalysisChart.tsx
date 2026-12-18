@@ -8,8 +8,8 @@ import { BtcIcon } from "./BtcIcon";
 const PAD_L = 4;
 const PAD_T = 10;
 const AXIS_H = 20;
-// Parte derecha del gráfico, sin velas, para las flechas: hasta el próximo análisis (en los anteriores al 13 dic 2026, el
-// primer tramo eran las próximas horas y el resto, 1-2 días)
+// Parte derecha del gráfico, sin velas, para las flechas, en los análisis anteriores al 13 dic 2026 (el primer tramo, las
+// próximas horas, y el resto, 1-2 días). En los demás mide las velas de 4 h hasta el próximo análisis
 const AHEAD = 0.3;
 const HOURS_PART = 0.45;
 
@@ -33,10 +33,13 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
   const plotH = H - PAD_T - AXIS_H;
   const days = a.outlook_days;
   const last = shown.at(-1)!;
+  // Velas de 4 h del escenario, hasta el próximo análisis: la zona de la derecha mide exactamente eso (0 en diario y en
+  // los análisis con valoración a 1-2 días, que usan AHEAD)
+  const hk = !daily && !days ? Math.max(1, Math.ceil(a.outlook.horizon_hours / 4)) : 0;
   // La de la vela del análisis, completa, va en su hueco, debajo de la congelada; las siguientes, a continuación (en 4 h,
-  // las que caben en la zona de los escenarios, que deja libre AHEAD, con el mismo paso que las demás)
+  // las que caben en la zona de los escenarios, con el mismo paso que las demás)
   const same = after?.find((c) => c.time === last.time);
-  const post = (after ?? []).filter((c) => c.time > last.time).slice(0, daily ? 60 : Math.max(0, Math.floor((n * AHEAD) / (1 - AHEAD)) - 1));
+  const post = (after ?? []).filter((c) => c.time > last.time).slice(0, daily ? 60 : hk || Math.max(0, Math.floor((n * AHEAD) / (1 - AHEAD)) - 1));
   const m = post.length;
   const all = m ? [...shown, ...post] : shown;
 
@@ -62,16 +65,16 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
 
   const { y } = chart;
   const plotW = width - PAD_L - axisPad(chart.ticks.map(shortUsd));
-  // En diario, las posteriores a continuación: las del análisis se estrechan para dejarles sitio
-  const candlesW = plotW * (daily ? n / (n + m) : 1 - AHEAD);
+  // En diario, las posteriores a continuación: las del análisis se estrechan para dejarles sitio. En 4 h, el hueco de las
+  // velas del escenario (hk), con el mismo paso
+  const candlesW = plotW * (daily ? n / (n + m) : hk ? n / (n + hk) : 1 - AHEAD);
   const step = candlesW / n;
   const x = (i: number) => PAD_L + (i + 0.5) * step;
   const xNow = x(n - 1);
   const xEnd = PAD_L + plotW - 8;
-  // Con valoración a 1-2 días (análisis anteriores al 13 dic 2026), el primer tramo es una parte fija. Sin ella, el
-  // escenario llega hasta el próximo análisis: el tramo mide lo que medirán sus velas de 4 h (horizon_hours / 4 velas,
-  // con el mismo paso), así la flecha, el rango y la invalidación acaban donde acabará la última vela del plazo
-  const xMid = days ? xNow + (xEnd - xNow) * HOURS_PART : Math.min(xEnd, xNow + (a.outlook.horizon_hours / 4) * step);
+  // Con valoración a 1-2 días (análisis anteriores al 13 dic 2026), el primer tramo es una parte fija. Sin ella, la
+  // flecha, el rango y la invalidación acaban en la última vela del escenario, al final de la zona de la derecha
+  const xMid = days ? xNow + (xEnd - xNow) * HOURS_PART : hk ? x(n - 1 + hk) : xEnd;
   const bodyW = Math.max(1, step * 0.62);
   // Liquidez pendiente de la temporalidad del gráfico, solo la que cae dentro de la escala (los imbalances no se dibujan)
   const pools = (a.liquidity?.pools[tf] ?? []).filter((p) => p.price >= chart.lo && p.price <= chart.hi);
