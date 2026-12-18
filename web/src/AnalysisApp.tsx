@@ -8,7 +8,7 @@ import { ScenariosCard } from "./components/ScenariosCard";
 import { AnalysisHistory } from "./components/AnalysisHistory";
 import { lang, locale, t } from "./i18n";
 import { SEO_ANALYSIS } from "./i18n/seo";
-import { ANALYSIS_URL, type Analysis, type ChartTf, TREND_URL, type Trend } from "./lib/analysis";
+import { ANALYSIS_URL, type Analysis, type ChartTf, TREND_URL, type Trend, type TrendTf } from "./lib/analysis";
 import { madridToLocal, nextMadridSlot, type LocalTime } from "./lib/localTime";
 import { fetchCandles } from "./lib/binance";
 import { usd } from "./lib/chart";
@@ -19,15 +19,19 @@ import { keepUnits } from "./lib/text";
 const H4 = 4 * 3_600_000;
 const DAY = 86_400_000;
 
+type FrozenTf = ChartTf | TrendTf;
+const TF_MS: Record<FrozenTf, number> = { "1h": 3_600_000, "4h": H4, "1d": DAY };
+
 /**
- * Velas de 4 h tal como estaban al hacerse el análisis: hasta esa hora, y la última (a medias entonces) rehecha con las
- * de 1 minuto desde su apertura, sin lo que pasó después. Así el gráfico no cambia hasta el siguiente análisis.
+ * Velas tal como estaban al hacerse el análisis (o la revisión de la tendencia): hasta esa hora, y la última (a medias
+ * entonces) rehecha desde su apertura con las de 1 minuto (la diaria, con las de 1 h), sin lo que pasó después. Así el
+ * gráfico no cambia hasta el siguiente.
  */
-async function candlesAt(at: number): Promise<Candle[]> {
-  const candles = await fetchCandles("4h", 120, at);
+async function candlesAt(tf: FrozenTf, at: number, limit = 120): Promise<Candle[]> {
+  const candles = await fetchCandles(tf, limit, at);
   const last = candles.at(-1);
-  if (!last || at >= last.time + H4) return candles;
-  const minutes = await fetchCandles("1m", 240, at);
+  if (!last || at >= last.time + TF_MS[tf]) return candles;
+  const minutes = tf === "1d" ? await fetchCandles("1h", 24, at) : await fetchCandles("1m", tf === "1h" ? 60 : 240, at);
   const inside = minutes.filter((m) => m.time >= last.time);
   if (!inside.length) return candles;
   const partial = {
@@ -40,52 +44,24 @@ async function candlesAt(at: number): Promise<Candle[]> {
   return [...candles.slice(0, -1), partial];
 }
 
-/** Velas diarias hasta el análisis (unos 6 meses): la del día, a medias entonces, rehecha con las de 4 h ya congeladas */
-async function dailyAt(at: number, h4: Candle[]): Promise<Candle[]> {
-  const candles = await fetchCandles("1d", 180, at);
-  const last = candles.at(-1);
-  const day = Math.floor(at / DAY) * DAY;
-  const inside = h4.filter((c) => c.time >= day);
-  if (!last || last.time !== day || !inside.length) return candles;
-  const partial = {
-    time: day,
-    open: last.open,
-    high: Math.max(...inside.map((c) => c.high)),
-    low: Math.min(...inside.map((c) => c.low)),
-    close: inside.at(-1)!.close,
-  };
-  return [...candles.slice(0, -1), partial];
+/** Las velas desde el análisis (o la revisión), hasta ahora: la de su momento, ya completa (o en curso), y las
+ * siguientes, hasta `limit`. Lo que ha hecho el precio desde entonces */
+async function candlesSince(frozen: Candle[], tf: FrozenTf, limit: number): Promise<Candle[]> {
+  const last = frozen.at(-1)?.time ?? Infinity;
+  return (await fetchCandles(tf, limit)).filter((c) => c.time >= last);
 }
 
-const WEEK = 7 * DAY;
-
-/** Las velas desde el análisis, hasta ahora: la de su momento, ya completa (o en curso), y las siguientes. Lo que ha hecho
- * el precio desde entonces. Hasta 60 velas de 4 h (10 días) y 30 diarias */
+/** Del análisis: hasta 100 velas de 1 h y 30 de 4 h (unos 4-5 días, más que el escenario más largo) */
 async function candlesAfter(frozen: Record<ChartTf, Candle[]>): Promise<Record<ChartTf, Candle[]>> {
-  const after = async (tf: ChartTf, limit: number) => {
-    const last = frozen[tf].at(-1)?.time ?? Infinity;
-    return (await fetchCandles(tf, limit)).filter((c) => c.time >= last);
-  };
-  const [h4, d1] = await Promise.all([after("4h", 60), after("1d", 30)]);
-  return { "4h": h4, "1d": d1 };
+  const [h1, h4] = await Promise.all([candlesSince(frozen["1h"], "1h", 100), candlesSince(frozen["4h"], "4h", 30)]);
+  return { "1h": h1, "4h": h4 };
 }
 
-/** Velas semanales hasta la revisión de la tendencia (unos 2 años): la de esa semana, a medias entonces, rehecha con las
- * de 1 h hasta ese momento */
-async function weeklyAt(at: number): Promise<Candle[]> {
-  const candles = await fetchCandles("1w", 104, at);
-  const last = candles.at(-1);
-  if (!last || at >= last.time + WEEK) return candles;
-  const inside = (await fetchCandles("1h", 200, at)).filter((c) => c.time >= last.time);
-  if (!inside.length) return candles;
-  const partial = {
-    time: last.time,
-    open: last.open,
-    high: Math.max(...inside.map((c) => c.high)),
-    low: Math.min(...inside.map((c) => c.low)),
-    close: inside.at(-1)!.close,
-  };
-  return [...candles.slice(0, -1), partial];
+/** De la tendencia de fondo: unos 6 meses en diario y 20 días en 4 h hasta la revisión, y lo que vino después (hasta
+ * 4 semanas en diario y la semana hasta la siguiente revisión en 4 h, con margen) */
+async function trendCandles(at: number) {
+  const [d1, h4] = await Promise.all([candlesAt("1d", at, 180), candlesAt("4h", at, 120)]);
+  return { frozen: { "1d": d1, "4h": h4 }, after: () => Promise.all([candlesSince(d1, "1d", 40), candlesSince(h4, "4h", 60)]) };
 }
 
 const signedPct = (v: number) =>
@@ -99,10 +75,10 @@ export function AnalysisApp() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   // La tendencia de fondo, aparte: se revisa cada lunes (sin ella, la del análisis, en los anteriores)
   const [trend, setTrend] = useState<Trend | null>(null);
-  const [weekly, setWeekly] = useState<Candle[] | null>(null);
-  // El precio de ahora, para marcarlo en la tendencia de fondo (sus velas semanales no se amplían: la siguiente semana ya
-  // es la de la próxima revisión)
-  const [priceNow, setPriceNow] = useState<number | null>(null);
+  // Sus velas, las de la revisión, y las de después (transparentes), en diario o en 4 h
+  const [trendFrozen, setTrendFrozen] = useState<Record<TrendTf, Candle[]> | null>(null);
+  const [trendAfter, setTrendAfter] = useState<Record<TrendTf, Candle[]> | null>(null);
+  const [trendTf, setTrendTf] = useState<TrendTf>("1d");
   const [missing, setMissing] = useState(false);
   const [candles, setCandles] = useState<Record<ChartTf, Candle[]> | null>(null);
   // Las de después del análisis, aparte: se dibujan transparentes (sin ellas, si no llegan, el gráfico queda como antes)
@@ -119,8 +95,8 @@ export function AnalysisApp() {
       .then((a: Analysis) => {
         setAnalysis(a);
         const at = Date.parse(a.generated_at);
-        candlesAt(at)
-          .then(async (h4) => ({ "4h": h4, "1d": await dailyAt(at, h4) }))
+        Promise.all([candlesAt("1h", at), candlesAt("4h", at)])
+          .then(([h1, h4]) => ({ "1h": h1, "4h": h4 }))
           .then((frozen) => {
             setCandles(frozen);
             candlesAfter(frozen).then(setAfter, () => {});
@@ -130,8 +106,10 @@ export function AnalysisApp() {
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((tr: Trend) => {
         setTrend(tr);
-        weeklyAt(Date.parse(tr.generated_at)).then(setWeekly, () => {});
-        fetchCandles("1m", 1).then((c) => setPriceNow(c.at(-1)?.close ?? null), () => {});
+        trendCandles(Date.parse(tr.generated_at)).then(({ frozen, after }) => {
+          setTrendFrozen(frozen);
+          after().then(([d1, h4]) => setTrendAfter({ "1d": d1, "4h": h4 }), () => {});
+        }, () => {});
       }, () => {});
   }, []);
 
@@ -183,7 +161,7 @@ export function AnalysisApp() {
         {analysis && candles ? (
           <>
             <div className="segmented small an-tf" role="radiogroup" aria-label={t.timeframeAria}>
-              {(["4h", "1d"] as const).map((v) => (
+              {(["1h", "4h"] as const).map((v) => (
                 <button key={v} role="radio" aria-checked={chartTf === v} className={chartTf === v ? "active" : ""} onClick={() => setChartTf(v)}>
                   {t.timeframes[v].short}
                 </button>
@@ -315,7 +293,18 @@ export function AnalysisApp() {
               localAt(8),
             )}
           </p>
-          {weekly && weekly.length > 1 && <TrendChart trend={trend} candles={weekly} now={priceNow ?? undefined} />}
+          {trendFrozen && trendFrozen[trendTf].length > 1 && (
+            <>
+              <div className="segmented small an-tf" role="radiogroup" aria-label={t.timeframeAria}>
+                {(["4h", "1d"] as const).map((v) => (
+                  <button key={v} role="radio" aria-checked={trendTf === v} className={trendTf === v ? "active" : ""} onClick={() => setTrendTf(v)}>
+                    {t.timeframes[v].short}
+                  </button>
+                ))}
+              </div>
+              <TrendChart trend={trend} candles={trendFrozen[trendTf]} after={trendAfter?.[trendTf]} tf={trendTf} />
+            </>
+          )}
           {trend.outlook && trend.alternative && (
             <ul className="an-scenarios">
               <li className={`an-scenario primary ${trend.outlook.direction}`}>

@@ -41,7 +41,9 @@ export interface Imbalance {
   high: number;
 }
 
-export type ChartTf = "4h" | "1d";
+export type ChartTf = "1h" | "4h";
+/** Temporalidades de la gráfica de la tendencia de fondo */
+export type TrendTf = "4h" | "1d";
 
 /** Nivel de Fibonacci del que sale un objetivo o una invalidación (se dibuja como línea, no como zona) */
 export interface FibLevel {

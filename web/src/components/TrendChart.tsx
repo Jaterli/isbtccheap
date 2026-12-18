@@ -1,6 +1,6 @@
 import { useMemo, useState, type PointerEvent } from "react";
 import { t } from "../i18n";
-import type { Direction, Trend } from "../lib/analysis";
+import type { Direction, Trend, TrendTf } from "../lib/analysis";
 import { axisPad, fmtTime, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
 import type { Candle } from "../types";
 import { BtcIcon } from "./BtcIcon";
@@ -8,51 +8,49 @@ import { BtcIcon } from "./BtcIcon";
 const PAD_L = 4;
 const PAD_T = 10;
 const AXIS_H = 20;
-// Dos referencias más cerca que esto (en proporción del precio) se solapan: se dibuja solo la más importante
-const MIN_GAP = 0.015;
-// Parte derecha, sin velas, para las flechas de las próximas 2-4 semanas
-const AHEAD = 0.18;
+// Parte derecha, sin velas, para las flechas y las velas posteriores a la revisión: en diario, 4 semanas (el plazo de los
+// escenarios); en 4 h, la semana hasta la siguiente revisión
+const AHEAD_CANDLES: Record<TrendTf, number> = { "1d": 28, "4h": 42 };
 
 /**
- * Velas semanales (unos 2 años; 1 en móvil) hasta la revisión de la tendencia de fondo, con sus dos niveles de revisión
- * (los cierres diarios que la harían revisar), como referencia el máximo histórico y el máximo y el mínimo de 12 meses y,
- * desde el último precio, una flecha continua hacia lo más probable en 2-4 semanas y otra discontinua hacia la alternativa.
- * `now`, el precio de ahora: una línea punteada en la zona de los escenarios, para ver dónde está frente a ellos (sin
- * velas posteriores: la semana siguiente a la revisión ya es la de la próxima).
+ * Velas diarias (unos 6 meses; 3 en móvil) o de 4 h (20 días; 10 en móvil) hasta la revisión de la tendencia de fondo,
+ * con sus dos niveles de revisión (los cierres diarios que la harían revisar) y, desde el último precio, una flecha
+ * continua hacia lo más probable en 2-4 semanas y otra discontinua hacia la alternativa. Las velas posteriores a la revisión (`after`), muy
+ * transparentes, muestran lo que ha hecho el precio desde entonces, como en el gráfico del análisis.
  */
-export function TrendChart({ trend, candles, now }: { trend: Trend; candles: Candle[]; now?: number }) {
+export function TrendChart({ trend, candles, after, tf }: { trend: Trend; candles: Candle[]; after?: Candle[]; tf: TrendTf }) {
   const { ref, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const tx = t.analysis;
 
-  const n = Math.min(candles.length, width < 520 ? 52 : 104);
+  const n = Math.min(candles.length, tf === "1d" ? (width < 520 ? 90 : 180) : width < 520 ? 60 : 120);
   const shown = candles.slice(-n);
   const H = width < 520 ? 260 : 340;
   const plotH = H - PAD_T - AXIS_H;
   const last = shown.at(-1)!;
+  const hk = AHEAD_CANDLES[tf];
+  // La de la vela de la revisión, completa, va en su hueco, debajo de la congelada; las siguientes, a continuación, las
+  // que caben en la zona de la derecha
+  const same = after?.find((c) => c.time === last.time);
+  const post = (after ?? []).filter((c) => c.time > last.time).slice(0, hk);
+  const m = post.length;
+  const all = m ? [...shown, ...post] : shown;
 
-  // Las líneas, de la más importante a la menos: los niveles de revisión y, si no se solapan con ellos, las referencias
-  const lines = useMemo(() => {
-    const out: { key: string; price: number; label: string; cls: string }[] = [
+  // Las líneas: los dos niveles de revisión (sin las referencias de máximo histórico y de 12 meses, que suelen quedar lejos)
+  const lines = useMemo(
+    () => [
       { key: "above", price: trend.review_above.price, label: tx.trendReviewAbove(usd(trend.review_above.price)), cls: "an-review above" },
       { key: "below", price: trend.review_below.price, label: tx.trendReviewBelow(usd(trend.review_below.price)), cls: "an-review below" },
-    ];
-    const refs = trend.references ?? {};
-    const extra = [
-      refs.all_time_high && { key: "ath", price: refs.all_time_high.price, label: tx.trendAth(usd(refs.all_time_high.price)), cls: "an-ref" },
-      refs.high_12m && { key: "h12", price: refs.high_12m.price, label: tx.trendHigh12m(usd(refs.high_12m.price)), cls: "an-ref" },
-      refs.low_12m && { key: "l12", price: refs.low_12m.price, label: tx.trendLow12m(usd(refs.low_12m.price)), cls: "an-ref" },
-    ];
-    for (const r of extra) if (r && out.every((o) => Math.abs(o.price / r.price - 1) >= MIN_GAP)) out.push(r);
-    return out;
-  }, [trend, tx]);
+    ],
+    [trend, tx],
+  );
 
   const chart = useMemo(() => {
     const vals = [
-      ...shown.flatMap((c) => [c.high, c.low]),
+      ...all.flatMap((c) => [c.high, c.low]),
+      ...(same ? [same.high, same.low] : []),
       ...lines.map((l) => l.price),
       ...[trend.outlook, trend.alternative].flatMap((s) => (s ? [s.target] : [])),
-      ...(now ? [now] : []),
     ];
     const pad = (Math.max(...vals) - Math.min(...vals)) * 0.06;
     const lo = Math.min(...vals) - pad;
@@ -60,19 +58,19 @@ export function TrendChart({ trend, candles, now }: { trend: Trend; candles: Can
     const y = (v: number) => PAD_T + plotH - ((v - lo) / (hi - lo)) * plotH;
     return { y, ticks: niceTicks(lo, hi, 5) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown[0]?.time, last.close, lines, plotH, trend, now]);
+  }, [shown[0]?.time, last.close, lines, plotH, trend, m, all.at(-1)?.close, same?.high, same?.low]);
 
   const { y } = chart;
   const plotW = width - PAD_L - axisPad(chart.ticks.map(shortUsd));
-  // Sin escenarios (primeras revisiones), las velas ocupan todo el ancho
   const ahead = trend.outlook && trend.alternative;
-  const candlesW = plotW * (ahead ? 1 - AHEAD : 1);
+  const candlesW = plotW * (n / (n + hk));
   const step = candlesW / n;
   const x = (i: number) => PAD_L + (i + 0.5) * step;
   const bodyW = Math.max(1, step * 0.62);
   const h = hover ?? n - 1;
+  const hc = all[h];
   const xNow = x(n - 1);
-  const xEnd = PAD_L + plotW - 8;
+  const xEnd = x(n - 1 + hk);
   const cls = (d: Direction) => (d === "alcista" ? "up" : d === "bajista" ? "down" : "flat");
   // Curva suave de un precio a otro, como en el gráfico del análisis
   const arrow = (to: number, d: Direction, primary: boolean) => {
@@ -85,16 +83,17 @@ export function TrendChart({ trend, candles, now }: { trend: Trend; candles: Can
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const i = Math.floor((e.clientX - r.left - PAD_L) / step);
-    setHover(i >= 0 && i < n ? i : null);
+    setHover(i >= 0 && i < n + m ? i : null);
   };
 
   return (
     <div className="an-chart an-trend-chart" ref={ref}>
       <p className="chart-readout">
-        <span className="muted num">{tx.trendWeekOf(fmtTime(shown[h].time, "1d", true))}</span>
+        <span className="muted num">{fmtTime(hc.time, tf, true)}</span>
         <span className="legend legend-price num">
-          <BtcIcon size={14} label={tx.close} /> <strong>{usd(shown[h].close)}</strong>
+          <BtcIcon size={14} label={tx.close} /> <strong>{usd(hc.close)}</strong>
         </span>
+        {h >= n && <span className="muted small">{tx.afterTag}</span>}
         <span className="muted small">{tx.trendLegend}</span>
         {ahead && <span className="muted small">{tx.legendStyle}</span>}
       </p>
@@ -122,19 +121,18 @@ export function TrendChart({ trend, candles, now }: { trend: Trend; candles: Can
           </g>
         ))}
 
+        <rect x={PAD_L + candlesW} width={plotW - candlesW} y={PAD_T} height={plotH} className="an-ahead" />
         {ahead && (
-          <>
-            <rect x={PAD_L + candlesW} width={plotW - candlesW} y={PAD_T} height={plotH} className="an-ahead" />
-            <text x={(xNow + xEnd) / 2} y={PAD_T + 14} className="axis" textAnchor="middle">
-              {tx.trendAhead}
-            </text>
-          </>
+          <text x={(xNow + xEnd) / 2} y={PAD_T + 14} className="axis" textAnchor="middle">
+            {tf === "1d" ? tx.trendAhead : tx.trendAheadWeek}
+          </text>
         )}
 
-        {shown.map((c, i) => {
+        {/* La de la vela de la revisión, completa, primero: queda debajo de la congelada */}
+        {[...(same ? [{ c: same, i: n - 1, faded: true }] : []), ...all.map((c, i) => ({ c, i, faded: i >= n }))].map(({ c, i, faded }) => {
           const up = c.close >= c.open;
           return (
-            <g key={c.time} className={up ? "an-candle up" : "an-candle down"}>
+            <g key={`${c.time}-${faded}`} className={`an-candle ${up ? "up" : "down"}${faded ? " after" : ""}`}>
               <line x1={x(i)} x2={x(i)} y1={y(c.high)} y2={y(c.low)} />
               <rect x={x(i) - bodyW / 2} width={bodyW} y={y(Math.max(c.open, c.close))} height={Math.max(1, Math.abs(y(c.open) - y(c.close)))} />
             </g>
@@ -146,18 +144,12 @@ export function TrendChart({ trend, candles, now }: { trend: Trend; candles: Can
             {arrow(trend.outlook.target, trend.outlook.direction, true)}
           </>
         )}
-        <circle cx={xNow} cy={y(last.close)} r="4" className="dot-price" />
-        {/* El precio de ahora, en la zona de los escenarios (sin ella, en el último tramo de las velas) */}
-        {now !== undefined && (
-          <g className="an-now">
-            <line x1={ahead ? PAD_L + candlesW : xNow - plotW * 0.15} x2={PAD_L + plotW} y1={y(now)} y2={y(now)} />
-            <text x={PAD_L + plotW - 4} y={y(now) + (now >= last.close ? -5 : 12)} textAnchor="end">{tx.trendNow(usd(now))}</text>
-          </g>
-        )}
+        {/* El precio de la revisión, de donde salen las flechas: solo sin velas posteriores (con ellas ya se ve el recorrido) */}
+        {m === 0 && !same && <circle cx={xNow} cy={y(last.close)} r="4" className="dot-price" />}
 
         {[0, Math.floor(n / 2), n - 1].map((i, k) => (
           <text key={i} x={x(i)} y={H - 4} className="axis" textAnchor={k === 0 ? "start" : k === 2 ? "end" : "middle"}>
-            {fmtTime(shown[i].time, "1w", false)}
+            {fmtTime(shown[i].time, tf, false)}
           </text>
         ))}
 

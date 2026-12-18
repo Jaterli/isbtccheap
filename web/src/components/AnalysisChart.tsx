@@ -18,28 +18,28 @@ const HOURS_PART = 0.45;
  * el último precio, una flecha continua hacia el objetivo más probable de las próximas horas que sigue hasta el de 1-2
  * días, y otra discontinua hacia el alternativo. La línea corta discontinua marca el precio que invalidaría el escenario
  * de las próximas horas. Las velas posteriores al análisis (`after`), muy transparentes, muestran lo que ha hecho el
- * precio desde entonces: en 4 h, en la zona de los escenarios (las que quepan); en diario, a continuación.
+ * precio desde entonces, en la zona de los escenarios. En 1 h o en 4 h (`tf`).
  */
 export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: Analysis; candles: Candle[]; after?: Candle[]; tf: ChartTf }) {
   const { ref, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const tx = t.analysis;
 
-  // En diario, unos 6 meses (3 en móvil) y sin flechas: es para ver qué niveles se han superado o perdido
-  const daily = tf === "1d";
-  const n = Math.min(candles.length, daily ? (width < 520 ? 90 : 180) : width < 520 ? 54 : 96);
+  // Horas de cada vela; en 1 h, 5 días (2,5 en móvil) y en 4 h, 16 (9 en móvil)
+  const tfHours = tf === "1h" ? 1 : 4;
+  const n = Math.min(candles.length, tf === "1h" ? (width < 520 ? 60 : 120) : width < 520 ? 54 : 96);
   const shown = candles.slice(-n);
   const H = width < 520 ? 300 : 400;
   const plotH = H - PAD_T - AXIS_H;
   const days = a.outlook_days;
   const last = shown.at(-1)!;
-  // Velas de 4 h del escenario, hasta el próximo análisis: la zona de la derecha mide exactamente eso (0 en diario y en
-  // los análisis con valoración a 1-2 días, que usan AHEAD)
-  const hk = !daily && !days ? Math.max(1, Math.ceil(a.outlook.horizon_hours / 4)) : 0;
-  // La de la vela del análisis, completa, va en su hueco, debajo de la congelada; las siguientes, a continuación (en 4 h,
-  // las que caben en la zona de los escenarios, con el mismo paso que las demás)
+  // Velas del escenario, hasta el próximo análisis: la zona de la derecha mide exactamente eso (0 en los análisis con
+  // valoración a 1-2 días, que usan AHEAD)
+  const hk = !days ? Math.max(1, Math.ceil(a.outlook.horizon_hours / tfHours)) : 0;
+  // La de la vela del análisis, completa, va en su hueco, debajo de la congelada; las siguientes, a continuación, las que
+  // caben en la zona de los escenarios, con el mismo paso que las demás
   const same = after?.find((c) => c.time === last.time);
-  const post = (after ?? []).filter((c) => c.time > last.time).slice(0, daily ? 60 : hk || Math.max(0, Math.floor((n * AHEAD) / (1 - AHEAD)) - 1));
+  const post = (after ?? []).filter((c) => c.time > last.time).slice(0, hk || Math.max(0, Math.floor((n * AHEAD) / (1 - AHEAD)) - 1));
   const m = post.length;
   const all = m ? [...shown, ...post] : shown;
 
@@ -50,10 +50,11 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
       ...all.flatMap((c) => [c.high, c.low]),
       ...(same ? [same.high, same.low] : []),
       ...near.flatMap((l) => [l.low, l.high]),
-      ...(daily
-        ? []
-        : [a.outlook.target, a.alternative.target, ...(days ? [days.target] : []), ...(a.outlook.invalidation ? [a.outlook.invalidation] : []),
-           ...(a.outlook.range ?? [])]),
+      a.outlook.target,
+      a.alternative.target,
+      ...(days ? [days.target] : []),
+      ...(a.outlook.invalidation ? [a.outlook.invalidation] : []),
+      ...(a.outlook.range ?? []),
     ];
     const pad = (Math.max(...vals) - Math.min(...vals)) * 0.06;
     const lo = Math.min(...vals) - pad;
@@ -61,13 +62,12 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
     const y = (v: number) => PAD_T + plotH - ((v - lo) / (hi - lo)) * plotH;
     return { y, lo, hi, ticks: niceTicks(lo, hi, 5) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a, shown[0]?.time, last.close, plotH, daily, m, all.at(-1)?.close, same?.high, same?.low]);
+  }, [a, shown[0]?.time, last.close, plotH, m, all.at(-1)?.close, same?.high, same?.low]);
 
   const { y } = chart;
   const plotW = width - PAD_L - axisPad(chart.ticks.map(shortUsd));
-  // En diario, las posteriores a continuación: las del análisis se estrechan para dejarles sitio. En 4 h, el hueco de las
-  // velas del escenario (hk), con el mismo paso
-  const candlesW = plotW * (daily ? n / (n + m) : hk ? n / (n + hk) : 1 - AHEAD);
+  // El hueco de las velas del escenario (hk), con el mismo paso
+  const candlesW = plotW * (hk ? n / (n + hk) : 1 - AHEAD);
   const step = candlesW / n;
   const x = (i: number) => PAD_L + (i + 0.5) * step;
   const xNow = x(n - 1);
@@ -111,7 +111,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
           <BtcIcon size={14} label={tx.close} /> <strong>{usd(hc.close)}</strong>
         </span>
         {h >= n && <span className="muted small">{tx.afterTag}</span>}
-        {!daily && <span className="muted small">{tx.legendStyle}</span>}
+        <span className="muted small">{tx.legendStyle}</span>
         {pools.length > 0 && <span className="muted small">{tx.legendLiquidity}</span>}
       </p>
       <svg width={width} height={H} role="img" aria-label={tx.chartAria} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
@@ -168,8 +168,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
           </g>
         ))}
 
-        {!daily && (
-          <>
+        <>
             <rect x={PAD_L + candlesW} width={plotW - candlesW} y={PAD_T} height={plotH} className="an-ahead" />
             {/* En pantallas estrechas los tramos no dan para la etiqueta larga */}
             <text x={(xNow + xMid) / 2} y={PAD_T + 14} className="axis" textAnchor="middle">
@@ -183,10 +182,8 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
                 </text>
               </>
             )}
-          </>
-        )}
+        </>
 
-        {daily && m > 0 && <line x1={PAD_L + candlesW} x2={PAD_L + candlesW} y1={PAD_T} y2={PAD_T + plotH} className="an-after-start" />}
         {/* La de la vela del análisis, completa, primero: queda debajo de la congelada */}
         {[...(same ? [{ c: same, i: n - 1, faded: true }] : []), ...all.map((c, i) => ({ c, i, faded: i >= n }))].map(({ c, i, faded }) => {
           const up = c.close >= c.open;
@@ -198,7 +195,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
           );
         })}
 
-        {!daily && a.outlook.invalidation !== null && (
+        {a.outlook.invalidation !== null && (
           <g className="an-invalid">
             <line x1={xNow + 6} x2={xMid} y1={y(a.outlook.invalidation)} y2={y(a.outlook.invalidation)} />
             <text x={xMid} y={y(a.outlook.invalidation) + (a.outlook.invalidation > last.close ? -5 : 13)} textAnchor="end">
@@ -206,8 +203,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
             </text>
           </g>
         )}
-        {!daily && (
-          <>
+        <>
             {arrow(xNow, last.close, xMid, a.alternative.target, a.alternative.direction, false)}
             {days && arrow(xMid, a.outlook.target, xEnd, days.target, days.direction, true)}
             {/* Un lateral con rango: una banda entre sus bordes en lugar de la flecha */}
@@ -222,8 +218,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
               arrow(xNow, last.close, xMid, a.outlook.target, a.outlook.direction, true)
             )}
             {days && <circle cx={xMid} cy={y(a.outlook.target)} r="3" className={`an-node ${cls(a.outlook.direction)}`} />}
-          </>
-        )}
+        </>
         {/* El precio al publicarse, de donde salen las flechas: solo sin velas posteriores (con ellas ya se ve el recorrido) */}
         {m === 0 && !same && <circle cx={xNow} cy={y(last.close)} r="4" className="dot-price" />}
 
