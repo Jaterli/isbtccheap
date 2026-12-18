@@ -4,6 +4,7 @@ import { locale, t } from "../i18n";
 import { dateTickIndexes, fmtTime, logPriceScale, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
 import { useHashScroll } from "../lib/hashScroll";
 import { usePanZoom } from "../lib/panZoom";
+import { cascadeBands } from "../lib/cascade";
 import { ToEndButton } from "./ToEndButton";
 import { InfoTip } from "./InfoTip";
 import { Rich } from "./Rich";
@@ -26,6 +27,12 @@ interface LiqJson {
 }
 
 const URL = `${import.meta.env.BASE_URL}news/liquidations.json`;
+// Las cuentas en largo de Binance (build_liquidations.py), para marcar el aviso de riesgo alto de cascada
+const DERIV_URL = `${import.meta.env.BASE_URL}news/derivatives.json`;
+interface DerivJson {
+  "1d"?: { start: number; step: number; long_pct: (number | null)[] };
+  "4h"?: { start: number; step: number; long_pct: (number | null)[] };
+}
 const TFS: Tf[] = ["4h", "1d"];
 const TF_KEY = "isbtccheap:liq-tf";
 // En 4 h solo hay unos 8 meses. 1M, para ver de cerca las cascadas recientes
@@ -50,6 +57,7 @@ const m = (v: number, d = 1) => t.liquidations.m(v.toLocaleString(locale, { maxi
  */
 export function LiquidationsCard() {
   const [data, setData] = useState<LiqJson | null>(null);
+  const [deriv, setDeriv] = useState<DerivJson | null>(null);
   const [tf, setTfState] = useState<Tf>(() => {
     try {
       return localStorage.getItem(TF_KEY) === "4h" ? "4h" : "1d";
@@ -73,6 +81,9 @@ export function LiquidationsCard() {
     fetch(URL, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then(setData, () => {});
+    fetch(DERIV_URL, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setDeriv, () => {});
   }, []);
 
   // La serie elegida entera (se desplaza y se hace zoom por ella), con la media de 90 días de los largos; el periodo elegido
@@ -90,8 +101,18 @@ export function LiquidationsCard() {
     });
     const n = s.long.length;
     const time = Array.from({ length: n }, (_, i) => s.start + i * s.step);
-    return { time, long: s.long, short: s.short, close: s.close, avg, step: s.step };
-  }, [data, tf]);
+    // Riesgo alto de cascada de liquidaciones de largos, vela a vela: la misma regla que la gráfica de cuentas en largo de
+    // la página (lib/cascade.ts), con las cuentas en largo de cada vela y el cierre (los huecos, con el anterior)
+    let high: boolean[] = [];
+    const d = deriv?.[tf];
+    if (d) {
+      const longPct = new Map(d.long_pct.map((v, i) => [d.start + i * d.step, v] as const));
+      let last = 0;
+      const close = s.close.map((c) => (c === null ? last : (last = c)));
+      high = cascadeBands(time, close, time.map((t0) => longPct.get(t0) ?? null), s.step).map((b) => b === "cascade-high");
+    }
+    return { time, long: s.long, short: s.short, close: s.close, avg, step: s.step, high };
+  }, [data, deriv, tf]);
 
   // El enlace de la tarjeta de alertas (#liquidaciones): la tarjeta solo existe cuando llegan sus datos
   useHashScroll("liquidaciones", !!data);
@@ -141,6 +162,8 @@ interface View {
   close: (number | null)[];
   avg: (number | null)[];
   step: number;
+  /** Velas con el aviso de riesgo alto de cascada de liquidaciones de largos encendido */
+  high: boolean[];
 }
 
 /** Desplazable y con zoom como el resto de gráficas (lib/panZoom.ts): empieza mostrando las últimas `initialBars` velas
@@ -201,7 +224,16 @@ function LiqChart({ v, tf, initialBars, resetKey }: { v: View; tf: Tf; initialBa
       d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${scale.yPrice(p).toFixed(1)}`;
       pen = true;
     }
-    return { shorts: bars(v.short, 1), longs: bars(v.long, -1), price: d };
+    // Tramos seguidos con el aviso de riesgo alto: franjas de todo el alto, por detrás
+    const high: { x: number; w: number }[] = [];
+    for (let i = from; i <= to; i++) {
+      if (!v.high[i]) continue;
+      let j = i;
+      while (j + 1 <= to && v.high[j + 1]) j++;
+      high.push({ x: x(i) - slot / 2, w: (j - i + 1) * slot });
+      i = j;
+    }
+    return { shorts: bars(v.short, 1), longs: bars(v.long, -1), price: d, high };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v, scale, slot, PAD_L, from, to, view.start]);
   const dateTicks = useMemo(() => dateTickIndexes(v1 - v0 + 1, plotW).map((k) => v0 + k), [v0, v1, plotW]);
@@ -243,6 +275,11 @@ function LiqChart({ v, tf, initialBars, resetKey }: { v: View; tf: Tf; initialBa
         <span className="legend lqd-short num">
           {tx.legend.short} <strong>{m(v.short[h])}</strong>
         </span>
+        {v.high.length > 0 && (
+          <span className={v.high[h] ? "legend lqd-cascade-legend on" : "legend lqd-cascade-legend"} title={tx.cascadeTitle}>
+            {tx.cascadeLegend}
+          </span>
+        )}
       </p>
       <div style={{ position: "relative" }}>
       {zoomSlot && createPortal(zoomButtons("sc-zoom-header"), zoomSlot)}
@@ -272,6 +309,9 @@ function LiqChart({ v, tf, initialBars, resetKey }: { v: View; tf: Tf; initialBa
         ))}
         <line x1={PAD_L} x2={PAD_L + plotW} y1={scale.y0} y2={scale.y0} className="lqd-zero" />
         <g clipPath="url(#lqd-plot)">
+          {chart.high.map((b) => (
+            <rect key={b.x} x={b.x} width={Math.max(1, b.w)} y={PAD_T} height={plotH} className="lqd-cascade-high" />
+          ))}
           <path d={chart.shorts} className="lqd-short" />
           <path d={chart.longs} className="lqd-long" />
           <path d={chart.price} className="line-price" />

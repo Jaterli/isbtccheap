@@ -1,5 +1,15 @@
 import type { ReactNode } from "react";
 import type { CategoryId, Timeframe } from "../types";
+// Hasta cuándo llega el backtest de las cifras de la alerta de riesgo de cascada (news/backtest_cascades_daily.py)
+const CASCADE_STATS_UNTIL = { es: "17/12/2026", en: "12/17/2026" };
+// Cuándo se revisaron por última vez las cifras del backtest de cada alerta: al repetirlo, cambiar aquí la fecha
+const ALERT_REVIEWED = {
+  capitulation: "18/12/2026",
+  momentum: "18/12/2026",
+  continuation: "01/12/2026",
+  divergence: "01/12/2026",
+  floor: "10/12/2026",
+};
 
 /** "A", "A y B", "A, B y C" */
 const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : (xs[0] ?? ""));
@@ -563,6 +573,8 @@ export const es = {
     legend: { price: "Precio", long: "Largos", short: "Cortos" },
     // Lectura de la vela señalada (o de la última): su media de 90 días, si es alta
     ratio: (x: string) => ` · ${x} su media`,
+    cascadeLegend: "Riesgo alto de cascada",
+    cascadeTitle: "Franjas: velas con el aviso de riesgo alto de cascada de liquidaciones de largos encendido (el 70 % o más de las cuentas de Binance en largo, también de media en 7 días, y el precio cerca de su mínimo de 7 días), la misma regla que la gráfica de cuentas en largo.",
     times: (x: string) => `×${x}`,
     m: (v: string) => `${v} M$`,
     note: "Datos de Coinalyze. Informativa: el índice no la usa.",
@@ -579,17 +591,18 @@ export const es = {
     fold: "Plegar las alertas",
     unfold: "Desplegar las alertas",
     note: "Informativas: no cuentan en el score.",
-    // Según el tipo de mercado (precio bajo o sobre su media de 200 días): backtest diario desde 2021
+    // Según el tipo de mercado (precio bajo o sobre su media de 200 días): backtest diario (news/backtest_cascades_daily.py),
+    // de marzo de 2021 al 17 dic 2026; al actualizarlo, cambiar también la fecha de CASCADE_STATS_UNTIL
     cascadeHistory: (bearish: boolean | null): string =>
       (bearish === null
-        ? "En situaciones así, las caídas bruscas con liquidaciones masivas de largos fueron unas 3 veces más frecuentes de lo normal: hubo una en los 7 días siguientes en 2 de cada 5 casos, frente a 1 de cada 5 sin el aviso."
+        ? "En situaciones así, las caídas bruscas con liquidaciones masivas de largos fueron unas 2,4 veces más frecuentes de lo normal: hubo una en los 7 días siguientes en el 37 % de los casos, frente a 1 de cada 5 sin el aviso."
         : bearish
-          ? "Con el mercado bajista, como ahora (precio bajo su media de 200 días), las caídas bruscas con liquidaciones masivas de largos fueron unas 3,4 veces más frecuentes de lo normal: hubo una en los 7 días siguientes en 2 de cada 5 casos (39 %), frente a 1 de cada 5 sin el aviso."
-          : "Con el mercado alcista, como ahora (precio sobre su media de 200 días), el riesgo es menor que en un bajista, pero existe: las caídas bruscas con liquidaciones masivas de largos fueron unas 2 veces más frecuentes de lo normal, y hubo una en los 7 días siguientes en algo más de 1 de cada 3 casos (37 %), frente a 1 de cada 5 sin el aviso.") +
-      " Velas diarias desde 2021: un aviso de riesgo, no una predicción.",
-    // Riesgo alto: la media de 7 días en el 70 % o más con el precio cerca de su mínimo (backtest diario desde 2021)
+          ? "Con el mercado bajista, como ahora (precio bajo su media de 200 días), las caídas bruscas con liquidaciones masivas de largos fueron unas 2,7 veces más frecuentes de lo normal: hubo una en los 7 días siguientes en el 36 % de los casos, frente al 25 % sin el aviso."
+          : "Con el mercado alcista, como ahora (precio sobre su media de 200 días), el riesgo es menor que en un bajista, pero existe: las caídas bruscas con liquidaciones masivas de largos fueron unas 1,6 veces más frecuentes de lo normal, y hubo una en los 7 días siguientes en el 37 % de los casos, frente a 1 de cada 5 sin el aviso.") +
+      ` Velas diarias de marzo de 2021 al ${CASCADE_STATS_UNTIL.es}: un aviso de riesgo, no una predicción.`,
+    // Riesgo alto: la media de 7 días en el 70 % o más con el precio cerca de su mínimo (mismo backtest)
     cascadeHigh: (mean7: string): string =>
-      `Riesgo alto: la media de 7 días de las cuentas en largo está en el ${mean7} y el precio cerca de su mínimo de 7 días. En situaciones así, más de la mitad de las veces (56 %) hubo una caída brusca con liquidaciones masivas de largos en los 7 días siguientes, frente a 1 de cada 5 sin el aviso; en mercado bajista, unas 5 veces más a menudo de lo normal. No suele señalar el final de la caída: a 90 días, el precio siguió más abajo en 4 de cada 5 casos (mediana −23 %). Velas diarias desde 2021: un aviso de riesgo, no una predicción.`,
+      `Riesgo alto: la media de 7 días de las cuentas en largo está en el ${mean7} y el precio cerca de su mínimo de 7 días. En situaciones así, casi la mitad de las veces (47 %) hubo una caída brusca con liquidaciones masivas de largos en los 7 días siguientes, frente a 1 de cada 5 sin el aviso; en mercado bajista, unas 5 veces más a menudo de lo normal. No suele señalar el final de la caída: a 90 días, el precio siguió más abajo en 4 de cada 5 casos (mediana −27 %). Velas diarias de marzo de 2021 al ${CASCADE_STATS_UNTIL.es}: un aviso de riesgo, no una predicción.`,
     cascadeLink: "Ver liquidaciones",
     capitulationNow: (ratio: string | null, sopr: string | null): string =>
       "Los compradores recientes venden con pérdidas" +
@@ -598,9 +611,9 @@ export const es = {
     // Según el nivel: la intensa es la que ha marcado los suelos; los niveles, por sí solos, no
     capitulationHistory: {
       capitulation_levels:
-        "Por sí solos no suelen marcar el suelo: solo 1 de cada 3 de estos días estuvo cerca de él. Lo que suele marcarlo es que pasen a capitulación intensa.",
+        `Por sí solos no suelen marcar el suelo: solo 1 de cada 3 de estos días estuvo cerca de él. Lo que suele marcarlo es que pasen a capitulación intensa. Cifras revisadas el ${ALERT_REVIEWED.capitulation}.`,
       intense_capitulation:
-        "Es la señal que mejor ha marcado los suelos: 3 de cada 4 de estos días estuvieron en la zona del suelo (agosto de 2024, abril de 2025, febrero de 2026), aunque no siempre el mismo día y la caída puede seguir un poco.",
+        `Es la señal que mejor ha marcado los suelos: desde 2022, 2 de cada 3 de estos días estuvieron en la zona del suelo (agosto de 2024, noviembre de 2025, febrero de 2026), aunque no siempre el mismo día y la caída puede seguir un poco. Cifras revisadas el ${ALERT_REVIEWED.capitulation}.`,
     },
     capitulationLink: "Ver capitulación",
     // Zona de suelo de ciclo (lib/mvrvBand.ts): por debajo del MVRV −1σ o del coste de largo plazo; más fuerte con los dos
@@ -617,23 +630,23 @@ export const es = {
     floorWick: (which: "band" | "lth", at: string): string =>
       `${which === "band" ? "La banda de −1σ del MVRV" : "El coste de largo plazo"} la tocó con la mecha el ${at}, sin cerrar por debajo: un dato, no la señal (con mecha, la zona suele llegar antes).`,
     floorHistory:
-      "Desde 2012, cada uno de los dos niveles llegó primero en algún ciclo, y el mínimo del ciclo cayó con los dos perdidos (2015, 2018 y 2022). Un aviso de zona, no del mínimo.",
+      `Desde 2012, cada uno de los dos niveles llegó primero en algún ciclo, y el mínimo del ciclo cayó con los dos perdidos (2015, 2018 y 2022). Un aviso de zona, no del mínimo. Cifras revisadas el ${ALERT_REVIEWED.floor}.`,
     floorHistoryBand:
-      "Desde 2012, perder solo la banda de −1σ del MVRV (octubre de 2014 y junio de 2022) fue la señal más temprana: a 90 días el precio solía estar más abajo, con otro 24 % de caída mediana antes del suelo. Los mínimos de ciclo cayeron con los dos niveles perdidos.",
+      `Desde 2012, perder solo la banda de −1σ del MVRV (octubre de 2014 y junio de 2022) fue la señal más temprana: a 90 días el precio solía estar más abajo, con otro 24 % de caída mediana antes del suelo. Los mínimos de ciclo cayeron con los dos niveles perdidos. Cifras revisadas el ${ALERT_REVIEWED.floor}.`,
     floorHistoryBoth:
-      "Desde 2012, con los dos perdidos (2015, 2018 y 2022), a 180 días el precio subió en el 93 % de los días (mediana +57 %) y la caída posterior fue la menor (mediana −7 %, peor −36 %); en 2022 la zona duró casi 5 meses. Un aviso de zona, no del mínimo.",
+      `Desde 2012, con los dos perdidos (2015, 2018 y 2022), a 180 días el precio subió en el 93 % de los días (mediana +57 %) y la caída posterior fue la menor (mediana −7 %, peor −36 %); en 2022 la zona duró casi 5 meses. Un aviso de zona, no del mínimo. Cifras revisadas el ${ALERT_REVIEWED.floor}.`,
     mvrvLink: "Ver bandas de valoración",
     momentumTitle: { up: (tf: string): string => `Impulso alcista fuerte en ${tf}`, down: (tf: string): string => `Impulso bajista fuerte en ${tf}` },
     momentumText: {
-      up: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 80 o más, la subida siguió el 62 % (1 h), el 69 % (4 h) y el 77 % (1 día) de las veces; en diario, el precio siempre marcó un máximo más alto antes de perder el mínimo de las 2 semanas anteriores (73 casos desde 2020).`,
-      down: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 20 o menos, la caída siguió algo más de la mitad de las veces: una señal débil, con pocos casos.`,
+      up: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 80 o más, la subida siguió el 62 % (1 h), el 69 % (4 h) y el 77 % (1 día) de las veces; en diario, el precio siempre marcó un máximo más alto antes de perder el mínimo de las 2 semanas anteriores (73 casos desde 2020). Cifras revisadas el ${ALERT_REVIEWED.momentum}.`,
+      down: (rsi: string): string => `RSI 14 en ${rsi}. Con el RSI en 20 o menos, la caída siguió algo más de la mitad de las veces: una señal débil, con pocos casos. Cifras revisadas el ${ALERT_REVIEWED.momentum}.`,
     },
     momentumLink: "Ver técnico",
     continuationTitle: "Continuación bajista en 4 h: el rebote suele fallar",
     continuationNow: (n: 1 | 2, at: string, price: string, drop: string, rsiMin: string): string =>
       `${n === 1 ? "Primer" : "Segundo"} rebote tras una caída fuerte: la media del RSI de 4 h cayó ${drop} puntos en 4 días (RSI 14 hasta ${rsiMin}) y se ha curvado al alza 2 velas (cierre de las ${at}, a ${price}).`,
     continuationHistory:
-      "Desde 2018, en el primer y el segundo rebote de caídas así, el precio cayó un 3 % antes de subir un 3 % en el 65 % de los casos (unos 13 al año), frente al 48 % de cualquier vela; desde 2023, en el 69 %. Cuando falla suele ser cerca de un suelo, y la subida puede llegar al 6-13 %. Un aviso de riesgo, no una predicción.",
+      `Desde 2018, en el primer y el segundo rebote de caídas así, el precio cayó un 3 % antes de subir un 3 % en el 65 % de los casos (unos 13 al año), frente al 48 % de cualquier vela; desde 2023, en el 69 %. Cuando falla suele ser cerca de un suelo, y la subida puede llegar al 6-13 %. Un aviso de riesgo, no una predicción. Cifras revisadas el ${ALERT_REVIEWED.continuation}.`,
     divergenceTitle: { forming: "Divergencia alcista en diario y semanal", confirmed: "Divergencia alcista semanal confirmada" },
     divergenceNow: {
       forming: (low: string, at: string, prev: string, prevAt: string, rsi: string, weekRsi: string): string =>
@@ -644,9 +657,9 @@ export const es = {
     // Backtest desde 2017 con velas de Binance (mechas en el precio, cierres en el RSI)
     divergenceHistory: {
       forming:
-        "Desde 2017, en los 10 casos con divergencia en diario y semanal a la vez, el precio estaba más arriba 30 días después en 8 (mediana +10 %, frente a +2 % de cualquier día) y 90 días después en 7 (mediana +35 %, frente a +5,5 %); el mínimo aguantó en 6. Los 3 fallos fueron a finales de 2019, antes del desplome de la COVID. A 10 días no hubo ventaja, y sin la semanal la diaria tampoco la tuvo. Pocos casos: un indicio, no una predicción.",
+        `Desde 2017, en los 10 casos con divergencia en diario y semanal a la vez, el precio estaba más arriba 30 días después en 8 (mediana +10 %, frente a +2 % de cualquier día) y 90 días después en 7 (mediana +35 %, frente a +5,5 %); el mínimo aguantó en 6. Los 3 fallos fueron a finales de 2019, antes del desplome de la COVID. A 10 días no hubo ventaja, y sin la semanal la diaria tampoco la tuvo. Pocos casos: un indicio, no una predicción. Cifras revisadas el ${ALERT_REVIEWED.divergence}.`,
       confirmed:
-        "Desde 2017, tras las 9 divergencias semanales confirmadas, el precio estaba más arriba 3 meses después en 8 (mediana +28 %, frente a +5 % de cualquier semana) y el mínimo aguantó en 5 de 7. Llega tarde: al confirmarse, el precio suele haber rebotado ya un 7-30 % y a 4 semanas no hubo ventaja. Pocos casos: un indicio, no una predicción.",
+        `Desde 2017, tras las 9 divergencias semanales confirmadas, el precio estaba más arriba 3 meses después en 8 (mediana +28 %, frente a +5 % de cualquier semana) y el mínimo aguantó en 5 de 7. Llega tarde: al confirmarse, el precio suele haber rebotado ya un 7-30 % y a 4 semanas no hubo ventaja. Pocos casos: un indicio, no una predicción. Cifras revisadas el ${ALERT_REVIEWED.divergence}.`,
     },
   },
   cascade: {
@@ -665,8 +678,8 @@ export const es = {
     card: "Capitulación de los compradores recientes",
     info: [
       "Tres preguntas, en orden. **¿Cuántos pierden?** (estrés): la oferta en pérdidas y el MVRV ajustado de los holders de corto plazo (monedas movidas hace menos de 155 días). **¿Venden de verdad con pérdidas?** (la capitulación en sí): su pérdida realizada de las últimas 24 h frente a su media de 90 días y su SOPR de 24 h. **¿Llegan las ventas al mercado?**: el volumen al contado de Binance frente a su media de 30 días y la parte de ventas a mercado; la cadena solo ve monedas que se mueven, no ventas (también cuenta mover monedas entre carteras). **¿Hay pánico?**: el Fear & Greed Index.",
-      "El nivel usa la misma regla que el análisis de IA. Se comprueba cada hora con las últimas 24 h (no con días naturales: una capitulación que cruza la medianoche no se partía en dos). **Niveles de capitulación**: pérdida realizada de 5 veces su media o más con el SOPR por debajo de 1, durante 6 horas seguidas o más (los picos más breves salieron peor en el backtest). **Capitulación intensa**: además, SOPR de 0,97 o menos y ventas que se notan en el contado (volumen de 1,5 veces su media o más, o un 52 % o más de ventas a mercado), como en marzo de 2020, agosto de 2024, abril de 2025 o febrero de 2026. Las preguntas de estrés y pánico no cambian el nivel: lo explican.",
-      "Las capitulaciones suelen marcar la zona del suelo a corto plazo, no el día: la caída puede seguir (en junio de 2022 cayó un 20 % más). Lo que suele anunciar el giro es la salida: el SOPR que recupera el 1 y la pérdida realizada que vuelve a su media. Datos horarios de Bitview y contado de Binance de las últimas 24 h, recalculados cada hora; con días naturales, la intensa llegaba de mediana 10 horas más tarde y se perdía 6 de 17 capitulaciones desde 2018. Informativa: el índice no la usa.",
+      "El nivel usa la misma regla que el análisis de IA. Se comprueba cada hora con las últimas 24 h. **Niveles de capitulación**: pérdida realizada de 5 veces su media o más con el SOPR por debajo de 1, durante 6 horas seguidas o más (los picos más breves salieron peor en el backtest). **Capitulación intensa**: además, SOPR de 0,97 o menos y ventas que se notan en el contado (volumen de 1,5 veces su media o más, o un 52 % o más de ventas a mercado), como en marzo de 2020, agosto de 2024, abril de 2025 o febrero de 2026. Las preguntas de estrés y pánico no cambian el nivel: lo explican.",
+      "Las capitulaciones suelen marcar la zona del suelo a corto plazo, no el día: la caída puede seguir (en junio de 2022 cayó un 20 % más). Lo que suele anunciar el giro es la salida: el SOPR que recupera el 1 y la pérdida realizada que vuelve a su media. Datos horarios de Bitview y contado de Binance de las últimas 24 h, recalculados cada hora. Informativa: el índice no la usa.",
     ],
     levels: { none: "Sin capitulación", capitulation_levels: "Niveles de capitulación", intense_capitulation: "Capitulación intensa" },
     asOf: (d: string) => `Datos del ${d}`,

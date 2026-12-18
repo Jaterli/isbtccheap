@@ -1,5 +1,15 @@
 import type { ReactNode } from "react";
 import type { Messages } from "./es";
+// Hasta cuándo llega el backtest de las cifras de la alerta de riesgo de cascada (news/backtest_cascades_daily.py)
+const CASCADE_STATS_UNTIL = { es: "17/12/2026", en: "12/17/2026" };
+// Cuándo se revisaron por última vez las cifras del backtest de cada alerta: al repetirlo, cambiar aquí la fecha
+const ALERT_REVIEWED = {
+  capitulation: "12/18/2026",
+  momentum: "12/18/2026",
+  continuation: "12/01/2026",
+  divergence: "12/01/2026",
+  floor: "12/10/2026",
+};
 
 /** "A", "A and B", "A, B and C" */
 const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : (xs[0] ?? ""));
@@ -540,6 +550,8 @@ export const en: Messages = {
     tfAria: "Timeframe",
     legend: { price: "Price", long: "Longs", short: "Shorts" },
     ratio: (x: string) => ` · ${x} their average`,
+    cascadeLegend: "High cascade risk",
+    cascadeTitle: "Bands: candles with the high long-liquidation cascade risk warning on (70% or more of Binance accounts long, also on a 7-day average, and price near its 7-day low), the same rule as the long accounts chart.",
     times: (x: string) => `${x}×`,
     m: (v: string) => `$${v}M`,
     note: "Data from Coinalyze. Informational: the index does not use it.",
@@ -558,13 +570,13 @@ export const en: Messages = {
     note: "Informational: they do not count in the score.",
     cascadeHistory: (bearish: boolean | null): string =>
       (bearish === null
-        ? "In situations like this, sharp drops with massive long liquidations were about 3 times more frequent than usual: there was one in the next 7 days in 2 out of 5 cases, versus 1 in 5 without the warning."
+        ? "In situations like this, sharp drops with massive long liquidations were about 2.4 times as frequent as usual: there was one in the next 7 days in 37% of cases, against 1 in 5 without the warning."
         : bearish
-          ? "In a bear market, as now (price below its 200-day average), sharp drops with massive long liquidations were about 3.4 times more frequent than usual: there was one in the next 7 days in 2 out of 5 cases (39%), versus 1 in 5 without the warning."
-          : "In a bull market, as now (price above its 200-day average), the risk is lower than in a bear market, but it exists: sharp drops with massive long liquidations were about 2 times more frequent than usual, and there was one in the next 7 days in slightly more than 1 in 3 cases (37%), versus 1 in 5 without the warning.") +
-      " Daily candles since 2021: a risk warning, not a prediction.",
+          ? "With a bear market, as now (price below its 200-day average), sharp drops with massive long liquidations were about 2.7 times as frequent as usual: there was one in the next 7 days in 36% of cases, against 25% without the warning."
+          : "With a bull market, as now (price above its 200-day average), the risk is lower than in a bear market, but it exists: sharp drops with massive long liquidations were about 1.6 times as frequent as usual, and there was one in the next 7 days in 37% of cases, against 1 in 5 without the warning.") +
+      ` Daily candles from March 2021 to ${CASCADE_STATS_UNTIL.en}: a risk warning, not a prediction.`,
     cascadeHigh: (mean7: string): string =>
-      `High risk: the 7-day average of long accounts is at ${mean7} and price is near its 7-day low. In situations like this, more than half the time (56%) there was a sharp drop with massive long liquidations in the next 7 days, versus 1 in 5 without the warning; in bear markets, about 5 times more often than usual. It does not usually signal the end of the decline: 90 days later, price was lower in 4 out of 5 cases (median −23%). Daily candles since 2021: a risk warning, not a prediction.`,
+      `High risk: the 7-day average of long accounts is at ${mean7} and price is near its 7-day low. In situations like this, almost half the time (47%) there was a sharp drop with massive long liquidations in the next 7 days, against 1 in 5 without the warning; in a bear market, about 5 times as often as usual. It does not usually mark the end of the drop: 90 days later, price was still lower in 4 of 5 cases (median −27%). Daily candles from March 2021 to ${CASCADE_STATS_UNTIL.en}: a risk warning, not a prediction.`,
     cascadeLink: "See liquidations",
     capitulationNow: (ratio: string | null, sopr: string | null): string =>
       "Recent buyers are selling at a loss" +
@@ -572,9 +584,9 @@ export const en: Messages = {
       ".",
     capitulationHistory: {
       capitulation_levels:
-        "On their own they rarely mark the bottom: only 1 in 3 of these days was near it. What usually marks it is a move to intense capitulation.",
+        `On their own they rarely mark the bottom: only 1 in 3 of these days was near it. What usually marks it is a move to intense capitulation. Figures reviewed on ${ALERT_REVIEWED.capitulation}.`,
       intense_capitulation:
-        "It is the signal that has best marked bottoms: 3 out of 4 of these days were in the bottom area (August 2024, April 2025, February 2026), though not always on the day itself, and the decline can continue a little.",
+        `It is the signal that has best marked bottoms: since 2022, 2 out of 3 of these days were in the bottom area (August 2024, November 2025, February 2026), though not always on the day itself, and the decline can continue a little. Figures reviewed on ${ALERT_REVIEWED.capitulation}.`,
     },
     capitulationLink: "See capitulation",
     floorTitle: "Possible cycle bottom zone",
@@ -590,23 +602,23 @@ export const en: Messages = {
     floorWick: (which: "band" | "lth", at: string): string =>
       `The wick touched ${which === "band" ? "the MVRV −1σ band" : "the long-term holders' cost"} on ${at} without closing below: context, not the signal (wicks tend to come early).`,
     floorHistory:
-      "Since 2012, each of the two levels came first in some cycle, and the cycle low came with both lost (2015, 2018 and 2022). A zone warning, not a call on the low.",
+      `Since 2012, each of the two levels came first in some cycle, and the cycle low came with both lost (2015, 2018 and 2022). A zone warning, not a call on the low. Figures reviewed on ${ALERT_REVIEWED.floor}.`,
     floorHistoryBand:
-      "Since 2012, losing only the MVRV −1σ band (October 2014 and June 2022) was the earliest signal: 90 days later price was usually lower, with another 24% median drop before the bottom. Cycle lows came with both levels lost.",
+      `Since 2012, losing only the MVRV −1σ band (October 2014 and June 2022) was the earliest signal: 90 days later price was usually lower, with another 24% median drop before the bottom. Cycle lows came with both levels lost. Figures reviewed on ${ALERT_REVIEWED.floor}.`,
     floorHistoryBoth:
-      "Since 2012, with both lost (2015, 2018 and 2022), 180 days later price was up on 93% of days (median +57%) and the later drawdown was the smallest (median −7%, worst −36%); in 2022 the zone lasted almost 5 months. A zone warning, not a call on the low.",
+      `Since 2012, with both lost (2015, 2018 and 2022), 180 days later price was up on 93% of days (median +57%) and the later drawdown was the smallest (median −7%, worst −36%); in 2022 the zone lasted almost 5 months. A zone warning, not a call on the low. Figures reviewed on ${ALERT_REVIEWED.floor}.`,
     mvrvLink: "See valuation bands",
     momentumTitle: { up: (tf: string): string => `Strong bullish momentum on ${tf}`, down: (tf: string): string => `Strong bearish momentum on ${tf}` },
     momentumText: {
-      up: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 80 or above, the rise continued 62% (1h), 69% (4h) and 77% (1 day) of the time; on the daily chart, price always made a higher high before losing the previous 2 weeks' low (73 cases since 2020).`,
-      down: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 20 or below, the decline continued slightly more than half the time: a weak signal, with few cases.`,
+      up: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 80 or above, the rise continued 62% (1h), 69% (4h) and 77% (1 day) of the time; on the daily chart, price always made a higher high before losing the previous 2 weeks' low (73 cases since 2020). Figures reviewed on ${ALERT_REVIEWED.momentum}.`,
+      down: (rsi: string): string => `RSI 14 at ${rsi}. With RSI at 20 or below, the decline continued slightly more than half the time: a weak signal, with few cases. Figures reviewed on ${ALERT_REVIEWED.momentum}.`,
     },
     momentumLink: "See technical",
     continuationTitle: "4h bearish continuation: the bounce tends to fail",
     continuationNow: (n: 1 | 2, at: string, price: string, drop: string, rsiMin: string): string =>
       `${n === 1 ? "First" : "Second"} bounce after a strong drop: the 4h RSI average fell ${drop} points in 4 days (RSI 14 down to ${rsiMin}) and has turned up for 2 candles (close at ${at}, at ${price}).`,
     continuationHistory:
-      "Since 2018, on the first and second bounce of drops like this, price fell 3% before rising 3% in 65% of cases (about 13 a year), versus 48% for any candle; since 2023, in 69%. When it fails it is usually near a bottom, and the rise can reach 6-13%. A risk warning, not a prediction.",
+      `Since 2018, on the first and second bounce of drops like this, price fell 3% before rising 3% in 65% of cases (about 13 a year), versus 48% for any candle; since 2023, in 69%. When it fails it is usually near a bottom, and the rise can reach 6-13%. A risk warning, not a prediction. Figures reviewed on ${ALERT_REVIEWED.continuation}.`,
     divergenceTitle: { forming: "Bullish divergence on daily and weekly", confirmed: "Confirmed weekly bullish divergence" },
     divergenceNow: {
       forming: (low: string, at: string, prev: string, prevAt: string, rsi: string, weekRsi: string): string =>
@@ -616,9 +628,9 @@ export const en: Messages = {
     },
     divergenceHistory: {
       forming:
-        "Since 2017, in the 10 cases with a daily and weekly divergence at once, price was higher 30 days later in 8 (median +10%, versus +2% on any day) and 90 days later in 7 (median +35%, versus +5.5%); the low held in 6. The 3 failures came in late 2019, before the COVID crash. There was no edge at 10 days, and without the weekly one the daily divergence had none either. Few cases: a hint, not a prediction.",
+        `Since 2017, in the 10 cases with a daily and weekly divergence at once, price was higher 30 days later in 8 (median +10%, versus +2% on any day) and 90 days later in 7 (median +35%, versus +5.5%); the low held in 6. The 3 failures came in late 2019, before the COVID crash. There was no edge at 10 days, and without the weekly one the daily divergence had none either. Few cases: a hint, not a prediction. Figures reviewed on ${ALERT_REVIEWED.divergence}.`,
       confirmed:
-        "Since 2017, after the 9 confirmed weekly divergences, price was higher 3 months later in 8 (median +28%, versus +5% for any week) and the low held in 5 of 7. It comes late: by confirmation price has usually bounced 7-30% already, and at 4 weeks there was no edge. Few cases: a hint, not a prediction.",
+        `Since 2017, after the 9 confirmed weekly divergences, price was higher 3 months later in 8 (median +28%, versus +5% for any week) and the low held in 5 of 7. It comes late: by confirmation price has usually bounced 7-30% already, and at 4 weeks there was no edge. Few cases: a hint, not a prediction. Figures reviewed on ${ALERT_REVIEWED.divergence}.`,
     },
   },
   cascade: {
@@ -636,8 +648,8 @@ export const en: Messages = {
     card: "Recent buyers' capitulation",
     info: [
       "Three questions, in order. **How many are losing?** (stress): short-term holders' supply in loss and adjusted MVRV (coins moved less than 155 days ago). **Are they actually selling at a loss?** (the capitulation itself): their realized loss over the last 24 hours against its 90-day average and their 24-hour SOPR. **Do the sales reach the market?**: Binance spot volume against its 30-day average and the share of market sells; the chain only sees coins that move, not sales (moving coins between wallets also counts). **Is there panic?**: the Fear & Greed Index.",
-      "The level uses the same rule as the AI analysis. It is checked every hour on the last 24 hours (not on calendar days: a capitulation crossing midnight was no longer split in two). **Capitulation levels**: realized loss of 5 times its average or more with SOPR below 1, for 6 hours in a row or more (shorter spikes did worse in the backtest). **Intense capitulation**: in addition, SOPR of 0.97 or less and sales that show up in the spot market (volume of 1.5 times its average or more, or 52% or more market sells), as in March 2020, August 2024, April 2025 or February 2026. The stress and panic questions do not change the level: they explain it.",
-      "Capitulations tend to mark the short-term bottom zone, not the day: the decline can continue (in June 2022 it fell another 20%). What usually announces the turn is the exit: SOPR reclaiming 1 and realized loss returning to its average. Bitview hourly data and Binance spot over the last 24 hours, recalculated every hour; with calendar days, the intense level came a median 10 hours later and missed 6 of 17 capitulations since 2018. Informational: the index does not use it.",
+      "The level uses the same rule as the AI analysis. It is checked every hour on the last 24 hours. **Capitulation levels**: realized loss of 5 times its average or more with SOPR below 1, for 6 hours in a row or more (shorter spikes did worse in the backtest). **Intense capitulation**: in addition, SOPR of 0.97 or less and sales that show up in the spot market (volume of 1.5 times its average or more, or 52% or more market sells), as in March 2020, August 2024, April 2025 or February 2026. The stress and panic questions do not change the level: they explain it.",
+      "Capitulations tend to mark the short-term bottom zone, not the day: the decline can continue (in June 2022 it fell another 20%). What usually announces the turn is the exit: SOPR reclaiming 1 and realized loss returning to its average. Bitview hourly data and Binance spot over the last 24 hours, recalculated every hour. Informational: the index does not use it.",
     ],
     levels: { none: "No capitulation", capitulation_levels: "Capitulation levels", intense_capitulation: "Intense capitulation" },
     asOf: (d: string) => `Data for ${d}`,

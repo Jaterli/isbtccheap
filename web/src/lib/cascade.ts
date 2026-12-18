@@ -14,6 +14,11 @@ import { fetchCandleHistory, fetchCandles, futuresData } from "./binance";
  * mercado bajista; tras el 56 % de sus rachas hubo una en los 7 días siguientes), pero avisa de menos cascadas (17 de
  * 77, frente a 29 del aviso normal): por eso es un segundo nivel y no sustituye al primero. Informativo: el índice no lo
  * usa.
+ *
+ * Actualizado el 17 dic 2026 (de marzo de 2021 a esa fecha): el aviso, 2,4 veces la base (2,7 en bajista, 1,6 en alcista) y
+ * una cascada en los 7 días siguientes en el 37 % de sus rachas (frente al 21 %); el riesgo alto, 3,6 veces (5,2 en
+ * bajista), una en el 47 % de sus 38 rachas, y a 90 días el precio más abajo en el 79 % (mediana −27 %). Las cifras de
+ * la alerta (i18n, cascadeHistory y cascadeHigh) son estas, con su fecha en CASCADE_STATS_UNTIL.
  */
 export const LONGS_MIN = 70;
 // Una vez encendido, se apaga por debajo de este (no por debajo del 70): con el dato de 5 minutos, rondando el 70 se
