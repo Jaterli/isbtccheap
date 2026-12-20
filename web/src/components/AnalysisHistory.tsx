@@ -262,16 +262,16 @@ export function AnalysisHistory() {
               <th scope="col">{tx.cols.price}</th>
               {kind === "daily" ? (
                 <>
-                  <th scope="col">{tx.cols.main}</th>
-                  {hasDays && <th scope="col">{tx.cols.days}</th>}
+                  <th scope="col" className="an-hist-col">{tx.cols.main}</th>
+                  {hasDays && <th scope="col" className="an-hist-col">{tx.cols.days}</th>}
                 </>
               ) : (
                 <>
-                  <th scope="col">{tx.weeks}</th>
+                  <th scope="col" className="an-hist-col">{tx.weeks}</th>
                   <th scope="col">{tx.cols.review}</th>
                 </>
               )}
-              <th scope="col">{tx.cols.alternative}</th>
+              <th scope="col" className="an-hist-col">{tx.cols.alternative}</th>
             </tr>
           </thead>
           <tbody>
@@ -288,11 +288,11 @@ export function AnalysisHistory() {
                         {when(it.at)}
                       </td>
                       <td className="num">{usd(it.price)}</td>
-                      <td className="num">
+                      <td className="num an-hist-col">
                         <MoveCell m={it.hours} window={tx.windowFull(it.hours.hours)} short={tx.windowShort(it.hours.hours)} />
                       </td>
-                      {hasDays && <td className="num">{it.days ? <MoveCell m={it.days} window={tx.windowFull(it.days.hours)} short={tx.windowShort(it.days.hours)} /> : "—"}</td>}
-                      <td className="num">
+                      {hasDays && <td className="num an-hist-col">{it.days ? <MoveCell m={it.days} window={tx.windowFull(it.days.hours)} short={tx.windowShort(it.days.hours)} /> : "—"}</td>}
+                      <td className="num an-hist-col">
                         <span className="an-hist-move">
                           <Dir d={it.alternative.direction} /> {usd(it.alternative.target)} <AltTag result={it.alternative.result} />
                         </span>
@@ -323,7 +323,7 @@ export function AnalysisHistory() {
                         {when(it.at)}
                       </td>
                       <td className="num">{usd(it.price)}</td>
-                      <td className="num">
+                      <td className="num an-hist-col">
                         <MoveCell m={it.outlook} window={tx.windowDays(it.outlook.days)} short={tx.windowDaysShort(it.outlook.days)} />
                         {it.kept && it.kept.length > 0 && (
                           <span className="an-hist-flag" title={tx.kept(it.kept.length, it.kept.map((d) => when(d)).join(", "))}>
@@ -337,7 +337,7 @@ export function AnalysisHistory() {
                         )}
                       </td>
                       <td className="num">{`${usd(it.review_below)} – ${usd(it.review_above)}`}</td>
-                      <td className="num">
+                      <td className="num an-hist-col">
                         <span className="an-hist-move">
                           <Dir d={it.alternative.direction} /> {usd(it.alternative.target)} <AltTag result={it.alternative.result} />
                         </span>

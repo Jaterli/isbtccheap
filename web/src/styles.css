@@ -1177,6 +1177,10 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-hist-flag { color: var(--muted); font-size: 0.85em; white-space: nowrap; cursor: help; }
 .an-res { display: inline-block; min-width: 1.3em; padding: 0 3px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; text-align: center; white-space: nowrap; border: 1px solid currentColor; }
 .an-dir { font-size: 0.8em; }
+/* Columnas de escenarios del histórico a la izquierda (la tabla alinea todo a la derecha) y el icono de dirección en un
+   hueco fijo: así ▲ ▼ ◆ quedan en columna y los precios empiezan siempre en el mismo sitio, también en los rangos */
+.an-hist-table th.an-hist-col, .an-hist-table td.an-hist-col { text-align: left; }
+.an-hist-table .an-dir { display: inline-block; width: 1.1em; text-align: center; }
 .an-dir.up { color: var(--band-1); }
 .an-dir.down { color: var(--band-5); }
 .an-dir.side { color: var(--muted); }
