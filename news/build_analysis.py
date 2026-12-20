@@ -999,9 +999,11 @@ ZONE_MIN_ATR = 0.15
 CONFLUENCE_ATR = 0.1  # margen (en ATR diario) para que un nivel puntual cuente como dentro de una zona
 # Candidatas del mismo lado a menos de MERGE_GAP_ATR (en ATR diario) una de otra, juntas, si la unión no pasa de
 # MERGE_MAX_WIDTH_ATR: el 14 dic 2026 salieron S1 y S2 a un 0,9 % (0,13 ATR), y un pivote diario suelto (49.000 $) junto a
-# una zona de 4 h (48.745-48.980 $) contaba como otra candidata. Con 0 no se juntan
+# una zona de 4 h (48.745-48.980 $) contaba como otra candidata. Con 0 no se juntan. Con un tope de 0,6 ATR (20 dic
+# 2026) la zona de 4 h del mínimo del 11 dic (45.649-46.185 $, 3 reacciones) se juntaba con otra ya muy atravesada
+# (44.998-45.428 $, 7 cruces desde su última reacción) en un S1 de 44.998-46.185 $ (2,5 %, 0,4 ATR)
 MERGE_GAP_ATR = 0.25
-MERGE_MAX_WIDTH_ATR = 0.6
+MERGE_MAX_WIDTH_ATR = 0.3
 
 
 def _merge_close(raw: list[dict], price: float, atr_1d: float) -> list[dict]:
