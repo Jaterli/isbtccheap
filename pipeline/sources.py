@@ -3,6 +3,7 @@ indexado por fecha (UTC, sin hora). Si una fuente falla se lanza la excepción y
 la trata como métrica ausente."""
 
 import os
+import time
 
 import pandas as pd
 import requests
@@ -50,8 +51,24 @@ def fear_greed() -> pd.Series:
     return s.sort_index()
 
 
+# Reintentos de FRED, con la espera antes de cada uno: desde el 19 dic 2026 fallaba a ratos en la acción de GitHub (el 21,
+# las dos primeras series sí y la tercera no) y, sin sus series, la categoría de liquidez salía vacía
+FRED_RETRY_WAITS = (5, 20)
+
+
 def fred(series_id: str) -> pd.Series:
-    """FRED (St. Louis Fed). Con FRED_API_KEY usa la API oficial; sin ella, el CSV público."""
+    """FRED (St. Louis Fed). Con FRED_API_KEY usa la API oficial; sin ella, el CSV público (que responde 403 a algunas
+    redes desde diciembre de 2026). Con FRED_RETRY_WAITS reintentos."""
+    for wait in (*FRED_RETRY_WAITS, None):
+        try:
+            return _fred(series_id)
+        except Exception:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+def _fred(series_id: str) -> pd.Series:
     api_key = os.environ.get("FRED_API_KEY")
     if api_key:
         obs = _get(

@@ -28,6 +28,7 @@ SENTIMENT_DECIMALS = {"fear_greed": 0, "etf_flows": 0}
 CATEGORY_FILES = {"sentimiento": "sentiment.json", "liquidez": "liquidity_scores.json", "valoracion": "valuation_scores.json", "ciclo": "cycle_scores.json"}
 # Las cuatro últimas, para la liquidez global: balances del BCE y del Banco de Japón y los tipos de cambio
 FRED_SERIES = ["WALCL", "WTREGEN", "RRPONTSYD", "DTWEXBGS", "ECBASSETSW", "JPNASSETS", "DEXUSEU", "DEXJPUS", "NFCI", "DGS2", "DGS10", "T10Y2Y", "VIXCLS"]
+FRED_GIVE_UP = 3
 
 ATTRIBUTION = [
     {"name": "Coin Metrics Community", "url": "https://coinmetrics.io/community-network-data/", "license": "CC BY-NC 4.0"},
@@ -86,16 +87,23 @@ def fetch_all() -> tuple:
         "vix_cboe": sources.cboe_vix,
     }
     tasks.update({sid: (lambda sid=sid: sources.fred(sid)) for sid in FRED_SERIES})
+    fred_fails = 0
     for name, fn in tasks.items():
-        if name in FRED_SERIES and any(s in missing for s in FRED_SERIES):
-            missing.append(name)  # si FRED no responde, no esperamos al timeout de cada serie
+        # Si FRED no responde (FRED_GIVE_UP series seguidas fallidas, cada una con sus reintentos), no esperamos al
+        # timeout de las demás. Antes bastaba un fallo y, desde el 19 dic 2026, un fallo puntual dejaba sin liquidez
+        if name in FRED_SERIES and fred_fails >= FRED_GIVE_UP:
+            missing.append(name)
             continue
         try:
             extra[name] = fn()
             log.info("OK   %s (%d filas)", name, len(extra[name]))
+            if name in FRED_SERIES:
+                fred_fails = 0
         except Exception as e:  # una fuente caída no debe tumbar el pipeline
             log.warning("FALLO %s: %s", name, e)
             missing.append(name)
+            if name in FRED_SERIES:
+                fred_fails += 1
     return cm, extra, missing
 
 

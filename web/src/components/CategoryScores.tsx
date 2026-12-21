@@ -118,7 +118,8 @@ export function CategoryScores({ history, file, category, metrics, info = [], tx
   }, [file]);
 
   const full = useMemo((): Series | null => {
-    if (!history || !data || history.dates[0] !== data.start) return null;
+    // Sin la categoría (si su fuente cayó, el archivo la trae vacía: liquidez sin FRED, 19 dic 2026), el aviso de error
+    if (!history || !data || !Array.isArray(data.category) || history.dates[0] !== data.start) return null;
     const n = Math.min(history.dates.length, data.category.length);
     const fit = (a: (number | null)[] | undefined) => (a ?? []).slice(0, n).concat(Array(Math.max(0, n - (a?.length ?? 0))).fill(null));
     return {

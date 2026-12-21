@@ -18,8 +18,14 @@ export type CategoriesSeries = PriceSeries & Record<Row, (number | null)[]>;
  */
 export function categoriesSeries(h: History, c: CategoriesJson): CategoriesSeries | null {
   if (h.dates[0] !== c.start) return null;
-  const n = Math.min(h.dates.length, c.categories.valoracion.length);
-  const cats = Object.fromEntries(Object.entries(c.categories).map(([k, v]) => [k, v.slice(0, n)])) as CategoriesJson["categories"];
+  const present = Object.values(c.categories).filter((v): v is (number | null)[] => Array.isArray(v));
+  if (!present.length) return null;
+  const n = Math.min(h.dates.length, ...present.map((v) => v.length));
+  // Una categoría que falta en el archivo (su fuente cayó: el 19 dic 2026, FRED, y sin ella la liquidez) va vacía, sin
+  // romper la página: el gráfico y la tabla ya saltan los días sin dato
+  const cats = Object.fromEntries(
+    ROWS.filter((k) => k !== "score").map((k) => [k, Array.isArray(c.categories[k]) ? c.categories[k].slice(0, n) : Array(n).fill(null)]),
+  ) as CategoriesJson["categories"];
   return {
     time: h.dates.slice(0, n).map((d) => Date.parse(`${d}T00:00:00Z`)),
     price: h.price.slice(0, n),
