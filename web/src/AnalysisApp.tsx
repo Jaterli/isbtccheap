@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnalysisChart } from "./components/AnalysisChart";
+import { LAYERS, LayersMenu, useHiddenLayers } from "./components/LayersMenu";
 import { TrendChart } from "./components/TrendChart";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
@@ -85,6 +86,9 @@ export function AnalysisApp() {
   const [after, setAfter] = useState<Record<ChartTf, Candle[]> | null>(null);
   // 4 h: las próximas horas y días, con los escenarios · 1D: unos 6 meses, para ver qué niveles se han superado o perdido
   const [chartTf, setChartTf] = useState<ChartTf>("4h");
+  // Capas del gráfico que se pueden ocultar (líneas de tendencia, liquidez y Fibonacci), en el desplegable junto a la
+  // temporalidad; solo las que hay en el gráfico (las líneas de tendencia, en 4 h)
+  const layers = useHiddenLayers();
   const [candleError, setCandleError] = useState(false);
 
   // El análisis se lee al cargar (cambia una vez al día) y las velas, las de su momento: no se refrescan. Las posteriores,
@@ -160,14 +164,23 @@ export function AnalysisApp() {
 
         {analysis && candles ? (
           <>
-            <div className="segmented small an-tf" role="radiogroup" aria-label={t.timeframeAria}>
-              {(["1h", "4h"] as const).map((v) => (
-                <button key={v} role="radio" aria-checked={chartTf === v} className={chartTf === v ? "active" : ""} onClick={() => setChartTf(v)}>
-                  {t.timeframes[v].short}
-                </button>
-              ))}
+            <div className="an-controls">
+              <div className="segmented small" role="radiogroup" aria-label={t.timeframeAria}>
+                {(["1h", "4h"] as const).map((v) => (
+                  <button key={v} role="radio" aria-checked={chartTf === v} className={chartTf === v ? "active" : ""} onClick={() => setChartTf(v)}>
+                    {t.timeframes[v].short}
+                  </button>
+                ))}
+              </div>
+              <LayersMenu
+                available={LAYERS.filter((l) =>
+                  l === "trendlines" ? chartTf === "4h" : l === "liquidity" ? !!analysis.liquidity?.pools[chartTf]?.length : !!analysis.fibonacci?.length,
+                )}
+                hidden={layers.hidden}
+                toggle={layers.toggle}
+              />
             </div>
-            <AnalysisChart analysis={analysis} candles={candles[chartTf]} after={after?.[chartTf]} tf={chartTf} />
+            <AnalysisChart analysis={analysis} candles={candles[chartTf]} after={after?.[chartTf]} tf={chartTf} hidden={layers.hidden} />
           </>
         ) : (
           <p className="muted chart-placeholder" role="status">{missing ? tx.unavailable : candleError ? t.charts.error : t.loading}</p>

@@ -351,6 +351,9 @@ export const es = {
     close: "Cierre",
     legendLiquidity: "– – liquidez pendiente",
     legendTrendline: "— líneas de tendencia de 4 h (○ ruptura, ● confirmada)",
+    layersAria: "Mostrar u ocultar en el gráfico",
+    layers: { trendlines: "Líneas de tendencia", liquidity: "Liquidez", fibonacci: "Fibonacci" },
+    layersButton: "Indicadores",
     legendTrendlineShort: "— líneas de tendencia (○ ruptura, ● confirmada)",
     fibLabel: (ratio: string, tf: string, correction: boolean, price: string) =>
       `Fib ${(Number(ratio) * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} % ${tf === "1w" ? "semanal" : "diario"}${correction ? " (corrección)" : ""} · ${price}`,

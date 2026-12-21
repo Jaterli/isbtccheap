@@ -338,6 +338,9 @@ export const en: Messages = {
     close: "Close",
     legendLiquidity: "– – resting liquidity",
     legendTrendline: "— 4h trendlines (○ break, ● confirmed)",
+    layersAria: "Show or hide on the chart",
+    layers: { trendlines: "Trendlines", liquidity: "Liquidity", fibonacci: "Fibonacci" },
+    layersButton: "Indicators",
     legendTrendlineShort: "— trendlines (○ break, ● confirmed)",
     fibLabel: (ratio: string, tf: string, correction: boolean, price: string) =>
       `Fib ${(Number(ratio) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}% ${tf === "1w" ? "weekly" : "daily"}${correction ? " (pullback)" : ""} · ${price}`,

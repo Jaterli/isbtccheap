@@ -4,6 +4,7 @@ import type { Analysis, ChartTf, Direction } from "../lib/analysis";
 import { axisPad, fmtTime, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
 import type { Candle } from "../types";
 import { lineAt, trendLines } from "../lib/trendlines";
+import type { Layer } from "./LayersMenu";
 import { BtcIcon } from "./BtcIcon";
 
 const PAD_L = 4;
@@ -21,9 +22,10 @@ const HOURS_PART = 0.45;
  * de las próximas horas. Las velas posteriores al análisis (`after`), muy transparentes, muestran lo que ha hecho el
  * precio desde entonces, en la zona de los escenarios. En 1 h o en 4 h (`tf`).
  */
-export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: Analysis; candles: Candle[]; after?: Candle[]; tf: ChartTf }) {
+export function AnalysisChart({ analysis: a, candles, after, tf, hidden = [] }: { analysis: Analysis; candles: Candle[]; after?: Candle[]; tf: ChartTf; hidden?: Layer[] }) {
   const { ref, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
+  const on = (l: Layer) => !hidden.includes(l);
   const tx = t.analysis;
 
   // Horas de cada vela; en 1 h, 5 días (2,5 en móvil) y en 4 h, 16 (9 en móvil)
@@ -78,9 +80,9 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
   const xMid = days ? xNow + (xEnd - xNow) * HOURS_PART : hk ? x(n - 1 + hk) : xEnd;
   const bodyW = Math.max(1, step * 0.62);
   // Liquidez pendiente de la temporalidad del gráfico, solo la que cae dentro de la escala (los imbalances no se dibujan)
-  const pools = (a.liquidity?.pools[tf] ?? []).filter((p) => p.price >= chart.lo && p.price <= chart.hi);
+  const allPools = (a.liquidity?.pools[tf] ?? []).filter((p) => p.price >= chart.lo && p.price <= chart.hi);
   // Niveles de Fibonacci de los que sale algún objetivo o invalidación: líneas, no zonas
-  const fibs = (a.fibonacci ?? []).filter((f) => f.price >= chart.lo && f.price <= chart.hi);
+  const allFibs = (a.fibonacci ?? []).filter((f) => f.price >= chart.lo && f.price <= chart.hi);
   // x de la vela de un día (AAAA-MM-DD); si es anterior a las mostradas, el borde izquierdo
   const xAt = (d: string) => {
     const k = shown.findIndex((c) => c.time >= Date.parse(`${d}T00:00:00Z`));
@@ -90,7 +92,10 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
   const hc = all[h];
   // Líneas de tendencia de 4 h (prueba): con las velas congeladas del análisis, sin lo que vino después; se prolongan
   // sobre las velas posteriores para ver si las respetó
-  const lines = useMemo(() => (tf === "4h" ? trendLines(candles) : []), [candles, tf]);
+  const allLines = useMemo(() => (tf === "4h" ? trendLines(candles) : []), [candles, tf]);
+  const lines = on("trendlines") ? allLines : [];
+  const pools = on("liquidity") ? allPools : [];
+  const fibs = on("fibonacci") ? allFibs : [];
   const off = candles.length - n;
   const cls = (d: Direction) => (d === "alcista" ? "up" : d === "bajista" ? "down" : "flat");
 
