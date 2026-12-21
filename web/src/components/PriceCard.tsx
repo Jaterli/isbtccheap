@@ -535,6 +535,7 @@ export function PriceCard({ active }: { active: boolean }) {
     return trendLines(win).map((l) => ({
       kind: l.kind,
       confirmed: l.confirmed,
+      provisional: l.provisional,
       values: view.close.map((_, i) => (from + i >= ws + l.i1 ? lineAt(l, from + i - ws) : null)),
       pivots: [l.i1, l.i2].map(vis).filter((i) => i >= 0),
       broken: l.broken === null || vis(l.broken) < 0 ? null : vis(l.broken),
@@ -740,7 +741,7 @@ export function PriceCard({ active }: { active: boolean }) {
                     (hueca; rellena si la confirma la vela siguiente) */}
                 <g clipPath={`url(#${clipId})`}>
                   {tLines.map((l) => (
-                    <g key={l.kind} className={`an-tline ${l.kind}`}>
+                    <g key={l.kind} className={`an-tline ${l.kind}${l.provisional ? " provisional" : ""}`}>
                       <path d={linePath(l.values, x, chart.y)} fill="none" />
                       {l.pivots.map((i) => (
                         <circle key={i} cx={x(i)} cy={chart.y(l.values[i] ?? 0)} r="2.5" />
@@ -847,8 +848,13 @@ export function PriceCard({ active }: { active: boolean }) {
             </div>
               {/* RSI de 14 velas bajo el precio, con las mismas velas a la vista: 70 y 30 (sobrecompra y sobreventa) */}
             {showRsi && (() => {
-                const ry = (v: number) => RSI_PAD + (1 - v / 100) * (RH - 2 * RSI_PAD);
                 const vals = rsiValues.slice(from, to + 1);
+                // Escala ajustada a lo visible (con 30 y 70 siempre dentro y 3 puntos de margen), no de 0 a 100: el RSI
+                // casi nunca pasa de 20-80 y quedaban bandas vacías arriba y abajo
+                const seen = vals.filter((v): v is number => v != null);
+                const lo = Math.max(0, Math.min(30, ...seen) - 3);
+                const hi = Math.min(100, Math.max(70, ...seen) + 3);
+                const ry = (v: number) => RSI_PAD + ((hi - v) / (hi - lo)) * (RH - 2 * RSI_PAD);
                 return (
                   <>
                   <svg

@@ -1011,6 +1011,8 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-tline.down line, .an-tline.down path { stroke: var(--band-5); }
 .an-tline.up line, .an-tline.up path { stroke: var(--band-1); }
 .an-tline circle { opacity: 0.85; }
+/* Con el segundo punto en un giro provisional (sin confirmar), discontinua */
+.an-tline.provisional line, .an-tline.provisional path { stroke-dasharray: 6 4; }
 .an-tline.down circle { fill: var(--band-5); }
 .an-tline.up circle { fill: var(--band-1); }
 .an-tline circle.break { fill: var(--surface); stroke-width: 1.5; }

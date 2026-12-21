@@ -203,7 +203,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf, hidden = [] }: 
           const i1 = off + n - 1 + m;
           const b = l.broken !== null && l.broken >= off ? l.broken : null;
           return (
-            <g key={l.kind} className={`an-tline ${l.kind}`} clipPath="url(#an-plot)">
+            <g key={l.kind} className={`an-tline ${l.kind}${l.provisional ? " provisional" : ""}`} clipPath="url(#an-plot)">
               <line x1={x(i0 - off)} x2={x(i1 - off)} y1={y(lineAt(l, i0))} y2={y(lineAt(l, i1))} />
               {[l.i1, l.i2].filter((i) => i >= off).map((i) => (
                 <circle key={i} cx={x(i - off)} cy={y(lineAt(l, i))} r="2.5" />
