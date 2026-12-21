@@ -336,6 +336,7 @@ export const en: Messages = {
     unavailable: "The analysis is not available yet.",
     close: "Close",
     legendLiquidity: "– – resting liquidity",
+    legendTrendline: "— 4h trendlines (○ break, ● confirmed)",
     fibLabel: (ratio: string, tf: string, correction: boolean, price: string) =>
       `Fib ${(Number(ratio) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}% ${tf === "1w" ? "weekly" : "daily"}${correction ? " (pullback)" : ""} · ${price}`,
     liquidityLabel: "Liquidity",

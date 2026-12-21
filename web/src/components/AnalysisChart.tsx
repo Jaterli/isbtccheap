@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import type { Analysis, ChartTf, Direction } from "../lib/analysis";
 import { axisPad, fmtTime, niceTicks, shortUsd, usd, useWidth } from "../lib/chart";
 import type { Candle } from "../types";
+import { lineAt, trendLines } from "../lib/trendlines";
 import { BtcIcon } from "./BtcIcon";
 
 const PAD_L = 4;
@@ -87,6 +88,10 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
   };
   const h = hover ?? n - 1;
   const hc = all[h];
+  // Líneas de tendencia de 4 h (prueba): con las velas congeladas del análisis, sin lo que vino después; se prolongan
+  // sobre las velas posteriores para ver si las respetó
+  const lines = useMemo(() => (tf === "4h" ? trendLines(candles) : []), [candles, tf]);
+  const off = candles.length - n;
   const cls = (d: Direction) => (d === "alcista" ? "up" : d === "bajista" ? "down" : "flat");
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
@@ -113,6 +118,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
         {h >= n && <span className="muted small">{tx.afterTag}</span>}
         <span className="muted small">{tx.legendStyle}</span>
         {pools.length > 0 && <span className="muted small">{tx.legendLiquidity}</span>}
+        {lines.length > 0 && <span className="muted small">{tx.legendTrendline}</span>}
       </p>
       <svg width={width} height={H} role="img" aria-label={tx.chartAria} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
         <defs>
@@ -183,6 +189,24 @@ export function AnalysisChart({ analysis: a, candles, after, tf }: { analysis: A
               </>
             )}
         </>
+
+        <clipPath id="an-plot">
+          <rect x={PAD_L} y={PAD_T} width={plotW} height={plotH} />
+        </clipPath>
+        {lines.map((l) => {
+          const i0 = Math.max(l.i1, off);
+          const i1 = off + n - 1 + m;
+          const b = l.broken !== null && l.broken >= off ? l.broken : null;
+          return (
+            <g key={l.kind} className={`an-tline ${l.kind}`} clipPath="url(#an-plot)">
+              <line x1={x(i0 - off)} x2={x(i1 - off)} y1={y(lineAt(l, i0))} y2={y(lineAt(l, i1))} />
+              {[l.i1, l.i2].filter((i) => i >= off).map((i) => (
+                <circle key={i} cx={x(i - off)} cy={y(lineAt(l, i))} r="2.5" />
+              ))}
+              {b !== null && <circle cx={x(b - off)} cy={y(lineAt(l, b))} r="4" className={l.confirmed ? "break confirmed" : "break"} />}
+            </g>
+          );
+        })}
 
         {/* La de la vela del análisis, completa, primero: queda debajo de la congelada */}
         {[...(same ? [{ c: same, i: n - 1, faded: true }] : []), ...all.map((c, i) => ({ c, i, faded: i >= n }))].map(({ c, i, faded }) => {

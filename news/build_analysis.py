@@ -74,6 +74,10 @@ NEWS_MAX_HOURS = 48
 MAX_LEVELS = 2
 # Distancia máxima de un objetivo hasta el próximo análisis (2-3 días): un 20 % ya no es un escenario razonable
 MAX_MOVE = 0.20
+# La invalidación del escenario principal, como mucho a la distancia del objetivo (como el stop frente al beneficio de
+# una operación); el margen evita rechazar niveles de los datos casi equidistantes. Hasta el 21 dic 2026, la mitad de
+# los análisis la ponía más lejos (los bajistas: objetivo a un 1,9 % e invalidación a un 2,3 % de mediana)
+MAX_INVALIDATION_RATIO = 1.05
 
 # Calendario (hora de Madrid): lunes, miércoles y viernes a las 12:00. Desde el 13 dic 2026; antes, a diario con un
 # escenario de las próximas horas (4-24 h) y otro de 1-2 días (48 h): en 66 análisis, 32 y 34 no tocaron ni el objetivo ni
@@ -143,7 +147,9 @@ sí solo. La liquidez \
 pendiente y los imbalances sirven para situar objetivos e invalidaciones, pero no atraen al precio: desde 2019 el \
 precio llega a ellos algo menos que a cualquier otro nivel a la misma distancia, así que no justifican por sí solos la \
 dirección del escenario. Fibonacci sirve para los objetivos, sobre todo cuando el precio atraviesa un tramo sin zonas \
-de reacción, como un imbalance grande.
+de reacción, como un imbalance grande. La invalidación del escenario principal queda, como mucho, a la misma distancia \
+del precio que su objetivo, como el stop de una operación frente a su beneficio: si el nivel que lo invalidaría está \
+más lejos, elige un objetivo más lejano, una invalidación en un nivel más cercano o el lateral.
 
 5. Las claves (notes) son lo único que verá quien redacte los textos, además de tus zonas y escenarios: cada una con \
 sus cifras exactas de los datos y bien interpretada (por ejemplo, si un dato salió por encima o por debajo de la \
@@ -1522,6 +1528,8 @@ def validate(a: dict, price: float, data: dict | None = None) -> dict:
     # El plazo lo pone el calendario, no el modelo: hasta el próximo análisis programado
     short, alt = move(a["outlook"], MAX_MOVE), move(a["alternative"], MAX_MOVE)
     short["horizon_hours"] = horizon_hours()
+    if short.get("invalidation") and abs(short["invalidation"] / price - 1) > MAX_INVALIDATION_RATIO * abs(short["target"] / price - 1):
+        raise ValueError(f"invalidación más lejos que el objetivo: {short['invalidation']} frente a {short['target']} (precio {price:.0f})")
     for name, m in (("principal", short), ("alternativo", alt)):
         for field in ("target", "invalidation"):
             b = m.get(f"{field}_basis")

@@ -989,6 +989,19 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 /* Liquidez pendiente (líneas discontinuas): discreta, por debajo de las zonas del modelo */
 .an-liq line { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.45; }
 .an-liq text { fill: var(--muted); font-size: 10px; }
+/* Líneas de tendencia de 4 h (prueba): la bajista en rojo y la alcista en verde; la ruptura, hueca, y rellena si la
+   confirma la vela siguiente */
+.an-tline line { stroke-width: 1.5; opacity: 0.85; }
+.an-tline.down line { stroke: var(--band-5); }
+.an-tline.up line { stroke: var(--band-1); }
+.an-tline circle { opacity: 0.85; }
+.an-tline.down circle { fill: var(--band-5); }
+.an-tline.up circle { fill: var(--band-1); }
+.an-tline circle.break { fill: var(--surface); stroke-width: 1.5; }
+.an-tline.down circle.break { stroke: var(--band-5); }
+.an-tline.up circle.break { stroke: var(--band-1); }
+.an-tline.down circle.break.confirmed { fill: var(--band-5); }
+.an-tline.up circle.break.confirmed { fill: var(--band-1); }
 /* Fibonacci del que sale un objetivo o una invalidación: línea fina, no zona */
 .an-fib line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 6 2 1 2; opacity: 0.8; }
 /* Con un contorno del color de fondo, para que se lea aunque cruce velas o zonas */
