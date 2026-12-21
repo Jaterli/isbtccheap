@@ -497,6 +497,19 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .price-card .ma-4 { --c: var(--band-3); }
 .ma-line { fill: none; stroke: var(--c); stroke-width: 1.3; opacity: 0.9; }
 .legend.ma-chip::before { background: var(--c); }
+/* RSI bajo el precio: la línea, neutra (el naranja es el de Wall Street y las medias tienen los suyos); 70 y 30,
+   discontinuas, con la franja entre ellas muy suave */
+.price-card .rsi-option, .price-card .rsi-chip { --c: var(--fg); }
+.price-rsi { display: block; margin-top: 2px; }
+.rsi-line { fill: none; stroke: var(--fg); stroke-width: 1.3; opacity: 0.8; }
+.rsi-level { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
+.rsi-band { fill: var(--fg); opacity: 0.04; }
+/* Divergencias del RSI: alcista en verde, bajista en rojo; en el precio y en el RSI, de giro a giro */
+.rsi-div line, line.rsi-div { stroke-width: 1.6; }
+.rsi-div.bullish line, line.rsi-div.bullish { stroke: var(--band-1); }
+.rsi-div.bearish line, line.rsi-div.bearish { stroke: var(--band-5); }
+.rsi-div.bullish circle { fill: var(--band-1); }
+.rsi-div.bearish circle { fill: var(--band-5); }
 /* Desplegable MA de la cabecera: el botón (con cuántas hay activas) y el menú, bajo él y alineado a su derecha */
 .ma-menu-wrap { position: relative; flex: none; }
 /* En la tarjeta de valoración, a la derecha de los periodos (los botones de zoom, si los hay, después) */

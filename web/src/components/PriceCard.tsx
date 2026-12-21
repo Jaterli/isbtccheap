@@ -4,6 +4,7 @@ import { fetchCandleHistory, fetchCandles } from "../lib/binance";
 import { axisPad, axisTextWidth, linePath, logPriceScale, usd, useWidth } from "../lib/chart";
 import { usePanZoom } from "../lib/panZoom";
 import { lineAt, trendLines } from "../lib/trendlines";
+import { chartDivergences, rsi } from "../lib/divergence";
 import { wallStreetOpens } from "../lib/wallStreet";
 import { RefreshStatus } from "./RefreshStatus";
 import { ToEndButton } from "./ToEndButton";
@@ -81,6 +82,13 @@ const MAS_KEY = "isbtccheap:price-mas";
 const WS_KEY = "isbtccheap:price-ws";
 // Líneas de tendencia, mostrar u ocultar (se guarda), como las medias
 const TL_KEY = "isbtccheap:price-trendlines";
+// RSI de 14 velas en un panel bajo el precio, mostrar u ocultar (se guarda), como las medias
+const RSI_KEY = "isbtccheap:price-rsi";
+// Alto del panel del RSI: de partida RSI_H; se cambia con su tirador, entre RSI_LIMITS, y se guarda
+const RSI_H = 192;
+const RSI_LIMITS = [60, 400] as const;
+const RSI_HEIGHT_KEY = "isbtccheap:price-rsi-height";
+const RSI_PAD = 4;
 // Ampliado a todo el ancho del panel en escritorio (también la columna de noticias y agenda; styles.css, .wide): se guarda
 const WIDE_KEY = "isbtccheap:price-wide";
 function loadWide(): boolean {
@@ -282,6 +290,22 @@ export function PriceCard({ active }: { active: boolean }) {
       }
       return !v;
     });
+  const [rsiOn, setRsiOn] = useState(() => {
+    try {
+      return localStorage.getItem(RSI_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleRsi = () =>
+    setRsiOn((v) => {
+      try {
+        localStorage.setItem(RSI_KEY, v ? "0" : "1");
+      } catch {
+        /* almacenamiento no disponible: no pasa nada */
+      }
+      return !v;
+    });
   const bigScreen = useMediaQuery("(min-width: 640px)");
   const [wide, setWide] = useState(loadWide);
   const toggleWide = () =>
@@ -364,25 +388,46 @@ export function PriceCard({ active }: { active: boolean }) {
       /* almacenamiento no disponible */
     }
   };
-  const startResize = (e: PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const y0 = e.clientY;
-    const base = H;
-    const move = (ev: globalThis.PointerEvent) => saveHeight(base + ev.clientY - y0);
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-  };
-  const keyResize = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = e.key === "ArrowUp" ? -10 : e.key === "ArrowDown" ? 10 : 0;
-    if (!step) return;
-    e.preventDefault();
-    saveHeight(H + step);
+  // Tiradores de alto (el del precio y el del RSI): arrastrando o con las flechas, de 10 en 10
+  const resizer = (current: number, save: (h: number) => void) => ({
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const y0 = e.clientY;
+      const move = (ev: globalThis.PointerEvent) => save(current + ev.clientY - y0);
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    },
+    onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+      const step = e.key === "ArrowUp" ? -10 : e.key === "ArrowDown" ? 10 : 0;
+      if (!step) return;
+      e.preventDefault();
+      save(current + step);
+    },
+  });
+  const [rsiHeight, setRsiHeight] = useState<number | null>(() => {
+    try {
+      const h = Number(localStorage.getItem(RSI_HEIGHT_KEY));
+      return h >= RSI_LIMITS[0] && h <= RSI_LIMITS[1] ? h : null;
+    } catch {
+      return null;
+    }
+  });
+  const RH = rsiHeight ?? RSI_H;
+  const saveRsiHeight = (h: number | null) => {
+    const v = h === null ? null : Math.round(Math.min(RSI_LIMITS[1], Math.max(RSI_LIMITS[0], h)));
+    setRsiHeight(v);
+    try {
+      if (v === null) localStorage.removeItem(RSI_HEIGHT_KEY);
+      else localStorage.setItem(RSI_HEIGHT_KEY, String(v));
+    } catch {
+      /* almacenamiento no disponible */
+    }
   };
 
   const plotH = H - PAD_T - AXIS_H;
@@ -458,7 +503,21 @@ export function PriceCard({ active }: { active: boolean }) {
   // Las medias, solo en pantallas de 640 px o más: en las pequeñas no hay desplegable, y las elegidas en una grande no se
   // dibujan
   const maOn = new Set(bigScreen ? (mas[shownTf] ?? []) : []);
-  const menuOn = maOn.size + (showWs ? 1 : 0) + (showTl ? 1 : 0);
+  // RSI: con todas las velas descargadas (las primeras de lo visible ya tienen su valor); como las medias, se elige en el
+  // desplegable (pantallas de 640 px o más)
+  const showRsi = bigScreen && rsiOn;
+  const rsiValues = useMemo(() => (data && showRsi ? rsi(data.close) : []), [data, showRsi]);
+  // Divergencias del RSI (con el RSI a la vista, solo en su panel): las que caen enteras en lo visible, en índices visibles
+  const divs = useMemo(
+    () =>
+      data && showRsi
+        ? chartDivergences(data.high, data.low, rsiValues)
+            .filter((d) => d.a >= from && d.b <= to)
+            .map((d) => ({ ...d, a: d.a - from, b: d.b - from }))
+        : [],
+    [data, showRsi, rsiValues, from, to],
+  );
+  const menuOn = maOn.size + (showWs ? 1 : 0) + (showTl ? 1 : 0) + (showRsi ? 1 : 0);
   const maLabel = (m: MaSpec) => tx.maLabel(m.kind, m.weeks ?? m.n, !!m.weeks);
   // Las líneas en coordenadas de lo visible: sus valores vela a vela (null antes del primer giro), para dibujarlas como
   // curva en la escala logarítmica; los giros y la ruptura, por índice visible
@@ -553,6 +612,11 @@ export function PriceCard({ active }: { active: boolean }) {
                     {tx.wsOption}
                   </label>
                 )}
+                <label className="ma-option rsi-option" title={tx.rsiOption}>
+                  <input type="checkbox" checked={rsiOn} onChange={toggleRsi} />
+                  <span className="ma-swatch" aria-hidden="true" />
+                  {tx.rsiOption}
+                </label>
                 {/* Líneas de tendencia: en 1 h y temporalidades mayores */}
                 {tlAvailable && (
                   <label className="ma-option tl-option" title={tx.tlOption}>
@@ -610,6 +674,12 @@ export function PriceCard({ active }: { active: boolean }) {
                     </span>
                   );
                 })}
+                {divs.length > 0 && <span className="muted small">{tx.rsiDivLegend}</span>}
+                {showRsi && (
+                  <span className="legend ma-chip rsi-chip num">
+                    RSI 14 <strong>{rsiValues[from + h] == null ? "—" : Math.round(rsiValues[from + h]!)}</strong>
+                  </span>
+                )}
                 {tLines.length > 0 && <span className="muted small">{t.analysis.legendTrendlineShort}</span>}
                 <RefreshStatus nextAt={nextAt} loading={loading} />
               </p>
@@ -770,12 +840,65 @@ export function PriceCard({ active }: { active: boolean }) {
               aria-valuemax={HEIGHT_LIMITS[1]}
               tabIndex={0}
               title={t.history.resizeTitle}
-              onPointerDown={startResize}
+              {...resizer(H, saveHeight)}
               onDoubleClick={() => saveHeight(null)}
-              onKeyDown={keyResize}
             >
               <span />
             </div>
+              {/* RSI de 14 velas bajo el precio, con las mismas velas a la vista: 70 y 30 (sobrecompra y sobreventa) */}
+            {showRsi && (() => {
+                const ry = (v: number) => RSI_PAD + (1 - v / 100) * (RH - 2 * RSI_PAD);
+                const vals = rsiValues.slice(from, to + 1);
+                return (
+                  <>
+                  <svg
+                    width={width}
+                    height={RH}
+                    role="img"
+                    aria-label={tx.rsiAria}
+                    className="price-rsi"
+                    onPointerMove={(e) => {
+                      const px = e.clientX - e.currentTarget.getBoundingClientRect().left - PAD_L;
+                      setCursorY(null);
+                      setHover(Math.min(N - 1, Math.max(0, candles ? Math.floor(px / step) : Math.round((px / dataW) * (N - 1)))));
+                    }}
+                    onPointerLeave={() => setHover(null)}
+                  >
+                    <rect x={PAD_L} width={plotW} y={ry(70)} height={ry(30) - ry(70)} className="rsi-band" />
+                    {[70, 50, 30].map((v) => (
+                      <g key={v}>
+                        <line x1={PAD_L} x2={PAD_L + plotW} y1={ry(v)} y2={ry(v)} className={v === 50 ? "grid" : "rsi-level"} />
+                        {v !== 50 && <text x={PAD_L + plotW + 6} y={ry(v) + 4} className="axis">{v}</text>}
+                      </g>
+                    ))}
+                    <path d={linePath(vals, x, ry)} className="rsi-line" />
+                    {/* Divergencias: la línea entre los RSI de los dos giros y, en el segundo, un punto */}
+                    {divs.map((d) => (
+                      <g key={`${d.kind}-${d.b}`} className={`rsi-div ${d.kind}`}>
+                        <line x1={x(d.a)} x2={x(d.b)} y1={ry(vals[d.a] ?? 50)} y2={ry(vals[d.b] ?? 50)} />
+                        <circle cx={x(d.b)} cy={ry(vals[d.b] ?? 50)} r="3" />
+                      </g>
+                    ))}
+                    {hover !== null && <line x1={x(h)} x2={x(h)} y1={0} y2={RH} className="crosshair" />}
+                  </svg>
+                  <div
+                    className="resize-handle price-card-resize"
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label={tx.rsiResize}
+                    aria-valuenow={RH}
+                    aria-valuemin={RSI_LIMITS[0]}
+                    aria-valuemax={RSI_LIMITS[1]}
+                    tabIndex={0}
+                    title={t.history.resizeTitle}
+                    {...resizer(RH, saveRsiHeight)}
+                    onDoubleClick={() => saveRsiHeight(null)}
+                  >
+                    <span />
+                  </div>
+                  </>
+                );
+              })()}
           </>
         ) : (
           // Primera carga: un hueco del alto del gráfico, para que la tarjeta no cambie de tamaño al llegar las velas

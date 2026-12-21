@@ -91,6 +91,83 @@ function divergentPrev(pivots: number[], low: number[], r: (number | null)[], b:
   return -1;
 }
 
+/** Una divergencia del RSI en el gráfico: entre los giros a y b (índices de vela) */
+export interface ChartDivergence {
+  kind: "bullish" | "bearish";
+  a: number;
+  b: number;
+}
+
+/**
+ * Las divergencias del RSI en unas velas, para dibujarlas en el panel del RSI del gráfico del precio. Con los giros del
+ * propio RSI (con `side` velas a cada lado que no lo superan):
+ *  - bajista: un máximo del RSI en sobrecompra (`zone[1]` o más) y, de `gap` velas después, otro máximo del RSI más bajo,
+ *    primero con el máximo de giro del RSI inmediatamente anterior y, si con él no hay divergencia, con los de antes,
+ *    sin saltar ninguno más alto que el segundo ni ninguno que ya forme una divergencia con otro anterior (habría una a
+ *    más corto plazo: en 15 min, el 13 dic 2026, unía mínimos a 13 horas por encima de otra), con el precio en un
+ *    máximo más alto (el mayor de las
+ *    velas de alrededor de cada giro, PRICE_SIDE a cada lado)
+ *  - alcista: al revés, un mínimo del RSI en sobreventa (`zone[0]` o menos) y otro más alto, con el precio más bajo
+ * El primer giro de cada línea está siempre en sobrecompra o sobreventa (hasta el 22 dic 2026 bastaba con el primero de
+ * la cadena, y en 15 min salía una alcista que empezaba con el RSI en 40). Las seguidas forman una cadena (el segundo
+ * giro de una es el primero de la siguiente, o las dos salen del mismo) y se dibujan como una sola línea: hasta el
+ * último giro, desde el de mayor sobreventa (o sobrecompra) de la cadena (en 1 h, el 13 nov 2026, la del RSI en 9 y no
+ * la que seguía, en 20).
+ * Un giro se confirma `side` velas después: hasta entonces no aparece.
+ * Solo visual: en el backtest de la alerta (arriba), la divergencia diaria sola no dio ventaja.
+ */
+const PRICE_SIDE = 2;
+export function chartDivergences(
+  high: number[],
+  low: number[],
+  r: (number | null)[],
+  side = DAY_SIDE,
+  gap = DAY_GAP,
+  zone: [number, number] = [30, 70],
+): ChartDivergence[] {
+  const out: ChartDivergence[] = [];
+  const n = r.length;
+  // La alcista, como la bajista con el RSI y los precios cambiados de signo (el límite de 30, como -30)
+  for (const [kind, rs, px, limit] of [
+    ["bearish", r.map((x) => (x == null ? -Infinity : x)), high, zone[1]],
+    ["bullish", r.map((x) => (x == null ? -Infinity : -x)), low.map((x) => -x), -zone[0]],
+  ] as const) {
+    const near = (i: number) => Math.max(...px.slice(Math.max(0, i - PRICE_SIDE), i + PRICE_SIDE + 1));
+    const piv: number[] = [];
+    for (let i = side; i < n - side; i++) {
+      let ok = rs[i] > -Infinity;
+      for (let j = i - side; j <= i + side && ok; j++) if (j !== i && (j < i ? rs[j] > rs[i] : rs[j] >= rs[i])) ok = false;
+      if (ok) piv.push(i);
+    }
+    const pairs: ChartDivergence[] = [];
+    for (const b of piv) {
+      for (let k = piv.indexOf(b) - 1; k >= 0; k--) {
+        const c = piv[k];
+        if (c < b - gap[1]) break;
+        if (c <= b - gap[0] && rs[c] >= limit && rs[b] < rs[c] && near(b) > near(c)) {
+          pairs.push({ kind, a: c, b });
+          break;
+        }
+        // No se salta un giro más extremo que el segundo ni uno que ya cierra otra divergencia
+        if (rs[c] > rs[b] || pairs.some((e) => e.b === c)) break;
+      }
+    }
+    // Cadenas: una divergencia continúa la anterior si sale de su segundo giro o de su mismo primero
+    const chains: number[][] = [];
+    for (const d of pairs) {
+      const ch = chains.find((x) => x.at(-1) === d.a || x.includes(d.a));
+      if (ch) ch.push(d.b);
+      else chains.push([d.a, d.b]);
+    }
+    for (const ch of chains) {
+      const b = ch.at(-1)!;
+      const a = ch.slice(0, -1).reduce((m, i) => (rs[i] > rs[m] ? i : m));
+      out.push({ kind, a, b });
+    }
+  }
+  return out.sort((x, y) => x.b - y.b);
+}
+
 interface Weeks {
   start: number[];
   low: number[];

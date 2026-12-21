@@ -163,6 +163,10 @@ export const es = {
     wsLabel: "Wall St.",
     wsOption: "Apertura de Wall St.",
     tlOption: "Líneas de tendencia",
+    rsiOption: "RSI (14)",
+    rsiAria: "RSI de 14 velas del precio de Bitcoin, con los niveles de 70 y 30",
+    rsiResize: "Cambiar el alto del RSI",
+    rsiDivLegend: "divergencias del RSI: verde alcista, roja bajista",
     // Medias móviles: MA (simple) o EMA (exponencial), en velas o en semanas
     maLabel: (kind: "sma" | "ema", n: number, weeks: boolean): string => `${kind === "ema" ? "EMA" : "MA"} ${n}${weeks ? " sem." : ""}`,
     maMenu: "Medias móviles",
