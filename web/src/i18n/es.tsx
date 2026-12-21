@@ -150,7 +150,6 @@ export const es = {
   priceCard: {
     title: "Precio de BTC",
     resize: "Alto del gráfico del precio",
-    candles: "Ver velas en vez de la línea",
     tfs: {
       "5m": { label: "5 minutos", short: "5m" },
       "15m": { label: "15 minutos", short: "15m" },

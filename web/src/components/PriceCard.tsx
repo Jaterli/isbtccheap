@@ -153,16 +153,6 @@ function loadMas(): Partial<Record<PriceTf, string[]>> {
 }
 
 const TF_KEY = "isbtccheap:price-tf";
-// Velas o línea (se guarda): en un gráfico muy bajo la línea se lee mejor
-const CANDLES_KEY = "isbtccheap:price-candles";
-function loadCandles(): boolean {
-  try {
-    return localStorage.getItem(CANDLES_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
 function loadHeight(): number | null {
   try {
     const h = Number(localStorage.getItem(HEIGHT_KEY));
@@ -244,17 +234,6 @@ export function PriceCard({ active }: { active: boolean }) {
   const { closes: data, shownTf, pending, nextAt, loading } = useCloses(tf, active);
   const tx = t.priceCard;
 
-  const [candles, setCandles] = useState(loadCandles);
-  const toggleCandles = () => {
-    setCandles((c) => {
-      try {
-        localStorage.setItem(CANDLES_KEY, c ? "0" : "1");
-      } catch {
-        /* almacenamiento no disponible: no pasa nada */
-      }
-      return !c;
-    });
-  };
   const [height, setHeight] = useState<number | null>(loadHeight);
   const [mas, setMas] = useState(loadMas);
   const [maOpen, setMaOpen] = useState(false);
@@ -433,32 +412,29 @@ export function PriceCard({ active }: { active: boolean }) {
   const plotH = H - PAD_T - AXIS_H;
   const scale = useMemo(() => {
     if (!view) return null;
-    // Con velas, la escala abarca también las mechas
-    const { y, ticks, price } = logPriceScale(candles ? [...view.high, ...view.low] : view.close, PAD_T, plotH);
+    // La escala abarca también las mechas
+    const { y, ticks, price } = logPriceScale([...view.high, ...view.low], PAD_T, plotH);
     return { y, price, ticks: ticks.length > 4 ? ticks.filter((_, k) => k % 2 === 0) : ticks };
-  }, [view, plotH, candles]);
+  }, [view, plotH]);
   // La etiqueta del precio actual (en negrita, con 4 px de relleno a cada lado) también tiene que caber a la derecha
   // Completo ($62,500), como las marcas del eje
   const lastLabel = view ? fullUsd(view.close[view.close.length - 1]) : "";
   const lastLabelW = lastLabel ? axisTextWidth(lastLabel, true) + 8 : 0;
   const plotW = width - PAD_L - Math.max(axisPad(scale?.ticks.map(fullUsd) ?? []), lastLabelW + 4);
   const N = view?.close.length ?? 0;
-  // Línea: de borde a borde. Velas: cada una en el centro de su hueco, para que la primera y la última no queden cortadas
+  // Cada vela en el centro de su hueco, para que la primera y la última no queden cortadas
   // Los datos dejan GAP_R libres a la derecha, antes del eje; la línea del precio actual sí llega hasta él
   const dataW = Math.max(1, plotW - GAP_R);
   plotWRef.current = dataW;
   const step = dataW / Math.max(1, N);
-  const x = (i: number) => (candles ? PAD_L + (i + 0.5) * step : PAD_L + (i / Math.max(1, N - 1)) * dataW);
+  const x = (i: number) => PAD_L + (i + 0.5) * step;
   const bodyW = Math.max(1, step * 0.62);
 
   const chart = useMemo(() => {
     if (!view || !scale) return null;
     const { y, ticks } = scale;
-    const line = linePath(view.close, x, y);
-    const area = `${line}L${x(N - 1).toFixed(1)},${PAD_T + plotH}L${x(0).toFixed(1)},${PAD_T + plotH}Z`;
-    return { y, ticks, line, area };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, scale, plotW, candles]);
+    return { y, ticks };
+  }, [view, scale]);
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     // Arrastrando se desplaza la gráfica; si no, la lectura sigue al puntero
@@ -472,12 +448,12 @@ export function PriceCard({ active }: { active: boolean }) {
     // La altura del puntero para la línea horizontal de la cruceta (fuera del área del gráfico, sin ella)
     const py = e.clientY - r.top;
     setCursorY(py >= PAD_T && py <= PAD_T + plotH ? py : null);
-    setHover(Math.min(N - 1, Math.max(0, candles ? Math.floor(px / step) : Math.round((px / dataW) * (N - 1)))));
+    setHover(Math.min(N - 1, Math.max(0, Math.floor(px / step))));
   };
 
   const h = hover ?? N - 1;
-  // Aperturas de Wall Street en el tramo visible: su posición dentro de las velas (velas: del inicio de la primera al
-  // final de la última; línea: de cierre a cierre, como los puntos)
+  // Aperturas de Wall Street en el tramo visible: su posición dentro de las velas (del inicio de la primera al final de
+  // la última)
   // Solo si se ha activado en el desplegable (y, como él, en pantallas de 640 px o más)
   const wsAvailable = !!PERIOD_MS[shownTf];
   const showWs = bigScreen && wsOn && wsAvailable;
@@ -490,13 +466,13 @@ export function PriceCard({ active }: { active: boolean }) {
     const t0 = view.time[0];
     const xt = (t: number) => {
       const f = (t - t0) / period;
-      return candles ? PAD_L + f * step : PAD_L + (f / Math.max(1, N - 1)) * dataW;
+      return PAD_L + f * step;
     };
     const xs = wallStreetOpens(t0, view.time[N - 1] + period).map(xt).filter((v) => v >= PAD_L && v <= PAD_L + dataW);
     const gap = xs.length > 1 ? xs[1] - xs[0] : Infinity;
     return gap < WS_MIN_GAP ? null : { xs, label: gap >= WS_LABEL_GAP };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, shownTf, candles, step, dataW, showWs]);
+  }, [view, shownTf, step, dataW, showWs]);
 
   // Medias: con todas las velas descargadas (las primeras de lo visible ya tienen su valor) y, de ellas, lo visible
   const maSeries = useMemo(() => (data ? MAS[shownTf].map((m) => ({ m, id: maId(m), values: movingAverage(data.close, m) })) : []), [data, shownTf]);
@@ -561,21 +537,6 @@ export function PriceCard({ active }: { active: boolean }) {
                 {tx.tfs[v].short}
               </button>
             ))}
-          </div>
-          {/* Velas o línea: un botón con el icono de una vela, activo cuando se ven velas */}
-          <div className="segmented small">
-            <button
-              className={candles ? "active price-candles-btn" : "price-candles-btn"}
-              aria-pressed={candles}
-              aria-label={tx.candles}
-              title={tx.candles}
-              onClick={toggleCandles}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <line x1="8" y1="1.5" x2="8" y2="14.5" />
-                <rect x="5" y="4.5" width="6" height="7" rx="0.8" />
-              </svg>
-            </button>
           </div>
           {/* Medias móviles: un desplegable con las de la temporalidad (casillas con su color); solo en pantallas de 640 px o más */}
           {bigScreen && (
@@ -716,27 +677,16 @@ export function PriceCard({ active }: { active: boolean }) {
                   <clipPath id={clipId}>
                     <rect x={PAD_L} y={PAD_T} width={plotW} height={plotH} />
                   </clipPath>
-                  <linearGradient id="price-card-fill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0" className="price-fill-top" />
-                    <stop offset="1" className="price-fill-bottom" />
-                  </linearGradient>
                 </defs>
-                {candles ? (
-                  view.close.map((c, i) => {
-                    const o = view.open[i];
-                    return (
-                      <g key={view.time[i]} className={c >= o ? "an-candle up" : "an-candle down"}>
-                        <line x1={x(i)} x2={x(i)} y1={chart.y(view.high[i])} y2={chart.y(view.low[i])} />
-                        <rect x={x(i) - bodyW / 2} width={bodyW} y={chart.y(Math.max(o, c))} height={Math.max(1, Math.abs(chart.y(o) - chart.y(c)))} />
-                      </g>
-                    );
-                  })
-                ) : (
-                  <>
-                    <path d={chart.area} fill="url(#price-card-fill)" />
-                    <path d={chart.line} className="line-price price-card-line" />
-                  </>
-                )}
+                {view.close.map((c, i) => {
+                  const o = view.open[i];
+                  return (
+                    <g key={view.time[i]} className={c >= o ? "an-candle up" : "an-candle down"}>
+                      <line x1={x(i)} x2={x(i)} y1={chart.y(view.high[i])} y2={chart.y(view.low[i])} />
+                      <rect x={x(i) - bodyW / 2} width={bodyW} y={chart.y(Math.max(o, c))} height={Math.max(1, Math.abs(chart.y(o) - chart.y(c)))} />
+                    </g>
+                  );
+                })}
                 {/* Líneas de tendencia (1 h y mayores), recortadas al gráfico: los dos giros que la forman y la ruptura
                     (hueca; rellena si la confirma la vela siguiente) */}
                 <g clipPath={`url(#${clipId})`}>
@@ -776,11 +726,11 @@ export function PriceCard({ active }: { active: boolean }) {
                     )}
                   </g>
                 ))}
-                {/* Máximo y mínimo del tramo visible (con velas, sus mechas): un punto pequeño y su precio al lado, hacia
+                {/* Máximo y mínimo del tramo visible (sus mechas): un punto pequeño y su precio al lado, hacia
                     dentro del gráfico para que no se corte en los bordes */}
                 {(() => {
-                  const hi = candles ? view.high : view.close;
-                  const lo = candles ? view.low : view.close;
+                  const hi = view.high;
+                  const lo = view.low;
                   const iMax = hi.indexOf(Math.max(...hi));
                   const iMin = lo.indexOf(Math.min(...lo));
                   return [
@@ -825,7 +775,6 @@ export function PriceCard({ active }: { active: boolean }) {
                         </g>
                       );
                     })()}
-                    {!candles && <circle cx={x(h)} cy={chart.y(view.close[h])} r="3" className={`dot-price price-card-now ${dir(h) ?? ""}`} />}
                   </>
                 )}
               </svg>
@@ -866,7 +815,7 @@ export function PriceCard({ active }: { active: boolean }) {
                     onPointerMove={(e) => {
                       const px = e.clientX - e.currentTarget.getBoundingClientRect().left - PAD_L;
                       setCursorY(null);
-                      setHover(Math.min(N - 1, Math.max(0, candles ? Math.floor(px / step) : Math.round((px / dataW) * (N - 1)))));
+                      setHover(Math.min(N - 1, Math.max(0, Math.floor(px / step))));
                     }}
                     onPointerLeave={() => setHover(null)}
                   >

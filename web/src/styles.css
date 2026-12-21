@@ -475,17 +475,6 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .price-card .chart-readout { margin: 6px 0 2px; }
 .price-card .chart-readout .refresh { margin-left: auto; }
 .price-plot { position: relative; }
-/* Gráfico del precio (móvil): área en degradado y, al pasar el dedo, un punto verde o rojo según cerró la vela */
-.price-fill-top { stop-color: var(--price); stop-opacity: 0.22; }
-.price-fill-bottom { stop-color: var(--price); stop-opacity: 0; }
-.price-card-line { stroke-width: 1.6; stroke-linejoin: round; }
-/* Botón de velas: el icono de una vela, del alto del texto de los botones de al lado */
-.price-candles-btn { display: inline-flex; align-items: center; }
-.price-candles-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; }
-.price-candles-btn.active svg rect { fill: currentColor; }
-.price-card-now.up { fill: var(--band-1); }
-.price-card-now.down { fill: var(--band-5); }
-.price-card-now { stroke: var(--surface); stroke-width: 1.5; }
 /* Máximo y mínimo del tramo visible del precio: discretos, en gris */
 .price-extreme circle { fill: var(--muted); }
 /* Apertura de Wall Street: discontinua y discreta, por debajo de las velas en importancia */
@@ -576,8 +565,6 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
   .card.price-card header h3 { flex: none; }
   .price-controls { gap: 4px; min-width: 0; }
   .price-card .price-zoom-header { display: none; }
-  /* Velas o línea: solo un icono, con el relleno justo (el general de los botones pequeños es de 10 px a cada lado) */
-  .segmented.small .price-candles-btn { padding-inline: 5px; }
   /* Los de todas las gráficas, del tamaño de los del precio: .chart-zoom button sola pierde frente a .segmented.small button */
   .segmented.small.chart-zoom { gap: 2px; padding: 4px; }
   .segmented.small.chart-zoom button { padding: 2px 10px; font-size: 0.85rem; line-height: 1.2; }

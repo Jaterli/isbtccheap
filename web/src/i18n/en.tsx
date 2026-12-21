@@ -142,7 +142,6 @@ export const en: Messages = {
   priceCard: {
     title: "BTC price",
     resize: "Price chart height",
-    candles: "Show candles instead of the line",
     tfs: {
       "5m": { label: "5 minutes", short: "5m" },
       "15m": { label: "15 minutes", short: "15m" },
