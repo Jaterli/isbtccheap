@@ -514,6 +514,9 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .ma-swatch { width: 12px; height: 3px; border-radius: 2px; background: var(--c); }
 .ws-option { --c: var(--accent); }
 .ws-option .ma-swatch { width: 3px; height: 12px; margin-inline: 4.5px; background: repeating-linear-gradient(to bottom, var(--accent) 0 2px, transparent 2px 4px); }
+/* Líneas de tendencia: una raya inclinada, roja y verde */
+.tl-option { --c: var(--band-5); }
+.tl-option .ma-swatch { width: 12px; height: 3px; background: linear-gradient(to right, var(--band-5) 50%, var(--band-1) 50%); transform: rotate(-25deg); }
 .ws-open line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.55; }
 .ws-open text { fill: var(--accent); font-size: 9px; opacity: 0.8; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .price-extreme text { fill: var(--muted); font-size: 10px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
@@ -991,9 +994,9 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-liq text { fill: var(--muted); font-size: 10px; }
 /* Líneas de tendencia de 4 h (prueba): la bajista en rojo y la alcista en verde; la ruptura, hueca, y rellena si la
    confirma la vela siguiente */
-.an-tline line { stroke-width: 1.5; opacity: 0.85; }
-.an-tline.down line { stroke: var(--band-5); }
-.an-tline.up line { stroke: var(--band-1); }
+.an-tline line, .an-tline path { stroke-width: 1.5; opacity: 0.85; fill: none; }
+.an-tline.down line, .an-tline.down path { stroke: var(--band-5); }
+.an-tline.up line, .an-tline.up path { stroke: var(--band-1); }
 .an-tline circle { opacity: 0.85; }
 .an-tline.down circle { fill: var(--band-5); }
 .an-tline.up circle { fill: var(--band-1); }

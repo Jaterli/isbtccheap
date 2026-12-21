@@ -154,6 +154,7 @@ export const en: Messages = {
     wsOpen: "Wall Street open (9:30 in New York)",
     wsLabel: "Wall St.",
     wsOption: "Wall St. open",
+    tlOption: "Trendlines",
     maLabel: (kind: "sma" | "ema", n: number, weeks: boolean): string => `${kind === "ema" ? "EMA" : "MA"} ${n}${weeks ? "W" : ""}`,
     maMenu: "Moving averages",
     widen: "Expand to full width",
@@ -337,6 +338,7 @@ export const en: Messages = {
     close: "Close",
     legendLiquidity: "– – resting liquidity",
     legendTrendline: "— 4h trendlines (○ break, ● confirmed)",
+    legendTrendlineShort: "— trendlines (○ break, ● confirmed)",
     fibLabel: (ratio: string, tf: string, correction: boolean, price: string) =>
       `Fib ${(Number(ratio) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}% ${tf === "1w" ? "weekly" : "daily"}${correction ? " (pullback)" : ""} · ${price}`,
     liquidityLabel: "Liquidity",

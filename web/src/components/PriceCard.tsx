@@ -3,6 +3,7 @@ import { locale, t } from "../i18n";
 import { fetchCandleHistory, fetchCandles } from "../lib/binance";
 import { axisPad, axisTextWidth, linePath, logPriceScale, usd, useWidth } from "../lib/chart";
 import { usePanZoom } from "../lib/panZoom";
+import { lineAt, trendLines } from "../lib/trendlines";
 import { wallStreetOpens } from "../lib/wallStreet";
 import { RefreshStatus } from "./RefreshStatus";
 import { ToEndButton } from "./ToEndButton";
@@ -78,6 +79,8 @@ const MAS_KEY = "isbtccheap:price-mas";
 // Apertura de Wall Street (línea vertical en las temporalidades intradía): oculta por defecto, se activa en el desplegable
 // de las medias y se guarda la elección
 const WS_KEY = "isbtccheap:price-ws";
+// Líneas de tendencia, mostrar u ocultar (se guarda), como las medias
+const TL_KEY = "isbtccheap:price-trendlines";
 // Ampliado a todo el ancho del panel en escritorio (también la columna de noticias y agenda; styles.css, .wide): se guarda
 const WIDE_KEY = "isbtccheap:price-wide";
 function loadWide(): boolean {
@@ -89,6 +92,10 @@ function loadWide(): boolean {
 }
 // En diario, velas de sobra para la media de 200 semanas (1.400 días) y algo más de año y medio a la vista con ella
 const DAILY_CANDLES = 2600;
+// Líneas de tendencia (lib/trendlines.ts): en 1 h y temporalidades mayores, con las TRENDLINE_CANDLES velas hasta la
+// última visible (desplazada hacia atrás, las que había entonces), como las 120 de 4 h del gráfico del análisis
+const TRENDLINE_TFS: readonly string[] = ["1h", "4h", "1d"];
+const TRENDLINE_CANDLES = 120;
 
 function movingAverage(xs: number[], m: MaSpec): (number | null)[] {
   const out: (number | null)[] = new Array(xs.length).fill(null);
@@ -259,6 +266,22 @@ export function PriceCard({ active }: { active: boolean }) {
       }
       return !v;
     });
+  const [tlOn, setTlOn] = useState(() => {
+    try {
+      return localStorage.getItem(TL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleTl = () =>
+    setTlOn((v) => {
+      try {
+        localStorage.setItem(TL_KEY, v ? "0" : "1");
+      } catch {
+        /* almacenamiento no disponible: no pasa nada */
+      }
+      return !v;
+    });
   const bigScreen = useMediaQuery("(min-width: 640px)");
   const [wide, setWide] = useState(loadWide);
   const toggleWide = () =>
@@ -413,6 +436,9 @@ export function PriceCard({ active }: { active: boolean }) {
   // Solo si se ha activado en el desplegable (y, como él, en pantallas de 640 px o más)
   const wsAvailable = !!PERIOD_MS[shownTf];
   const showWs = bigScreen && wsOn && wsAvailable;
+  // Líneas de tendencia: como las medias, se eligen en el desplegable (pantallas de 640 px o más)
+  const tlAvailable = TRENDLINE_TFS.includes(shownTf);
+  const showTl = bigScreen && tlOn && tlAvailable;
   const wsLines = useMemo(() => {
     const period = PERIOD_MS[shownTf];
     if (!view || !period || !showWs) return null;
@@ -432,8 +458,29 @@ export function PriceCard({ active }: { active: boolean }) {
   // Las medias, solo en pantallas de 640 px o más: en las pequeñas no hay desplegable, y las elegidas en una grande no se
   // dibujan
   const maOn = new Set(bigScreen ? (mas[shownTf] ?? []) : []);
-  const menuOn = maOn.size + (showWs ? 1 : 0);
+  const menuOn = maOn.size + (showWs ? 1 : 0) + (showTl ? 1 : 0);
   const maLabel = (m: MaSpec) => tx.maLabel(m.kind, m.weeks ?? m.n, !!m.weeks);
+  // Las líneas en coordenadas de lo visible: sus valores vela a vela (null antes del primer giro), para dibujarlas como
+  // curva en la escala logarítmica; los giros y la ruptura, por índice visible
+  const tLines = useMemo(() => {
+    if (!data || !view || !showTl) return [];
+    const ws = Math.max(0, to + 1 - TRENDLINE_CANDLES);
+    const win = data.close.slice(ws, to + 1).map((close, k) => ({
+      time: data.time[ws + k],
+      open: data.open[ws + k],
+      high: data.high[ws + k],
+      low: data.low[ws + k],
+      close,
+    }));
+    const vis = (i: number) => ws + i - from;
+    return trendLines(win).map((l) => ({
+      kind: l.kind,
+      confirmed: l.confirmed,
+      values: view.close.map((_, i) => (from + i >= ws + l.i1 ? lineAt(l, from + i - ws) : null)),
+      pivots: [l.i1, l.i2].map(vis).filter((i) => i >= 0),
+      broken: l.broken === null || vis(l.broken) < 0 ? null : vis(l.broken),
+    }));
+  }, [data, view, showTl, from, to]);
   const clipId = `price-clip-${useId().replace(/:/g, "")}`;
 
   const dir = (i: number) => (!view ? undefined : view.close[i] > view.open[i] ? "up" : view.close[i] < view.open[i] ? "down" : undefined);
@@ -506,6 +553,14 @@ export function PriceCard({ active }: { active: boolean }) {
                     {tx.wsOption}
                   </label>
                 )}
+                {/* Líneas de tendencia: en 1 h y temporalidades mayores */}
+                {tlAvailable && (
+                  <label className="ma-option tl-option" title={tx.tlOption}>
+                    <input type="checkbox" checked={tlOn} onChange={toggleTl} />
+                    <span className="ma-swatch" aria-hidden="true" />
+                    {tx.tlOption}
+                  </label>
+                )}
               </div>
             )}
           </div>
@@ -555,6 +610,7 @@ export function PriceCard({ active }: { active: boolean }) {
                     </span>
                   );
                 })}
+                {tLines.length > 0 && <span className="muted small">{t.analysis.legendTrendlineShort}</span>}
                 <RefreshStatus nextAt={nextAt} loading={loading} />
               </p>
               <div className="price-plot">
@@ -610,6 +666,21 @@ export function PriceCard({ active }: { active: boolean }) {
                     <path d={chart.line} className="line-price price-card-line" />
                   </>
                 )}
+                {/* Líneas de tendencia (1 h y mayores), recortadas al gráfico: los dos giros que la forman y la ruptura
+                    (hueca; rellena si la confirma la vela siguiente) */}
+                <g clipPath={`url(#${clipId})`}>
+                  {tLines.map((l) => (
+                    <g key={l.kind} className={`an-tline ${l.kind}`}>
+                      <path d={linePath(l.values, x, chart.y)} fill="none" />
+                      {l.pivots.map((i) => (
+                        <circle key={i} cx={x(i)} cy={chart.y(l.values[i] ?? 0)} r="2.5" />
+                      ))}
+                      {l.broken !== null && l.values[l.broken] !== null && (
+                        <circle cx={x(l.broken)} cy={chart.y(l.values[l.broken]!)} r="4" className={l.confirmed ? "break confirmed" : "break"} />
+                      )}
+                    </g>
+                  ))}
+                </g>
                 {/* Medias móviles activas, recortadas al gráfico (no cambian su escala) */}
                 <g clipPath={`url(#${clipId})`}>
                   {maSeries.map(({ id, values }, k) =>
