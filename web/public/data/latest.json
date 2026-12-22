@@ -1,120 +1,120 @@
 {
-  "updated_at": "2026-12-21T19:57:15+00:00",
-  "as_of": "2026-12-20",
-  "price": 46324.2615,
-  "score_1d": 4.4551,
+  "updated_at": "2026-12-22T07:41:15+00:00",
+  "as_of": "2026-12-21",
+  "price": 44962.1815,
+  "score_1d": 5.2607,
   "categories": {
     "valoracion": {
       "name": "Valoración on-chain",
-      "score": 2.1675,
+      "score": 0.9582,
       "metrics": [
         {
           "id": "mvrv",
           "name": "MVRV",
-          "value": 0.9302,
-          "score": 2.3956
+          "value": 0.9051,
+          "score": 1.9849
         },
         {
           "id": "puell",
           "name": "Puell Multiple",
-          "value": 0.6075,
-          "score": 2.8063
+          "value": 0.5126,
+          "score": 0.2738
         },
         {
           "id": "mayer",
           "name": "Mayer Multiple (precio / MA200d)",
-          "value": 0.6733,
-          "score": 1.3005
+          "value": 0.6544,
+          "score": 0.616
         }
       ]
     },
     "ciclo": {
       "name": "Ciclo",
-      "score": 4.9049,
+      "score": 4.7738,
       "metrics": [
         {
           "id": "halving_phase",
           "name": "Fase del ciclo de halving",
-          "value": 13.6195,
-          "score": 13.6195
+          "value": 13.7054,
+          "score": 13.7054
         },
         {
           "id": "power_law",
           "name": "Desviación de la power law",
-          "value": -0.5049,
-          "score": 0.5476
+          "value": -0.518,
+          "score": 0.2738
         },
         {
           "id": "wma200_ratio",
           "name": "Precio / MA200 semanas",
-          "value": 0.6742,
-          "score": 0.5476
+          "value": 0.6543,
+          "score": 0.3422
         }
       ]
     },
     "liquidez": {
       "name": "Liquidez",
-      "score": null,
+      "score": 65.948,
       "metrics": [
         {
           "id": "global_liquidity_roc",
           "name": "Liquidez global (var. 13 sem.)",
-          "value": null,
-          "score": null
+          "value": -0.0391,
+          "score": 81.5195
         },
         {
           "id": "us2y_chg",
           "name": "Bono 2 años EE. UU. (13 sem.)",
-          "value": null,
-          "score": null
+          "value": 0.05,
+          "score": 50.3765
         }
       ]
     },
     "sentimiento": {
       "name": "Sentimiento",
-      "score": 5.5759,
+      "score": 4.9016,
       "metrics": [
         {
           "id": "fear_greed",
           "name": "Fear & Greed Index",
-          "value": 14.0,
-          "score": 14.0
+          "value": 12.0,
+          "score": 12.0
         },
         {
           "id": "sth_sopr",
           "name": "SOPR de corto plazo (7 d)",
-          "value": 0.9652,
-          "score": 0.3422
+          "value": 0.9626,
+          "score": 0.2738
         },
         {
           "id": "etf_flows",
           "name": "Flujos de ETF al contado (20 sesiones)",
           "value": -80839.857,
-          "score": 2.3855
+          "score": 2.4309
         }
       ]
     },
     "tecnico": {
       "name": "Técnico",
-      "score": 19.8817,
+      "score": 15.0334,
       "metrics": [
         {
           "id": "rsi_14",
           "name": "RSI 14",
-          "value": 36.5715,
-          "score": 16.4288
+          "value": 34.0063,
+          "score": 10.0158
         },
         {
           "id": "bollinger",
           "name": "Bollinger %B (20, 2)",
-          "value": 40.8412,
-          "score": 40.8412
+          "value": 33.9594,
+          "score": 33.9594
         },
         {
           "id": "ma200_ratio",
           "name": "Precio / MA200 (percentil)",
-          "value": 0.6733,
-          "score": 2.375
+          "value": 0.6544,
+          "score": 1.125
         }
       ]
     }
@@ -179,19 +179,7 @@
       "label": "Muy caro"
     }
   ],
-  "missing_sources": [
-    "RRPONTSYD",
-    "DTWEXBGS",
-    "ECBASSETSW",
-    "JPNASSETS",
-    "DEXUSEU",
-    "DEXJPUS",
-    "NFCI",
-    "DGS2",
-    "DGS10",
-    "T10Y2Y",
-    "VIXCLS"
-  ],
+  "missing_sources": [],
   "attribution": [
     {
       "name": "Coin Metrics Community",
