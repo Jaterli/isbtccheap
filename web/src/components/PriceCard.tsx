@@ -104,6 +104,8 @@ const DAILY_CANDLES = 2600;
 // última visible (desplazada hacia atrás, las que había entonces), como las 120 de 4 h del gráfico del análisis
 const TRENDLINE_TFS: readonly string[] = ["1h", "4h", "1d"];
 const TRENDLINE_CANDLES = 120;
+// En diario, a largo plazo (lib/trendlines.ts, longTerm): con más velas y sin recortar al último tramo
+const TRENDLINE_CANDLES_1D = 300;
 
 function movingAverage(xs: number[], m: MaSpec): (number | null)[] {
   const out: (number | null)[] = new Array(xs.length).fill(null);
@@ -499,7 +501,8 @@ export function PriceCard({ active }: { active: boolean }) {
   // curva en la escala logarítmica; los giros y la ruptura, por índice visible
   const tLines = useMemo(() => {
     if (!data || !view || !showTl) return [];
-    const ws = Math.max(0, to + 1 - TRENDLINE_CANDLES);
+    const daily = shownTf === "1d";
+    const ws = Math.max(0, to + 1 - (daily ? TRENDLINE_CANDLES_1D : TRENDLINE_CANDLES));
     const win = data.close.slice(ws, to + 1).map((close, k) => ({
       time: data.time[ws + k],
       open: data.open[ws + k],
@@ -508,7 +511,8 @@ export function PriceCard({ active }: { active: boolean }) {
       close,
     }));
     const vis = (i: number) => ws + i - from;
-    return trendLines(win).map((l) => ({
+    // Rectas en escala logarítmica, como la gráfica
+    return trendLines(win, 3, daily, true).map((l) => ({
       kind: l.kind,
       confirmed: l.confirmed,
       provisional: l.provisional,
@@ -516,7 +520,7 @@ export function PriceCard({ active }: { active: boolean }) {
       pivots: [l.i1, l.i2].map(vis).filter((i) => i >= 0),
       broken: l.broken === null || vis(l.broken) < 0 ? null : vis(l.broken),
     }));
-  }, [data, view, showTl, from, to]);
+  }, [data, view, showTl, shownTf, from, to]);
   const clipId = `price-clip-${useId().replace(/:/g, "")}`;
 
   const dir = (i: number) => (!view ? undefined : view.close[i] > view.open[i] ? "up" : view.close[i] < view.open[i] ? "down" : undefined);
