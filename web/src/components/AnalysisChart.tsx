@@ -92,7 +92,9 @@ export function AnalysisChart({ analysis: a, candles, after, tf, hidden = [] }: 
   const hc = all[h];
   // Líneas de tendencia de 4 h (prueba): con las velas congeladas del análisis, sin lo que vino después; se prolongan
   // sobre las velas posteriores para ver si las respetó
-  const allLines = useMemo(() => (tf === "4h" ? trendLines(candles) : []), [candles, tf]);
+  // Como en la gráfica del precio (en 1 h y 4 h): rectas en escala logarítmica, para que toquen los mismos puntos; en esta
+  // escala lineal se dibujan vela a vela
+  const allLines = useMemo(() => trendLines(candles, 3, false, true), [candles]);
   const lines = on("trendlines") ? allLines : [];
   const pools = on("liquidity") ? allPools : [];
   const fibs = on("fibonacci") ? allFibs : [];
@@ -123,7 +125,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf, hidden = [] }: 
         {h >= n && <span className="muted small">{tx.afterTag}</span>}
         <span className="muted small">{tx.legendStyle}</span>
         {pools.length > 0 && <span className="muted small">{tx.legendLiquidity}</span>}
-        {lines.length > 0 && <span className="muted small">{tx.legendTrendline}</span>}
+        {lines.length > 0 && <span className="muted small">{tx.legendTrendlineShort}</span>}
       </p>
       <svg width={width} height={H} role="img" aria-label={tx.chartAria} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
         <defs>
@@ -204,7 +206,7 @@ export function AnalysisChart({ analysis: a, candles, after, tf, hidden = [] }: 
           const b = l.broken !== null && l.broken >= off ? l.broken : null;
           return (
             <g key={l.kind} className={`an-tline ${l.kind}${l.provisional ? " provisional" : ""}`} clipPath="url(#an-plot)">
-              <line x1={x(i0 - off)} x2={x(i1 - off)} y1={y(lineAt(l, i0))} y2={y(lineAt(l, i1))} />
+              <path d={Array.from({ length: i1 - i0 + 1 }, (_, k) => `${k ? "L" : "M"}${x(i0 + k - off).toFixed(1)},${y(lineAt(l, i0 + k)).toFixed(1)}`).join("")} />
               {[l.i1, l.i2].filter((i) => i >= off).map((i) => (
                 <circle key={i} cx={x(i - off)} cy={y(lineAt(l, i))} r="2.5" />
               ))}

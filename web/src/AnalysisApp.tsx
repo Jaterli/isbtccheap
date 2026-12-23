@@ -87,7 +87,7 @@ export function AnalysisApp() {
   // 4 h: las próximas horas y días, con los escenarios · 1D: unos 6 meses, para ver qué niveles se han superado o perdido
   const [chartTf, setChartTf] = useState<ChartTf>("4h");
   // Capas del gráfico que se pueden ocultar (líneas de tendencia, liquidez y Fibonacci), en el desplegable junto a la
-  // temporalidad; solo las que hay en el gráfico (las líneas de tendencia, en 4 h)
+  // temporalidad; solo las que hay en el gráfico (las líneas de tendencia, en las dos temporalidades)
   const layers = useHiddenLayers();
   const [candleError, setCandleError] = useState(false);
 
@@ -174,7 +174,7 @@ export function AnalysisApp() {
               </div>
               <LayersMenu
                 available={LAYERS.filter((l) =>
-                  l === "trendlines" ? chartTf === "4h" : l === "liquidity" ? !!analysis.liquidity?.pools[chartTf]?.length : !!analysis.fibonacci?.length,
+                  l === "trendlines" ? true : l === "liquidity" ? !!analysis.liquidity?.pools[chartTf]?.length : !!analysis.fibonacci?.length,
                 )}
                 hidden={layers.hidden}
                 toggle={layers.toggle}

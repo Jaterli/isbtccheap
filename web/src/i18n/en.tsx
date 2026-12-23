@@ -340,7 +340,6 @@ export const en: Messages = {
     unavailable: "The analysis is not available yet.",
     close: "Close",
     legendLiquidity: "– – resting liquidity",
-    legendTrendline: "— 4h trendlines (○ break, ● confirmed)",
     layersAria: "Show or hide on the chart",
     layers: { trendlines: "Trendlines", liquidity: "Liquidity", fibonacci: "Fibonacci" },
     layersButton: "Indicators",

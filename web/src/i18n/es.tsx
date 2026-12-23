@@ -353,7 +353,6 @@ export const es = {
     unavailable: "El análisis aún no está disponible.",
     close: "Cierre",
     legendLiquidity: "– – liquidez pendiente",
-    legendTrendline: "— líneas de tendencia de 4 h (○ ruptura, ● confirmada)",
     layersAria: "Mostrar u ocultar en el gráfico",
     layers: { trendlines: "Líneas de tendencia", liquidity: "Liquidez", fibonacci: "Fibonacci" },
     layersButton: "Indicadores",
