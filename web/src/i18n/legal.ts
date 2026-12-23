@@ -24,7 +24,7 @@ const OWNER = "Jaime Terciado";
 const EMAIL = "jaterli.dev@gmail.com";
 const MAIL = `[${EMAIL}](mailto:${EMAIL})`;
 /** Cambia al modificar cualquiera de los textos */
-const UPDATED = { es: "31 de octubre de 2026", en: "October 31, 2026" };
+const UPDATED = { es: "23 de diciembre de 2026", en: "December 23, 2026" };
 
 const BINANCE_PRIVACY = "https://www.binance.com/en/privacy";
 const GITHUB_PRIVACY = "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement";
@@ -32,20 +32,66 @@ const PAYPAL_PRIVACY = "https://www.paypal.com/es/legalhub/paypal/privacy-full";
 
 /** Claves de localStorage: cada una con su uso */
 const STORAGE: { key: string; es: string; en: string }[] = [
+  // Generales e índice
   { key: "isbtccheap:lang", es: "Idioma que has elegido", en: "Language you chose" },
   { key: "isbtccheap:tf", es: "Temporalidad del índice", en: "Index timeframe" },
-  { key: "isbtccheap:price-open", es: "Si el gráfico del precio está abierto (pantallas grandes)", en: "Whether the price chart is open (large screens)" },
-  { key: "isbtccheap:price-tf, isbtccheap:price-height", es: "Temporalidad y alto del gráfico del precio", en: "Price chart timeframe and height" },
-  { key: "isbtccheap:feed", es: "Pestaña de noticias o agenda", en: "News or calendar tab" },
-  { key: "isbtccheap:chart-heights", es: "Altura de las gráficas del histórico", en: "Height of the history charts" },
   { key: "isbtccheap:outlook-period, isbtccheap:moves-period", es: "Periodo de las tablas del índice", en: "Period of the index tables" },
+  { key: "isbtccheap:feed", es: "Pestaña de noticias o agenda", en: "News or calendar tab" },
+  { key: "isbtccheap:alerts-open", es: "Si la tarjeta de alertas está desplegada", en: "Whether the alerts card is expanded" },
+  {
+    key: "isbtccheap:cascade-active",
+    es: "Si la alerta de cascada de liquidaciones estaba encendida, para que no se encienda y se apague a cada visita",
+    en: "Whether the liquidation cascade alert was on, so it does not switch on and off on every visit",
+  },
+  {
+    key: "isbtccheap:chart-heights, isbtccheap:score-line, isbtccheap:chart-bands, isbtccheap:chart-bands-off, isbtccheap:history-zones-off",
+    es: "Alto de las gráficas del histórico y lo que has ocultado en ellas (la línea de la puntuación, las franjas y las zonas)",
+    en: "Height of the history charts and what you hid in them (the score line, the bands and the zones)",
+  },
+  // Gráfico del precio
+  {
+    key: "isbtccheap:price-open, isbtccheap:price-wide, isbtccheap:price-tf, isbtccheap:price-height",
+    es: "Si el gráfico del precio está abierto y ampliado, su temporalidad y su alto",
+    en: "Whether the price chart is open and widened, its timeframe and its height",
+  },
+  {
+    key: "isbtccheap:price-mas, isbtccheap:price-ws, isbtccheap:price-trendlines, isbtccheap:price-rsi, isbtccheap:price-rsi-height",
+    es: "Lo que muestras en el gráfico del precio: medias móviles, apertura de Wall Street, líneas de tendencia y RSI (y su alto)",
+    en: "What you show on the price chart: moving averages, Wall Street open, trendlines and RSI (and its height)",
+  },
+  // Páginas de gráficas
   { key: "isbtccheap:vol-tf, isbtccheap:vol-range", es: "Temporalidad y rango de la volatilidad", en: "Volatility timeframe and range" },
   {
-    key: "isbtccheap:valuation-range, isbtccheap:drawdown-range, isbtccheap:categories-range, isbtccheap:liquidity-range",
-    es: "Rango de fechas de cada gráfica",
-    en: "Date range of each chart",
+    key: "isbtccheap:sentiment-key, isbtccheap:sentiment-tf, isbtccheap:sentiment-range, isbtccheap:sentiment-smooth",
+    es: "Métrica, temporalidad, rango y suavizado de la página de sentimiento",
+    en: "Metric, timeframe, range and smoothing of the sentiment page",
+  },
+  {
+    key: "isbtccheap:technical-key, isbtccheap:technical-tf, isbtccheap:technical-smooth",
+    es: "Métrica, temporalidad y suavizado de la página técnica",
+    en: "Metric, timeframe and smoothing of the technical page",
+  },
+  {
+    key: "isbtccheap:valuation-range, isbtccheap:valuation-bands, isbtccheap:drawdown-range, isbtccheap:categories-range, isbtccheap:liquidity-range",
+    es: "Rango de fechas de cada gráfica y las bandas de valoración que muestras",
+    en: "Date range of each chart and the valuation bands you show",
+  },
+  {
+    key: "isbtccheap:valuation-scores-range, isbtccheap:cycle-scores-range, isbtccheap:liquidity-scores-range (y sus -smooth)",
+    es: "Rango y suavizado de las puntuaciones de valoración, ciclo y liquidez",
+    en: "Range and smoothing of the valuation, cycle and liquidity scores",
+  },
+  {
+    key: "isbtccheap:liq-tf, isbtccheap:liq-range-4h, isbtccheap:liq-range-1d",
+    es: "Temporalidad y rango de las liquidaciones",
+    en: "Liquidations timeframe and range",
   },
   { key: "isbtccheap:cycles-hidden", es: "Ciclos que has ocultado", en: "Cycles you hid" },
+  {
+    key: "isbtccheap:analysis-layers",
+    es: "Lo que has ocultado en el gráfico del análisis (líneas de tendencia, liquidez, Fibonacci)",
+    en: "What you hid on the analysis chart (trendlines, liquidity, Fibonacci)",
+  },
 ];
 
 export const LEGAL: Record<LegalPage, Record<"es" | "en", LegalText>> = {
@@ -209,7 +255,8 @@ export const LEGAL: Record<LegalPage, Record<"es" | "en", LegalText>> = {
             "Para mostrar el precio en directo y los datos diarios, tu navegador los pide directamente a estos servicios, que reciben tu IP y tu navegador como cualquier web que visitas. No se les envían cookies ni ningún otro dato, y cada uno los trata según su propia política:",
           ],
           list: [
-            `Binance (api.binance.com y fapi.binance.com): precio de BTC y datos de derivados. [Política de privacidad](${BINANCE_PRIVACY}).`,
+            `Binance (data-api.binance.vision y fapi.binance.com): precio y velas de BTC y datos de derivados. [Política de privacidad](${BINANCE_PRIVACY}).`,
+            "Bitview (bitview.space), instancia pública de Bitcoin Research Kit: datos on-chain del día para la capitulación, las alertas y el sentimiento.",
             `GitHub (raw.githubusercontent.com): datos del índice que se recalculan cada día. [Política de privacidad](${GITHUB_PRIVACY}).`,
           ],
         },
@@ -276,7 +323,8 @@ export const LEGAL: Record<LegalPage, Record<"es" | "en", LegalText>> = {
             "To show the live price and the daily data, your browser requests them directly from these services, which receive your IP and browser as any site you visit does. No cookies or other data are sent to them, and each one processes it under its own policy:",
           ],
           list: [
-            `Binance (api.binance.com and fapi.binance.com): BTC price and derivatives data. [Privacy policy](${BINANCE_PRIVACY}).`,
+            `Binance (data-api.binance.vision and fapi.binance.com): BTC price and candles and derivatives data. [Privacy policy](${BINANCE_PRIVACY}).`,
+            "Bitview (bitview.space), a public instance of Bitcoin Research Kit: same-day on-chain data for capitulation, alerts and sentiment.",
             `GitHub (raw.githubusercontent.com): index data recalculated every day. [Privacy policy](${GITHUB_PRIVACY}).`,
           ],
         },
@@ -322,13 +370,14 @@ export const LEGAL: Record<LegalPage, Record<"es" | "en", LegalText>> = {
           ],
           table: [["Clave", "Para qué"], ...STORAGE.map((s) => [s.key, s.es])],
           after: [
+            "Además, para no volver a pedir lo mismo a Binance y Bitview al cambiar de temporalidad o de página, la web guarda sus respuestas un rato en el almacenamiento de sesión (sessionStorage), con claves que empiezan por isbtccheap:api:. Tampoco salen de tu dispositivo y se borran solas al cerrar la pestaña.",
             "Para borrarlas, elimina los datos de isbtccheap.com en la configuración de privacidad de tu navegador. Si navegas en modo privado, se borran al cerrar la ventana.",
           ],
         },
         {
           h: "Servicios de terceros",
           p: [
-            "Tu navegador pide el precio en directo a Binance y los datos diarios a GitHub, pero sin cookies: esas peticiones no envían ni guardan ninguna. Si vas a PayPal para donar, allí se aplica la política de cookies de PayPal.",
+            "Tu navegador pide el precio en directo y las velas a Binance, algunos datos on-chain a Bitview y los datos diarios a GitHub, pero sin cookies: esas peticiones no envían ni guardan ninguna. Si vas a PayPal para donar, allí se aplica la política de cookies de PayPal.",
           ],
         },
         {
@@ -357,13 +406,14 @@ export const LEGAL: Record<LegalPage, Record<"es" | "en", LegalText>> = {
           ],
           table: [["Key", "Purpose"], ...STORAGE.map((s) => [s.key, s.en])],
           after: [
+            "Also, so as not to request the same thing from Binance and Bitview again when you change timeframe or page, the site keeps their responses for a while in session storage (sessionStorage), under keys starting with isbtccheap:api:. They do not leave your device either and are deleted automatically when you close the tab.",
             "To delete them, clear the data for isbtccheap.com in your browser's privacy settings. In a private window they are deleted when you close it.",
           ],
         },
         {
           h: "Third-party services",
           p: [
-            "Your browser requests the live price from Binance and the daily data from GitHub, but without cookies: those requests neither send nor store any. If you go to PayPal to donate, PayPal's cookie policy applies there.",
+            "Your browser requests the live price and candles from Binance, some on-chain data from Bitview and the daily data from GitHub, but without cookies: those requests neither send nor store any. If you go to PayPal to donate, PayPal's cookie policy applies there.",
           ],
         },
         {

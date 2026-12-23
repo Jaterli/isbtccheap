@@ -1082,7 +1082,7 @@ footer .credit .support-link:hover { color: var(--fg); text-decoration-color: va
 .an-id.resistance { color: var(--band-5); }
 
 /* Aviso legal, privacidad y cookies */
-.legal { max-width: 820px; line-height: 1.55; }
+.legal { line-height: 1.55; }
 .legal h2 { margin: 22px 0 6px; font-size: 1.05rem; }
 .legal > div:first-child h2 { margin-top: 0; }
 .legal p { margin: 0 0 8px; }
