@@ -40,7 +40,9 @@ export const lineAt = (l: TrendLine, i: number) =>
  * A largo plazo (`longTerm`, en diario desde el 23 dic 2026), sin el recorte del tramo: el punto anterior, de todas las
  * velas recibidas (300), para que la línea mire meses atrás (llega a la mecha del 5 nov). Y, si la línea del último giro
  * ya se ha roto (con dos cierres), la nueva va hasta el máximo más alto desde la ruptura que ya tiene alguna vela detrás
- * sin superarlo (provisional): en diario, el máximo del 22 dic, tras romperse la del 3 al 9 dic.
+ * sin superarlo (provisional): en diario, el máximo del 22 dic, tras romperse la del 3 al 9 dic. Pero si la línea del
+ * giro anterior ya estaba rota cuando se formó el último, el punto anterior se busca dentro del tramo actual (las
+ * líneas unen el borde de la tendencia vigente, no el de una ya rota).
  * El último toque tiene que haber rechazado de verdad: el precio se aleja de la línea al menos MIN_REJECTION_ATR antes de
  * cerrar al otro lado. Si no, se descarta y la línea va al giro anterior (en 1 h, el 23 dic 2026, un toque a las 9:00
  * sin alejarse de una línea muy inclinada, que cerró al otro lado a la hora siguiente).
@@ -108,9 +110,10 @@ export function trendLines(candles: Candle[], side = 3, longTerm = false, log = 
     };
     const opp = (i: number) => (kind === "down" ? -candles[i].low : candles[i].high);
     const wick = (i: number) => (kind === "down" ? candles[i].high : candles[i].low);
-    const make = (s: number, prov: boolean): TrendLine | null => {
+    // long: el punto anterior entre todas las velas (largo plazo); si no, dentro del tramo actual
+    const make = (s: number, prov: boolean, long = longTerm): TrendLine | null => {
       let v: number;
-      if (longTerm) v = tangent(0, s);
+      if (long) v = tangent(0, s);
       else {
         let ext = 0;
         for (let i = 1; i < s; i++) if (opp(i) >= opp(ext)) ext = i;
@@ -141,7 +144,17 @@ export function trendLines(candles: Candle[], side = 3, longTerm = false, log = 
     const firm = (l: TrendLine | null) => (l && rejection(l) >= MIN_REJECTION_ATR ? l : null);
     // Del último giro hacia atrás, el primero cuyo toque tiene un rechazo claro
     let line: TrendLine | null = null;
-    for (let k = swings.length - 1; k >= 0 && !line; k--) line = firm(make(swings[k], provisional && swings[k] === last));
+    // A largo plazo, si la línea del giro anterior ya se había roto antes de este (con dos cierres), sus puntos quedan
+    // atrás: el punto anterior, dentro del tramo actual, como en 4 h (en diario, el 28 dic 2026: rota la que venía del 5
+    // nov, la línea va del 9 al 25 dic, el borde de la tendencia desde el mínimo del 5 dic)
+    const retired = (k: number) => {
+      if (!longTerm || k === 0) return false;
+      const prev = make(swings[k - 1], false);
+      return !!prev?.confirmed && prev.broken !== null && prev.broken < swings[k];
+    };
+    for (let k = swings.length - 1; k >= 0 && !line; k--) {
+      line = firm(make(swings[k], provisional && swings[k] === last, longTerm && !retired(k)));
+    }
     // A largo plazo, con la línea ya rota: hasta el máximo más alto desde la ruptura, con alguna vela detrás sin superarlo
     if (longTerm && line?.confirmed && line.broken !== null) {
       let top = -1;
