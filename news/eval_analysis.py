@@ -42,6 +42,7 @@ import statistics
 import sys
 import urllib.request
 from collections import Counter, defaultdict
+from functools import lru_cache
 from datetime import datetime, timezone
 
 from build_news import STATE_DIR
@@ -49,6 +50,7 @@ from build_news import STATE_DIR
 KLINES = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000&startTime={start}"
 UA = {"User-Agent": "isbtccheap/0.1 (+https://isbtccheap.com)"}
 HOUR = 3_600_000
+KLINES_1M = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=60&startTime={start}&endTime={end}"
 DAYS_HOURS = 48  # plazo del escenario de 1-2 días
 # Dos análisis seguidos "con el precio casi igual": separados menos de esto y con el precio a menos de un 0,5 %
 FLIP_HOURS = 8
@@ -79,13 +81,36 @@ def candles(since_ms: int) -> list[tuple[int, float, float, float]]:
         start = rows[-1][0] + 1
 
 
+@lru_cache(maxsize=None)
+def partial_bar(start: int) -> tuple[float, float] | None:
+    """Máximo y mínimo de la vela de 1 h en la que se publica un análisis, pero solo desde `start` (con las velas de 1
+    minuto): la vela entera incluye lo que pasó antes de publicarse. El 31 dic 2026 un mínimo de las 00:15 dio por
+    invalidado el análisis de las 00:32, que no llegó a tocar su invalidación. None si no se pueden pedir."""
+    end = start - start % HOUR + HOUR - 1
+    try:
+        req = urllib.request.Request(KLINES_1M.format(start=start - start % 60_000, end=end), headers=UA)
+        with urllib.request.urlopen(req, timeout=30) as r:
+            rows = json.loads(r.read())
+    except OSError:
+        return None
+    return (max(float(x[2]) for x in rows), min(float(x[3]) for x in rows)) if rows else None
+
+
+def since_start(bars, start: int):
+    """Las velas de 1 h desde la publicación (`start`), con la primera recortada a lo que pasó después (partial_bar)."""
+    for t, high, low, close in bars:
+        if t + HOUR <= start:
+            continue
+        if t < start and (part := partial_bar(start)):
+            high, low = part
+        yield t, high, low, close
+
+
 def judge_at(bars, start: int, hours: float, price: float, direction: str, target: float, inval: float | None,
              rng: list[float] | None = None) -> tuple[str, int | None]:
     """El resultado de un escenario y la apertura de la vela de 1 h en que se resolvió (None si no tocó nada)."""
     end = start + hours * HOUR
-    for t, high, low, close in bars:
-        if t + HOUR <= start:
-            continue
+    for t, high, low, close in since_start(bars, start):
         if t >= end:
             break
         if rng:  # lateral con rango: falla con un cierre fuera

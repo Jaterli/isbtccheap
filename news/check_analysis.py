@@ -25,7 +25,7 @@ from pathlib import Path
 
 from build_news import OUT_DIR, STATE_DIR, write_json
 from build_analysis import SPOT, get, load_trend, next_analysis, review_trigger
-from eval_analysis import HOUR, candles
+from eval_analysis import HOUR, candles, since_start
 
 log = logging.getLogger("check_analysis")
 HERE = Path(__file__).resolve().parent
@@ -76,9 +76,8 @@ def touched(analysis: dict, bars) -> str | None:
     start = int(datetime.fromisoformat(analysis["generated_at"]).timestamp() * 1000)
     inval = o.get("invalidation")
     now_ms = datetime.now(timezone.utc).timestamp() * 1000
-    for t, high, low, _close in bars:
-        if t + HOUR <= start:
-            continue
+    # La vela de la publicación, solo desde que se publicó (since_start): lo de antes no cuenta
+    for t, high, low, _close in since_start(bars, start):
         if o.get("range"):  # lateral con rango: se rompe con un cierre de 1 h fuera de él (solo velas cerradas, como al evaluarlo)
             if t + HOUR <= now_ms and not o["range"][0] <= _close <= o["range"][1]:
                 return "invalidation"
