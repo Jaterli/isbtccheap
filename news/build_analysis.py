@@ -109,7 +109,10 @@ def horizon_hours(now: datetime | None = None) -> int:
 # de comprobación después de los datos (11 nov 2026) hizo que GLM agotara los 32.000 tokens revisándolas: sin ella, ~22.000
 # Liquidez e imbalances ya no van como "objetivos habituales" (20 dic 2026): con un muestreo diario desde 2019, el precio
 # toca el hueco o barre la liquidez más cercana de 1 a 12 puntos menos que cualquier nivel a la misma distancia (los
-# máximos y mínimos iguales, aún menos), y el modelo los usaba para justificar rebotes alcistas en la caída de nov-dic
+# máximos y mínimos iguales, aún menos), y el modelo los usaba para justificar rebotes alcistas en la caída de nov-dic.
+# Los iguales, como freno (31 dic 2026): en 4 h, cada vela desde 2019, un nivel de 2 giros se supera en 72 h el 36 %
+# (encima) y el 27 % (debajo) frente al 42 % y el 37 % de uno suelto y el 43 % y el 38 % esperado por la distancia; con 3,
+# aún menos. Frenarse junto a uno no adelanta la llegada a la liquidez contraria (igual que el azar por distancias)
 PROMPT = """Eres un analista de mercado de Bitcoin. Recibes en JSON datos de mercado en bruto de BTC/USDT (descritos al \
 final) y haces tu propio análisis de la situación actual de BTC: tú decides qué factores pesan más. Respondes solo con \
 un objeto JSON con las zonas de soporte y resistencia, el sesgo, los escenarios más probables y las claves que los \
@@ -200,8 +203,10 @@ que caen dentro.
 referencias para el sesgo, no certezas. Solo en diario, Fibonacci en escala logarítmica de dos tramos: main (desde el \
 último mínimo que el precio no ha perdido hasta el máximo posterior, o al revés en bajada) y correction (desde su final; \
 si es provisional, sin extensiones).
-- liquidity_pools (diario y 4 h): máximos y mínimos que el precio no ha vuelto a superar, donde se acumulan stops. \
-imbalances (semanal, diario y 4 h): huecos que el precio no ha rellenado.
+- liquidity_pools (diario y 4 h): máximos y mínimos que el precio no ha vuelto a superar, donde se acumulan stops. Los \
+iguales (equal_levels, varias fechas) frenan más: el precio los supera menos que a los sueltos, y menos cuantos más \
+giros reúnen, así que son un obstáculo para un objetivo más allá de ellos; que el precio se frene en uno no anticipa \
+que vaya a por la liquidez del otro lado. imbalances (semanal, diario y 4 h): huecos que el precio no ha rellenado.
 - background_trend: la tendencia de fondo de la revisión semanal (cada lunes tras el cierre semanal, o antes si un \
 cierre diario superó uno de sus niveles de revisión): su dirección, su texto y los cierres diarios que la harían \
 revisar (review_above y review_below). No la reanalices: tu escenario puede ir en contra de ella, pero sabiéndolo.
@@ -1943,7 +1948,10 @@ frente al mínimo es que el precio está un 12,8 % por encima de él, no que el 
 está un 11,4 %).
 - imbalances y liquidity_pools: huecos sin rellenar y máximos y mínimos que el precio no ha vuelto a superar. Su \
 pct_to_level es al revés que pct_from_price: cuánto tiene que moverse el precio para llegar al nivel (nivel / precio − \
-1: +11,7 es un nivel un 11,7 % por encima).
+1: +11,7 es un nivel un 11,7 % por encima). Los máximos y mínimos iguales de liquidity_pools (equal_levels, varias \
+fechas) frenan más: el precio los supera menos que a los sueltos, y menos cuantos más giros reúnen, así que son un \
+obstáculo para un objetivo más allá de ellos; que el precio se frene en uno no anticipa que vaya a por la liquidez del \
+otro lado.
 - valuation_levels (diarios, del último cierre): los niveles de valoración de ciclo que han marcado las grandes zonas \
 de suelo (coste de los compradores recientes y su banda de −2σ, precio realizado, banda de −1σ del MVRV, coste de los \
 tenedores de largo plazo, media de 200 semanas y suelo de la power law), con su precio, pct_from_price y su historia. \
