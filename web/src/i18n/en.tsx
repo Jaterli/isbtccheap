@@ -160,7 +160,6 @@ export const en: Messages = {
     widen: "Expand to full width",
     narrow: "Reduce the width",
   },
-  movesLink: { text: "How long has BTC gone without a 10% drop or a 20% rally? Compare it with what is usual.", cta: "Drops and rallies" },
   drawdown: {
     title: "Bitcoin drops and rallies",
     rest: "How far BTC is below its all-time high, how that compares with previous major drops and how long it has gone without a 5%, 10% or larger drop or rally.",

@@ -169,7 +169,6 @@ export const es = {
     widen: "Ampliar a todo el ancho",
     narrow: "Reducir el ancho",
   },
-  movesLink: { text: "¿Cuánto lleva BTC sin caer un 10 % o sin subir un 20 %? Compáralo con lo habitual.", cta: "Caídas y subidas" },
   drawdown: {
     title: "Caídas y subidas de Bitcoin",
     rest: "Cuánto está BTC por debajo de su máximo histórico, cómo se compara con las grandes caídas anteriores y cuánto lleva sin caer o subir un 5 %, un 10 % o más.",

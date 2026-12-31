@@ -13,7 +13,7 @@ import {
   technicalFromCandles,
   withHistory,
 } from "./lib/score";
-import { labelAt, lang, locale, PAGE_PATH, t } from "./i18n";
+import { labelAt, locale, t } from "./i18n";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { getJson } from "./lib/data";
@@ -279,11 +279,6 @@ export function App() {
       {history && <HistoryChart history={history} latest={latest} />}
 
       {history && <Outlook history={history} labels={latest.labels} />}
-
-      <a className="card page-link" href={PAGE_PATH.drawdown[lang]}>
-        <span>{t.movesLink.text}</span>
-        <strong>{t.movesLink.cta} →</strong>
-      </a>
 
       <Faq />
 
