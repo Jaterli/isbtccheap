@@ -82,13 +82,13 @@ def candles(since_ms: int) -> list[tuple[int, float, float, float]]:
 
 
 @lru_cache(maxsize=None)
-def partial_bar(start: int) -> tuple[float, float] | None:
-    """Máximo y mínimo de la vela de 1 h en la que se publica un análisis, pero solo desde `start` (con las velas de 1
-    minuto): la vela entera incluye lo que pasó antes de publicarse. El 31 dic 2026 un mínimo de las 00:15 dio por
-    invalidado el análisis de las 00:32, que no llegó a tocar su invalidación. None si no se pueden pedir."""
-    end = start - start % HOUR + HOUR - 1
+def partial_bar(start: int, end: int) -> tuple[float, float] | None:
+    """Máximo y mínimo entre `start` y `end` (dentro de una vela de 1 h), con las velas de 1 minuto. Para la vela en la que
+    se publica un análisis (el 31 dic 2026 un mínimo de las 00:15 dio por invalidado el análisis de las 00:32, que no
+    tocó su invalidación) y para la vela en la que vence (el del 24 nov vencía a las 11:01 y salía acertado por un toque
+    de las 11:27). None si no se pueden pedir."""
     try:
-        req = urllib.request.Request(KLINES_1M.format(start=start - start % 60_000, end=end), headers=UA)
+        req = urllib.request.Request(KLINES_1M.format(start=start - start % 60_000, end=end - 1), headers=UA)
         with urllib.request.urlopen(req, timeout=30) as r:
             rows = json.loads(r.read())
     except OSError:
@@ -96,12 +96,16 @@ def partial_bar(start: int) -> tuple[float, float] | None:
     return (max(float(x[2]) for x in rows), min(float(x[3]) for x in rows)) if rows else None
 
 
-def since_start(bars, start: int):
-    """Las velas de 1 h desde la publicación (`start`), con la primera recortada a lo que pasó después (partial_bar)."""
+def since_start(bars, start: int, end: float | None = None):
+    """Las velas de 1 h desde la publicación (`start`) y, si se da, hasta el vencimiento (`end`): la primera y la última,
+    recortadas a lo que cae dentro (partial_bar)."""
     for t, high, low, close in bars:
         if t + HOUR <= start:
             continue
-        if t < start and (part := partial_bar(start)):
+        if end is not None and t >= end:
+            break
+        a, b = max(t, start), min(t + HOUR, int(end) if end is not None else t + HOUR)
+        if (a > t or b < t + HOUR) and (part := partial_bar(a, b)):
             high, low = part
         yield t, high, low, close
 
@@ -110,9 +114,7 @@ def judge_at(bars, start: int, hours: float, price: float, direction: str, targe
              rng: list[float] | None = None) -> tuple[str, int | None]:
     """El resultado de un escenario y la apertura de la vela de 1 h en que se resolvió (None si no tocó nada)."""
     end = start + hours * HOUR
-    for t, high, low, close in since_start(bars, start):
-        if t >= end:
-            break
+    for t, high, low, close in since_start(bars, start, end):
         if rng:  # lateral con rango: falla con un cierre fuera
             if not rng[0] <= close <= rng[1]:
                 return "falla", t
