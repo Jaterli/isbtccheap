@@ -55,9 +55,9 @@ const STORAGE: { key: string; es: string; en: string }[] = [
     en: "Whether the price chart is open and widened, its timeframe and its height",
   },
   {
-    key: "isbtccheap:price-mas, isbtccheap:price-ws, isbtccheap:price-trendlines, isbtccheap:price-rsi, isbtccheap:price-rsi-height",
-    es: "Lo que muestras en el gráfico del precio: medias móviles, apertura de Wall Street, líneas de tendencia y RSI (y su alto)",
-    en: "What you show on the price chart: moving averages, Wall Street open, trendlines and RSI (and its height)",
+    key: "isbtccheap:price-mas, isbtccheap:price-trendlines, isbtccheap:price-rsi, isbtccheap:price-rsi-height",
+    es: "Lo que muestras en el gráfico del precio: medias móviles, líneas de tendencia y RSI (y su alto)",
+    en: "What you show on the price chart: moving averages, trendlines and RSI (and its height)",
   },
   // Páginas de gráficas
   { key: "isbtccheap:vol-tf, isbtccheap:vol-range", es: "Temporalidad y rango de la volatilidad", en: "Volatility timeframe and range" },

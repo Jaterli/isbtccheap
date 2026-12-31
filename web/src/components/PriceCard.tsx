@@ -5,7 +5,6 @@ import { axisPad, axisTextWidth, linePath, logPriceScale, usd, useWidth } from "
 import { usePanZoom } from "../lib/panZoom";
 import { lineAt, trendLines } from "../lib/trendlines";
 import { chartDivergences, rsi } from "../lib/divergence";
-import { wallStreetOpens } from "../lib/wallStreet";
 import { RefreshStatus } from "./RefreshStatus";
 import { ToEndButton } from "./ToEndButton";
 import { BtcIcon } from "./BtcIcon";
@@ -38,11 +37,6 @@ const axisFmt = (spanMs: number): Intl.DateTimeFormatOptions =>
     : spanMs <= 180 * 86_400_000
       ? { day: "numeric", month: "short" }
       : { month: "short", year: "numeric" };
-// Duración de cada vela, para situar la apertura de Wall Street dentro de ella (solo en las temporalidades intradía)
-const PERIOD_MS: Partial<Record<PriceTf, number>> = { "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000 };
-// Separación mínima entre líneas (px): con más velas a la vista se ocultan, y el rótulo solo si hay sitio
-const WS_MIN_GAP = 6;
-const WS_LABEL_GAP = 48;
 // Medias móviles más usadas en cada temporalidad: en las intradía, las exponenciales de 20 o 21 y 50 velas y la simple de
 // 200; en diario, las simples de 50 y 200 días, la banda alcista (simple de 20 semanas y exponencial de 21: 140 y 147
 // días) y la de 200 semanas (1.400 días, suelo de ciclo). Se activan desde la lectura (se guarda la elección de cada
@@ -77,9 +71,6 @@ const MAS: Record<PriceTf, MaSpec[]> = {
 };
 const maId = (m: MaSpec) => `${m.kind}${m.n}`;
 const MAS_KEY = "isbtccheap:price-mas";
-// Apertura de Wall Street (línea vertical en las temporalidades intradía): oculta por defecto, se activa en el desplegable
-// de las medias y se guarda la elección
-const WS_KEY = "isbtccheap:price-ws";
 // Líneas de tendencia, mostrar u ocultar (se guarda), como las medias
 const TL_KEY = "isbtccheap:price-trendlines";
 // RSI de 14 velas en un panel bajo el precio, mostrar u ocultar (se guarda), como las medias
@@ -239,22 +230,6 @@ export function PriceCard({ active }: { active: boolean }) {
   const [height, setHeight] = useState<number | null>(loadHeight);
   const [mas, setMas] = useState(loadMas);
   const [maOpen, setMaOpen] = useState(false);
-  const [wsOn, setWsOn] = useState(() => {
-    try {
-      return localStorage.getItem(WS_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const toggleWs = () =>
-    setWsOn((v) => {
-      try {
-        localStorage.setItem(WS_KEY, v ? "0" : "1");
-      } catch {
-        /* almacenamiento no disponible: no pasa nada */
-      }
-      return !v;
-    });
   const [tlOn, setTlOn] = useState(() => {
     try {
       return localStorage.getItem(TL_KEY) === "1";
@@ -454,27 +429,9 @@ export function PriceCard({ active }: { active: boolean }) {
   };
 
   const h = hover ?? N - 1;
-  // Aperturas de Wall Street en el tramo visible: su posición dentro de las velas (del inicio de la primera al final de
-  // la última)
-  // Solo si se ha activado en el desplegable (y, como él, en pantallas de 640 px o más)
-  const wsAvailable = !!PERIOD_MS[shownTf];
-  const showWs = bigScreen && wsOn && wsAvailable;
   // Líneas de tendencia: como las medias, se eligen en el desplegable (pantallas de 640 px o más)
   const tlAvailable = TRENDLINE_TFS.includes(shownTf);
   const showTl = bigScreen && tlOn && tlAvailable;
-  const wsLines = useMemo(() => {
-    const period = PERIOD_MS[shownTf];
-    if (!view || !period || !showWs) return null;
-    const t0 = view.time[0];
-    const xt = (t: number) => {
-      const f = (t - t0) / period;
-      return PAD_L + f * step;
-    };
-    const xs = wallStreetOpens(t0, view.time[N - 1] + period).map(xt).filter((v) => v >= PAD_L && v <= PAD_L + dataW);
-    const gap = xs.length > 1 ? xs[1] - xs[0] : Infinity;
-    return gap < WS_MIN_GAP ? null : { xs, label: gap >= WS_LABEL_GAP };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, shownTf, step, dataW, showWs]);
 
   // Medias: con todas las velas descargadas (las primeras de lo visible ya tienen su valor) y, de ellas, lo visible
   const maSeries = useMemo(() => (data ? MAS[shownTf].map((m) => ({ m, id: maId(m), values: movingAverage(data.close, m) })) : []), [data, shownTf]);
@@ -495,7 +452,7 @@ export function PriceCard({ active }: { active: boolean }) {
         : [],
     [data, showRsi, rsiValues, from, to],
   );
-  const menuOn = maOn.size + (showWs ? 1 : 0) + (showTl ? 1 : 0) + (showRsi ? 1 : 0);
+  const menuOn = maOn.size + (showTl ? 1 : 0) + (showRsi ? 1 : 0);
   const maLabel = (m: MaSpec) => tx.maLabel(m.kind, m.weeks ?? m.n, !!m.weeks);
   // Las líneas en coordenadas de lo visible: sus valores vela a vela (null antes del primer giro), para dibujarlas como
   // curva en la escala logarítmica; los giros y la ruptura, por índice visible
@@ -570,14 +527,6 @@ export function PriceCard({ active }: { active: boolean }) {
                     {maLabel(m)}
                   </label>
                 ))}
-                {/* Apertura de Wall Street: solo en las temporalidades intradía */}
-                {wsAvailable && (
-                  <label className="ma-option ws-option" title={tx.wsOpen}>
-                    <input type="checkbox" checked={wsOn} onChange={toggleWs} />
-                    <span className="ma-swatch" aria-hidden="true" />
-                    {tx.wsOption}
-                  </label>
-                )}
                 <label className="ma-option rsi-option" title={tx.rsiOption}>
                   <input type="checkbox" checked={rsiOn} onChange={toggleRsi} />
                   <span className="ma-swatch" aria-hidden="true" />
@@ -716,19 +665,6 @@ export function PriceCard({ active }: { active: boolean }) {
                   <text key={i} x={x(i)} y={H - 4} className="axis" textAnchor={k === 0 ? "start" : "end"}>
                     {new Date(view.time[i]).toLocaleString(locale, axisFmt(view.time[N - 1] - view.time[0]))}
                   </text>
-                ))}
-                {/* Apertura de Wall Street (9:30 en Nueva York): una línea vertical discontinua y, si hay sitio, su rótulo */}
-                {wsLines?.xs.map((xv) => (
-                  <g key={`ws-${xv.toFixed(1)}`} className="ws-open">
-                    <line x1={xv} x2={xv} y1={PAD_T} y2={PAD_T + plotH}>
-                      <title>{tx.wsOpen}</title>
-                    </line>
-                    {wsLines.label && (
-                      <text x={xv + 3} y={PAD_T + 9}>
-                        {tx.wsLabel}
-                      </text>
-                    )}
-                  </g>
                 ))}
                 {/* Máximo y mínimo del tramo visible (sus mechas): un punto pequeño y su precio al lado, hacia
                     dentro del gráfico para que no se corte en los bordes */}

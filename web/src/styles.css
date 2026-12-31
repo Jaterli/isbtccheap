@@ -477,7 +477,6 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .price-plot { position: relative; }
 /* Máximo y mínimo del tramo visible del precio: discretos, en gris */
 .price-extreme circle { fill: var(--muted); }
-/* Apertura de Wall Street: discontinua y discreta, por debajo de las velas en importancia */
 /* Medias móviles del gráfico del precio: cada una con su color (no el azul del precio ni el naranja de Wall Street) */
 .price-card .ma-0 { --c: var(--cycle-2016); }
 .price-card .ma-1 { --c: var(--cycle-2012); }
@@ -514,13 +513,9 @@ html { overflow-x: clip; scroll-padding-top: 76px; }
 .ma-option:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .ma-option input { margin: 0; accent-color: var(--c); }
 .ma-swatch { width: 12px; height: 3px; border-radius: 2px; background: var(--c); }
-.ws-option { --c: var(--accent); }
-.ws-option .ma-swatch { width: 3px; height: 12px; margin-inline: 4.5px; background: repeating-linear-gradient(to bottom, var(--accent) 0 2px, transparent 2px 4px); }
 /* Líneas de tendencia: una raya inclinada, roja y verde */
 .tl-option { --c: var(--band-5); }
 .tl-option .ma-swatch { width: 12px; height: 3px; background: linear-gradient(to right, var(--band-5) 50%, var(--band-1) 50%); transform: rotate(-25deg); }
-.ws-open line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.55; }
-.ws-open text { fill: var(--accent); font-size: 9px; opacity: 0.8; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .price-extreme text { fill: var(--muted); font-size: 10px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 /* Línea del precio actual: discontinua y fina, con su cifra en una etiqueta sobre el eje (verde o roja según la última vela) */
 .price-last line { stroke: var(--price); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.8; }
