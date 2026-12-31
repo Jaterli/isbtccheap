@@ -2073,6 +2073,22 @@ def scenario_start(trend: dict) -> dict:
             "start_below": o.get("start_below", trend["review_below"]["price"])}
 
 
+def _extremes_after(r: list, since: float) -> tuple[float, float]:
+    """Máximo y mínimo de una vela diaria, pero, si es la del día en que se publicó la revisión (`since`), solo desde
+    entonces (con las de 1 h y 1 minuto, eval_analysis.since_start): la vela entera incluye lo de antes, y un toque del
+    objetivo anterior a la revisión la daría por alcanzada (como en el histórico del diario, 31 dic 2026)."""
+    high, low = float(r[2]), float(r[3])
+    if r[0] < since:
+        from eval_analysis import HOUR, candles, since_start
+        try:
+            part = list(since_start(candles(int(since) - HOUR), int(since), r[6] + 1))
+        except OSError:
+            part = []
+        if part:
+            high, low = max(b[1] for b in part), min(b[2] for b in part)
+    return high, low
+
+
 def outlook_status(trend: dict | None, raw_1d: list[list]) -> dict | None:
     """El estado del escenario más probable de la tendencia publicada, con las velas diarias cerradas desde que empezó:
     reached (tocó su objetivo, con mecha), failed (un cierre diario más allá del nivel de revisión contrario que tenía al
@@ -2090,7 +2106,7 @@ def outlook_status(trend: dict | None, raw_1d: list[list]) -> dict | None:
         close_time = r[6]
         if close_time <= since or close_time > now.timestamp() * 1000 or close_time > ends.timestamp() * 1000:
             continue
-        high, low, close = float(r[2]), float(r[3]), float(r[4])
+        (high, low), close = _extremes_after(r, since), float(r[4])
         if d == "lateral":
             if not below <= close <= above:
                 return {**out, "status": "failed", "date": _day(r)}
@@ -2242,7 +2258,7 @@ def review_trigger(trend: dict | None, raw_1d: list[list]) -> dict | None:
         if close > above or close < below:
             return {"reason": "close_above" if close > above else "close_below", "date": _day(r), "close": round(close),
                     "level": above if close > above else below}
-        high, low = float(r[2]), float(r[3])
+        high, low = _extremes_after(r, since)
         if target and ((direction == "bajista" and low <= target) or (direction == "alcista" and high >= target)):
             return {"reason": "target_reached", "date": _day(r), "level": target}
     return None

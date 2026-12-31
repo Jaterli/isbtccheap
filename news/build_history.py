@@ -33,7 +33,7 @@ import logging
 from datetime import datetime, timezone
 
 from build_news import OUT_DIR, STATE_DIR, write_json
-from eval_analysis import DAYS_HOURS, HOUR, RANGE_HISTORY_DAYS, candles, chance, judge, judge_at, range_chance, when
+from eval_analysis import DAYS_HOURS, HOUR, RANGE_HISTORY_DAYS, candles, chance, judge, judge_at, range_chance, since_start, when
 
 log = logging.getLogger("build_history")
 WEEK_DAYS = 28  # plazo del escenario semanal: 2-4 semanas
@@ -79,11 +79,8 @@ def daily_move(bars, r: dict, o: dict, hours: float) -> dict:
 def judge_week(bars, start: int, price: float, direction: str, target: float, above: float, below: float) -> tuple[str, int | None]:
     """El escenario semanal: el objetivo (con mecha) frente a un cierre diario más allá del nivel de revisión contrario."""
     end = start + WEEK_DAYS * DAY
-    for t, high, low, close in bars:
-        if t + HOUR <= start:
-            continue
-        if t >= end:
-            break
+    # La primera y la última vela de 1 h, solo con lo que cae en el plazo (since_start, como el diario)
+    for t, high, low, close in since_start(bars, start, end):
         day_close = (t + HOUR) % DAY == 0  # la vela de 1 h de las 23:00 UTC cierra el día
         if direction == "lateral":
             if day_close and not below <= close <= above:
